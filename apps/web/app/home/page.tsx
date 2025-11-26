@@ -74,29 +74,38 @@ export default function HomePage() {
   };
 
   // --- NOUVELLE FONCTION CHAT (Style WhatsApp) ---
+  // --- CHAT AVEC HISTORIQUE ---
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!question.trim()) return;
 
-    // 1. On ajoute TOUT DE SUITE ton message dans la liste
+    // 1. Ajouter le message utilisateur
     const userMessage: Message = { id: Date.now(), role: 'user', text: question };
-    setMessages(prev => [...prev, userMessage]);
+    const newHistory = [...messages, userMessage]; // On prépare le nouvel historique
+    setMessages(newHistory);
     
-    const currentQuestion = question; // On garde la question en mémoire
-    setQuestion(""); // On vide le champ de saisie tout de suite
+    const currentQuestion = question;
+    setQuestion("");
     setIsThinking(true);
 
     try {
+      // 2. Envoyer TOUT l'historique au serveur (pas juste la question)
+      // On filtre pour n'envoyer que le texte (pas les objets complexes)
+      const historyToSend = newHistory.map(m => ({ role: m.role, content: m.text }));
+
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'chat', question: currentQuestion })
+        body: JSON.stringify({ 
+            action: 'chat', 
+            question: currentQuestion,
+            history: historyToSend // <--- LA CLÉ EST ICI
+        })
       });
       
       const data = await response.json();
       
       if (response.ok) {
-        // 2. On ajoute la réponse du robot
         const botMessage: Message = { 
             id: Date.now() + 1, 
             role: 'bot', 
@@ -108,7 +117,7 @@ export default function HomePage() {
         setMessages(prev => [...prev, { id: Date.now(), role: 'bot', text: "Erreur : " + data.error }]);
       }
     } catch (error) { 
-        setMessages(prev => [...prev, { id: Date.now(), role: 'bot', text: "Erreur de connexion au serveur." }]);
+        setMessages(prev => [...prev, { id: Date.now(), role: 'bot', text: "Erreur de connexion." }]);
     } finally { 
         setIsThinking(false); 
     }

@@ -35,6 +35,7 @@ print("✅ Modèle chargé !")
 
 class Query(BaseModel):
     question: str
+    history: list = [] # Liste des messages précédents
 
 class ExportRequest(BaseModel):
     question: str
@@ -45,10 +46,11 @@ class ExportRequest(BaseModel):
 @app.post("/chat")
 async def chat(query: Query):
     print(f"📩 Question : {query.question}")
+    print(f"📜 Historique reçu : {len(query.history)} messages")
     
-    with mlflow.start_run(run_name="Chat_RAG"):
+    with mlflow.start_run(run_name="Chat_RAG_Memoire"):
         try:
-            # A. Recherche des documents (Retriever)
+            # 1. Recherche RAG (Toujours basée sur la dernière question)
             query_vector = model.encode(query.question).tolist()
             response = supabase.rpc("hybrid_search", {
                 "query_text": query.question,
@@ -56,37 +58,46 @@ async def chat(query: Query):
                 "match_threshold": 0.0,
                 "match_count": 3
             }).execute()
-            
             documents = response.data
             
-            # B. Préparation du contexte pour l'IA (Generator)
-            contexte_texte = ""
+            # 2. Construction du contexte documentaire
+            contexte_doc = ""
             if documents:
                 for doc in documents:
-                    contexte_texte += f"\n--- Document: {doc['filename']} ---\n{doc['content']}\n"
+                    contexte_doc += f"\n--- Document: {doc['filename']} ---\n{doc['content']}\n"
             else:
-                contexte_texte = "Aucun document trouvé."
+                contexte_doc = "Aucun document pertinent trouvé."
 
-            # C. Rédaction de la réponse par Llama 3 (Groq)
-            print("🤖 Génération de la réponse avec Llama 3...")
+            # 3. Construction de la conversation pour Llama 3
+            # On injecte le contexte documentaire dans le message système
+            messages_pour_ia = [
+                {
+                    "role": "system", 
+                    "content": f"Tu es un assistant expert. Utilise le contexte ci-dessous pour répondre. Si la réponse n'y est pas, dis-le. Tu as aussi accès à l'historique de la conversation pour comprendre le contexte (ex: 'cette question' réfère à la précédente).\n\nCONTEXTE DOCUMENTAIRE :\n{contexte_doc}"
+                }
+            ]
+
+            # On ajoute les derniers messages de l'historique (pour la mémoire)
+            # On prend les 5 derniers pour ne pas surcharger
+            for msg in query.history[-5:]: 
+                role_ia = "assistant" if msg['role'] == 'bot' else "user"
+                messages_pour_ia.append({"role": role_ia, "content": msg['content']})
+
+            # On ajoute la question actuelle à la fin (si elle n'est pas déjà dans l'historique)
+            if not query.history or query.history[-1]['content'] != query.question:
+                 messages_pour_ia.append({"role": "user", "content": query.question})
+
+            # 4. Génération
+            print("🤖 Génération avec Mémoire...")
             chat_completion = client_groq.chat.completions.create(
-                messages=[
-                    {
-                        "role": "system",
-                        "content": f"Tu es un assistant expert pour des documents techniques. Utilise UNIQUEMENT le contexte ci-dessous pour répondre à la question. Si la réponse n'est pas dans le contexte, dis 'Je ne sais pas'. Cite tes sources.\n\nCONTEXTE :\n{contexte_texte}"
-                    },
-                    {
-                        "role": "user",
-                        "content": query.question,
-                    }
-                ],
-                model="llama-3.3-70b-versatile", # Modèle très rapide et intelligent
-                temperature=0.2, # 0.2 pour être précis et factuel (pas d'hallucination)
+                messages=messages_pour_ia,
+                model="llama-3.3-70b-versatile",
+                temperature=0.2,
             )
 
             reponse_generee = chat_completion.choices[0].message.content
 
-            # Logging MLflow
+            # Logging
             mlflow.log_param("question", query.question)
             mlflow.log_param("reponse", reponse_generee)
             mlflow.log_metric("nb_sources", len(documents) if documents else 0)
