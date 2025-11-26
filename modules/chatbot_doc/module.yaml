@@ -1,0 +1,23 @@
+key: "chatbot-documentaire"
+name: "Assistant RAG Multimodal"
+version: "1.0.0"
+description: "Module d'IA permettant l'analyse de documents techniques via OCR et RAG Hybride."
+
+routes:
+  ui: "/home"
+  api: "/api/chat"
+
+roles:
+  - name: "admin"
+    permissions: ["upload", "delete", "view_all"]
+  - name: "user"
+    permissions: ["chat", "view_own"]
+
+stack:
+  backend: "Python (FastAPI)"
+  frontend: "Next.js (React)"
+  database: "Supabase (PostgreSQL + pgvector)"
+  ai_models:
+    embedding: "MiniLM-L12-v2"
+    ocr: "EasyOCR"
+    pdf: "PyMuPDF"
