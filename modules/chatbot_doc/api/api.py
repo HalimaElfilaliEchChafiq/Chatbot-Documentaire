@@ -4,29 +4,32 @@ from pydantic import BaseModel
 import os
 import io
 import pandas as pd
-import mlflow # <--- NOUVEAU : L'outil de traçabilité
+import mlflow
 from dotenv import load_dotenv
 from supabase import create_client, Client
 from sentence_transformers import SentenceTransformer
 from reportlab.lib.pagesizes import letter
 from reportlab.pdfgen import canvas
+from groq import Groq # <--- NOUVEAU : Le cerveau qui parle
 
 # 1. Initialisation
 app = FastAPI()
 load_dotenv()
 
-# --- CONFIGURATION MLFLOW (NOUVEAU) ---
-# On dit à MLflow de créer un dossier "mlruns" localement pour stocker les preuves
+# Configuration MLflow
 mlflow.set_tracking_uri("file:./mlruns")
 mlflow.set_experiment("Chatbot_Experience_1")
 
-# 2. Connexion Supabase
+# 2. Connexions
 url = os.environ.get("SUPABASE_URL")
 key = os.environ.get("SUPABASE_KEY")
 supabase: Client = create_client(url, key)
 
-# 3. Chargement IA
-print("🧠 Chargement du modèle IA...")
+groq_api_key = os.environ.get("GROQ_API_KEY")
+client_groq = Groq(api_key=groq_api_key)
+
+# 3. Chargement Modèle Vectoriel
+print("🧠 Chargement du modèle IA (Vecteurs)...")
 model = SentenceTransformer('paraphrase-multilingual-MiniLM-L12-v2')
 print("✅ Modèle chargé !")
 
@@ -38,19 +41,15 @@ class ExportRequest(BaseModel):
     answer: str
     sources: list
 
-# --- ROUTE CHAT (AVEC TRAÇABILITÉ) ---
+# --- ROUTE CHAT INTELLIGENTE ---
 @app.post("/chat")
 async def chat(query: Query):
     print(f"📩 Question : {query.question}")
     
-    # On démarre l'enregistrement MLflow pour cette question précise
-    with mlflow.start_run(run_name="Question_Utilisateur"):
+    with mlflow.start_run(run_name="Chat_RAG"):
         try:
-            # On note la question dans le journal
-            mlflow.log_param("question", query.question)
-            
+            # A. Recherche des documents (Retriever)
             query_vector = model.encode(query.question).tolist()
-            
             response = supabase.rpc("hybrid_search", {
                 "query_text": query.question,
                 "query_embedding": query_vector,
@@ -60,23 +59,45 @@ async def chat(query: Query):
             
             documents = response.data
             
+            # B. Préparation du contexte pour l'IA (Generator)
+            contexte_texte = ""
             if documents:
-                reponse_texte = f"J'ai trouvé {len(documents)} documents pertinents."
+                for doc in documents:
+                    contexte_texte += f"\n--- Document: {doc['filename']} ---\n{doc['content']}\n"
             else:
-                reponse_texte = "Aucun document trouvé."
+                contexte_texte = "Aucun document trouvé."
 
-            # On note la réponse et le nombre de sources dans le journal
-            mlflow.log_param("reponse", reponse_texte)
+            # C. Rédaction de la réponse par Llama 3 (Groq)
+            print("🤖 Génération de la réponse avec Llama 3...")
+            chat_completion = client_groq.chat.completions.create(
+                messages=[
+                    {
+                        "role": "system",
+                        "content": f"Tu es un assistant expert pour des documents techniques. Utilise UNIQUEMENT le contexte ci-dessous pour répondre à la question. Si la réponse n'est pas dans le contexte, dis 'Je ne sais pas'. Cite tes sources.\n\nCONTEXTE :\n{contexte_texte}"
+                    },
+                    {
+                        "role": "user",
+                        "content": query.question,
+                    }
+                ],
+                model="llama-3.3-70b-versatile", # Modèle très rapide et intelligent
+                temperature=0.2, # 0.2 pour être précis et factuel (pas d'hallucination)
+            )
+
+            reponse_generee = chat_completion.choices[0].message.content
+
+            # Logging MLflow
+            mlflow.log_param("question", query.question)
+            mlflow.log_param("reponse", reponse_generee)
             mlflow.log_metric("nb_sources", len(documents) if documents else 0)
 
-            return {"answer": reponse_texte, "documents": documents}
+            return {"answer": reponse_generee, "documents": documents}
 
         except Exception as e:
             print(f"❌ Erreur : {e}")
-            mlflow.log_param("erreur", str(e)) # On note même l'erreur !
             raise HTTPException(status_code=500, detail=str(e))
 
-# --- ROUTE EXPORT PDF ---
+# --- ROUTE EXPORT PDF (Inchangée) ---
 @app.post("/export/pdf")
 async def export_pdf(req: ExportRequest):
     buffer = io.BytesIO()
@@ -85,10 +106,28 @@ async def export_pdf(req: ExportRequest):
     c.setFont("Helvetica-Bold", 16)
     c.drawString(50, height - 50, "Rapport de Recherche")
     c.setFont("Helvetica", 12)
-    c.drawString(50, height - 80, f"Question : {req.question}")
-    c.drawString(50, height - 100, f"Réponse : {req.answer}")
-    c.drawString(50, height - 140, "Sources :")
-    y = height - 160
+    
+    # Gestion simple du retour à la ligne pour le texte long
+    text_object = c.beginText(50, height - 80)
+    text_object.setFont("Helvetica", 12)
+    text_object.textLines(f"Question : {req.question}")
+    text_object.textLines(f"\nRéponse :")
+    
+    # Découpage basique du texte réponse
+    words = req.answer.split()
+    line = ""
+    for word in words:
+        if len(line) + len(word) < 80:
+            line += word + " "
+        else:
+            text_object.textLine(line)
+            line = word + " "
+    text_object.textLine(line)
+    
+    c.drawText(text_object)
+    
+    c.drawString(50, height - 400, "Sources utilisées :") # On met les sources plus bas
+    y = height - 420
     for doc in req.sources:
         c.drawString(60, y, f"- {doc['filename']} ({round(doc['similarity']*100, 1)}%)")
         y -= 20
@@ -96,7 +135,7 @@ async def export_pdf(req: ExportRequest):
     buffer.seek(0)
     return StreamingResponse(buffer, media_type="application/pdf", headers={"Content-Disposition": "attachment; filename=rapport.pdf"})
 
-# --- ROUTE EXPORT EXCEL ---
+# --- ROUTE EXPORT EXCEL (Inchangée) ---
 @app.post("/export/excel")
 async def export_excel(req: ExportRequest):
     data = []

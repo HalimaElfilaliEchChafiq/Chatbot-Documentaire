@@ -9,29 +9,46 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 );
 
+// On définit à quoi ressemble un message
+interface Message {
+  id: number;
+  role: 'user' | 'bot';
+  text: string;
+  sources?: any[];
+}
+
 export default function HomePage() {
-  // --- ETATS ---
   const [isUploading, setIsUploading] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [documents, setDocuments] = useState<any[]>([]);
   
-  // Chat et Export
+  // --- NOUVEAU : LISTE DES MESSAGES ---
+  const [messages, setMessages] = useState<Message[]>([
+    { id: 1, role: 'bot', text: 'Bonjour ! Je suis prêt à analyser vos documents.' }
+  ]);
   const [question, setQuestion] = useState("");
-  const [answer, setAnswer] = useState("");
   const [isThinking, setIsThinking] = useState(false);
-  const [sources, setSources] = useState<any[]>([]);
-  const [isExporting, setIsExporting] = useState(false); // Pour le sablier export
+  const [isExporting, setIsExporting] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // Cette référence servira à scroller automatiquement vers le bas du chat
+  const chatEndRef = useRef<HTMLDivElement>(null);
+  
   const isAdmin = true; 
 
-  // --- ADMIN ---
+  // --- FONCTIONS ADMIN (Inchangées) ---
   const fetchDocuments = async () => {
     const { data } = await supabase.storage.from('documents').list();
     if (data) setDocuments(data);
   };
 
   useEffect(() => { fetchDocuments(); }, []);
+  
+  // Scroll automatique vers le bas quand un nouveau message arrive
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, isThinking]);
+
   const handleZoneClick = () => { fileInputRef.current?.click(); };
 
   const handleFileSelected = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -56,51 +73,70 @@ export default function HomePage() {
     finally { setIsDeleting(false); }
   };
 
-  // --- CHAT ---
+  // --- NOUVELLE FONCTION CHAT (Style WhatsApp) ---
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!question.trim()) return;
 
+    // 1. On ajoute TOUT DE SUITE ton message dans la liste
+    const userMessage: Message = { id: Date.now(), role: 'user', text: question };
+    setMessages(prev => [...prev, userMessage]);
+    
+    const currentQuestion = question; // On garde la question en mémoire
+    setQuestion(""); // On vide le champ de saisie tout de suite
     setIsThinking(true);
-    setAnswer("");
-    setSources([]);
 
     try {
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'chat', question: question })
+        body: JSON.stringify({ action: 'chat', question: currentQuestion })
       });
+      
       const data = await response.json();
+      
       if (response.ok) {
-        setAnswer(data.answer);
-        setSources(data.documents);
+        // 2. On ajoute la réponse du robot
+        const botMessage: Message = { 
+            id: Date.now() + 1, 
+            role: 'bot', 
+            text: data.answer, 
+            sources: data.documents 
+        };
+        setMessages(prev => [...prev, botMessage]);
       } else {
-        setAnswer("Erreur : " + data.error);
+        setMessages(prev => [...prev, { id: Date.now(), role: 'bot', text: "Erreur : " + data.error }]);
       }
-    } catch (error) { setAnswer("Erreur de connexion."); } 
-    finally { setIsThinking(false); }
+    } catch (error) { 
+        setMessages(prev => [...prev, { id: Date.now(), role: 'bot', text: "Erreur de connexion au serveur." }]);
+    } finally { 
+        setIsThinking(false); 
+    }
   };
 
-  // --- EXPORT (NOUVEAU) ---
   const handleExport = async (format: 'pdf' | 'excel') => {
-    if (!answer) return;
+    // On prend le dernier message du bot pour l'export
+    const lastBotMessage = [...messages].reverse().find(m => m.role === 'bot' && m.sources);
+    if (!lastBotMessage) return alert("Aucune réponse à exporter.");
+
     setIsExporting(true);
     try {
+        // On récupère la dernière question utilisateur
+        const lastUserMessage = messages[messages.indexOf(lastBotMessage) - 1];
+
         const response = await fetch('/api/chat', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ 
                 action: format, 
-                question: question,
-                answer: answer,
-                sources: sources
+                question: lastUserMessage ? lastUserMessage.text : "Question",
+                answer: lastBotMessage.text,
+                sources: lastBotMessage.sources
             })
         });
 
         if (!response.ok) throw new Error("Erreur export");
 
-        // Téléchargement du fichier
         const blob = await response.blob();
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -110,9 +146,8 @@ export default function HomePage() {
         a.click();
         window.URL.revokeObjectURL(url);
         document.body.removeChild(a);
-
     } catch (error) {
-        alert("Erreur lors de l'exportation.");
+        alert("Erreur export.");
     } finally {
         setIsExporting(false);
     }
@@ -147,52 +182,54 @@ export default function HomePage() {
           </div>
         )}
 
-        {/* --- ZONE CHATBOT --- */}
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', border: '1px solid #ccc', borderRadius: '8px' }}>
-          <div style={{ flex: 1, padding: '1rem', overflowY: 'auto', backgroundColor: '#fff' }}>
+        {/* --- ZONE CHATBOT (Style WhatsApp) --- */}
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', border: '1px solid #ccc', borderRadius: '8px', backgroundColor: '#f5f5f5' }}>
+          
+          {/* Zone des bulles de messages */}
+          <div style={{ flex: 1, padding: '1rem', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '10px' }}>
             
-            {!answer && !isThinking && (
-               <div style={{ marginBottom: '1rem', padding: '10px', background: '#f0f0f0', borderRadius: '8px' }}>
-                 <strong>Bot:</strong> Bonjour ! Posez votre question.
-               </div>
-            )}
+            {messages.map((msg) => (
+                <div key={msg.id} style={{ 
+                    alignSelf: msg.role === 'user' ? 'flex-end' : 'flex-start',
+                    maxWidth: '80%',
+                    backgroundColor: msg.role === 'user' ? '#007bff' : '#ffffff',
+                    color: msg.role === 'user' ? 'white' : 'black',
+                    padding: '10px 15px',
+                    borderRadius: '15px',
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.1)'
+                }}>
+                    <strong>{msg.role === 'bot' ? '🤖' : '👤'}</strong> {msg.text}
+                    
+                    {/* Sources (Seulement pour le bot) */}
+                    {msg.sources && msg.sources.length > 0 && (
+                        <div style={{ marginTop: '10px', fontSize: '0.85rem', borderTop: '1px solid #eee', paddingTop: '5px', color: '#555' }}>
+                            <strong>📚 Sources :</strong>
+                            <ul style={{ paddingLeft: '1rem', margin: '5px 0' }}>
+                            {msg.sources.map((doc: any, idx: number) => (
+                                <li key={idx}>📄 {doc.filename} ({(doc.similarity * 100).toFixed(1)}%)</li>
+                            ))}
+                            </ul>
+                            {/* Boutons export */}
+                            <div style={{ display: 'flex', gap: '5px', marginTop: '5px' }}>
+                                <button onClick={() => handleExport('pdf')} disabled={isExporting} style={{ fontSize: '0.7rem', padding: '3px 8px', cursor: 'pointer' }}>📄 PDF</button>
+                                <button onClick={() => handleExport('excel')} disabled={isExporting} style={{ fontSize: '0.7rem', padding: '3px 8px', cursor: 'pointer' }}>📊 Excel</button>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            ))}
 
             {isThinking && (
-              <div style={{ marginBottom: '1rem', padding: '10px', background: '#e0f7fa', borderRadius: '8px' }}>
-                 <strong>Bot:</strong> 🧠 Analyse en cours...
-              </div>
+                <div style={{ alignSelf: 'flex-start', backgroundColor: '#e0f7fa', padding: '10px', borderRadius: '15px' }}>
+                    🤖 <em>Le robot réfléchit...</em>
+                </div>
             )}
-
-            {answer && (
-              <div style={{ marginBottom: '1rem', padding: '10px', background: '#e8f5e9', borderRadius: '8px' }}>
-                 <strong>Bot:</strong> {answer}
-                 
-                 {sources.length > 0 && (
-                   <div style={{ marginTop: '10px', fontSize: '0.85rem', borderTop: '1px solid #ccc', paddingTop: '5px' }}>
-                     <strong>📚 Sources :</strong>
-                     <ul>
-                       {sources.map((doc, index) => (
-                         <li key={index}>📄 {doc.filename} ({(doc.similarity * 100).toFixed(1)}%)</li>
-                       ))}
-                     </ul>
-                   </div>
-                 )}
-
-                 {/* --- BOUTONS D'EXPORT (NOUVEAU) --- */}
-                 <div style={{ marginTop: '15px', display: 'flex', gap: '10px' }}>
-                    <button onClick={() => handleExport('pdf')} disabled={isExporting} style={{ fontSize: '0.8rem', padding: '5px 10px', border: '1px solid #ccc', borderRadius: '4px', cursor: 'pointer', background: 'white' }}>
-                        {isExporting ? '⏳' : '📄 Télécharger PDF'}
-                    </button>
-                    <button onClick={() => handleExport('excel')} disabled={isExporting} style={{ fontSize: '0.8rem', padding: '5px 10px', border: '1px solid #ccc', borderRadius: '4px', cursor: 'pointer', background: 'white' }}>
-                        {isExporting ? '⏳' : '📊 Télécharger Excel'}
-                    </button>
-                 </div>
-
-              </div>
-            )}
-
+            
+            {/* Ancre pour le scroll */}
+            <div ref={chatEndRef} />
           </div>
 
+          {/* Zone de saisie */}
           <form onSubmit={handleSearch} style={{ display: 'flex', padding: '1rem', borderTop: '1px solid #ccc', background: '#fff', gap: '0.5rem' }}>
             <button type="button" style={{ padding: '0.5rem', background: '#eee', border: '1px solid #ccc', borderRadius: '4px' }}>➕</button>
             <button type="button" style={{ padding: '0.5rem', background: '#eee', border: '1px solid #ccc', borderRadius: '4px' }}>🎤</button>
