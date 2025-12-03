@@ -1,343 +1,133 @@
-![Makerkit - Next.js Supabase SaaS Starter Kit \[Lite version\]](apps/web/public/images/makerkit.webp)
+# 🤖 Chatbot Documentaire Multimodal (PFE)
 
-# NEW! Next.js Supabase SaaS Starter Kit (Lite)
+![Status](https://img.shields.io/badge/Status-Development-yellow)
+![Architecture](https://img.shields.io/badge/Architecture-Microservices-blue)
+![Python](https://img.shields.io/badge/Python-3.11-green)
+![Next.js](https://img.shields.io/badge/Frontend-Next.js-black)
 
-Start building your SaaS faster with our Next.js 15 + Supabase starter kit.
+## 📄 Description du Projet
 
-👉 **Looking for a full-featured SaaS Starter Kit?** [Check out the complete version](https://makerkit.dev)
+Ce projet est un assistant conversationnel intelligent conçu pour l'industrie 4.0. Il permet aux opérateurs et ingénieurs d'interroger des documents techniques complexes (manuels, procédures FMEA, plans) via une interface multimodale.
 
-⭐️ **Why Developers Trust Makerkit:**
-- Production-grade architecture decisions
-- Comprehensive TypeScript setup
-- Modern stack: Next.js 15, Supabase, TailwindCSS v4
-- Quality Code tooling: ESLint v9, Prettier, strict TypeScript, etc.
-- Regular updates and active maintenance
+Le système repose sur une architecture **Micro-services** et utilise un **RAG Hybride (Retrieval-Augmented Generation)** pour garantir des réponses précises, sourcées et sans hallucinations.
 
-PS: the documentation for this kit is still being updated, so please check back later for more details.
+---
 
-## What's Included
+### 🎯 Fonctionnalités Clés (Cahier des Charges)
 
-### Core Architecture
-- 🏗️ Next.js 15 + Turborepo monorepo setup
-- 🎨 Shadcn UI components with TailwindCSS v4
-- 🔐 Supabase authentication & basic DB
-- 🌐 i18n translations (client + server)
-- ✨ Full TypeScript + ESLint v9 + Prettier configuration
+* **RAG Hybride :** Combinaison de recherche vectorielle (Dense - *sens*) et lexicale (Mots-clés - *exactitude*) via Supabase (pgvector).
+* **Multimodalité :** Architecture prête pour le support des entrées Texte, Voix (ASR) et Images.
+* **Traitement Documentaire (ETL) :**
+    * Extraction de texte sur images et schémas complexes via **EasyOCR** (Stratégie Double Passage Latin/Arabe).
+    * Lecture de PDF techniques via **PyMuPDF**.
+* **Intelligence Générative :** Utilisation de **Llama 3 (via Groq)** pour la synthèse des réponses et le raisonnement contextuel.
+* **Sécurité & Administration :** Interface Admin dédiée pour l'upload sécurisé des fichiers (RBAC) et gestion du cycle de vie des documents.
+* **Traçabilité & MLOps :** Intégration de **MLflow** pour l'audit et le suivi des expériences (questions/réponses).
+* **Exports Normalisés :** Génération de rapports de recherche au format **PDF** et **Excel**.
 
-### Key Features
-- 👤 User authentication flow
-- ⚙️ User profile & settings
-- 📱 Responsive marketing pages
-- 🔒 Protected routes
-- 🎯 Basic test setup with Playwright
+---
 
-### Technologies
+## 🏗️ Architecture Technique
 
-This starter kit provides core foundations:
+Le projet respecte une séparation stricte des responsabilités (Separation of Concerns) :
 
-🛠️ **Technology Stack**:
-- [Next.js 15](https://nextjs.org/): A React-based framework for server-side rendering and static site generation.
-- [Tailwind CSS](https://tailwindcss.com/): A utility-first CSS framework for rapidly building custom designs.
-- [Supabase](https://supabase.com/): A realtime database for web and mobile applications.
-- [i18next](https://www.i18next.com/): A popular internationalization framework for JavaScript.
-- [Turborepo](https://turborepo.org/): A monorepo tool for managing multiple packages and applications.
-- [Shadcn UI](https://shadcn.com/): A collection of components built using Tailwind CSS.
-- [Zod](https://github.com/colinhacks/zod): A TypeScript-first schema validation library.
-- [React Query](https://tanstack.com/query/v4): A powerful data fetching and caching library for React.
-- [Prettier](https://prettier.io/): An opinionated code formatter for JavaScript, TypeScript, and CSS.
-- [Eslint](https://eslint.org/): A powerful linting tool for JavaScript and TypeScript.
-- [Playwright](https://playwright.dev/): A framework for end-to-end testing of web applications.
+### 1. Frontend (Interface Utilisateur)
+* **Technologie :** Next.js 15 (React) / TypeScript.
+* **Rôle :** Gestion de l'interface, authentification utilisateur, chat interactif.
+* **Spécificité :** Utilisation d'un Proxy API (`route.ts`) pour sécuriser les communications avec le backend IA et masquer l'architecture interne.
 
-This kit is a trimmed down version of the [full version of this SaaS Starter Kit](https://makerkit.dev). It is a good way to evaluate small part of the full kit, or to simply use it as a base for your own project.
+### 2. Backend IA (Le Cerveau)
+* **Technologie :** Python 3.11 / FastAPI.
+* **Rôle :** Traitement lourd, OCR, Vectorisation, Orchestration du RAG.
+* **Modèles IA :**
+    * Embedding : `paraphrase-multilingual-MiniLM-L12-v2` (384 dimensions).
+    * LLM : `llama-3.3-70b-versatile` (via API Groq).
 
-## Comparing Lite vs Full Version
+### 3. Base de Données (La Mémoire)
+* **Technologie :** Supabase (PostgreSQL).
+* **Rôle :** * Stockage des utilisateurs (Auth).
+    * Stockage des fichiers bruts (Storage Bucket).
+    * Stockage des vecteurs et indexation hybride (pgvector).
 
-The lite kit is perfect for:
-- Evaluating our code architecture and patterns
-- Building basic SaaS prototypes
-- Learning our tech stack approach
-- Building a basic SaaS tool
+---
 
-The [full version](https://makerkit.dev) adds production features:
-- 💳 Complete billing and subscription system
-- 👥 Team accounts and management
-- 📧 Mailers and Email Templates (Nodemailer, Resend, etc.)
-- 📊 Analytics (GA, Posthog, Umami, etc.)
-- 🔦 Monitoring providers (Sentry, Baselime, etc.)
-- 🔐 Production database schema
-- ✅ Comprehensive test suite
-- 🔔 Realtime Notifications
-- 📝 Blogging system
-- 💡 Documentation system
-- ‍💻 Super Admin panel
-- 🕒 Daily updates and improvements
-- 🐛 Priority bug fixes
-- 🤝 Support
-- ⭐️ Used by 1000+ developers
-- 💪 Active community members
-- 🏢 Powers startups to enterprises
+## 🚀 Installation & Démarrage
 
-[View complete feature comparison →](https://makerkit.dev/#pricing)
+### Prérequis
+* Docker Desktop (installé et lancé).
+* Node.js (v18+).
+* Python 3.11 (Version stable requise pour compatibilité des librairies ML).
 
-## Getting Started
-
-### Prerequisites
-
-- Node.js 18.x or later (preferably the latest LTS version)
-- Docker
-- PNPM
-
-Please make sure you have a Docker daemon running on your machine. This is required for the Supabase CLI to work.
-
-### Installation
-
-#### 1. Clone this repository
-
+### 1. Clonage du projet
 ```bash
-git clone https://github.com/makerkit/next-supabase-saas-kit-lite.git
-```
+git clone [https://github.com/HalimaElfilaliEchChafiq/Chatbot-Documentaire.git](https://github.com/HalimaElfilaliEchChafiq/Chatbot-Documentaire.git)
+cd Chatbot-Documentaire
 
-#### 2. Install dependencies
+2. Configuration de l'environnement
+Créer un fichier .env.local dans apps/web/ (Clés Supabase Frontend).
 
-```bash
+Créer un fichier .env dans modules/chatbot_doc/api/ (Clés Supabase Service & Groq API).
+
+3. Installation des dépendances
+Frontend (Next.js) :
+
+Bash
+
 pnpm install
-```
+Backend IA (Python) :
 
-#### 3. Start Supabase
+Bash
 
-Please make sure you have a Docker daemon running on your machine.
+cd modules/chatbot_doc/api
+pip install fastapi uvicorn supabase python-dotenv sentence-transformers easyocr pymupdf groq mlflow pandas reportlab openpyxl
+▶️ Lancement de l'Application
+L'architecture nécessite de lancer 3 processus simultanément :
 
-Then run the following command to start Supabase:
+Terminal 1 : La Base de Données (Supabase)
 
-```bash
+Bash
+
 pnpm run supabase:web:start
-```
+Terminal 2 : Le Site Web (Frontend)
 
-Once the Supabase server is running, please access the Supabase Dashboard using the port in the output of the previous command. Normally, you find it at [http://localhost:54323](http://localhost:54323).
+Bash
 
-You will also find all the Supabase services printed in the terminal after the command is executed.
-
-##### Stopping Supabase
-
-To stop the Supabase server, run the following command:
-
-```bash
-pnpm run supabase:web:stop
-```
-
-##### Resetting Supabase
-
-To reset the Supabase server, run the following command:
-
-```bash
-pnpm run supabase:web:reset
-```
-
-##### More Supabase Commands
-
-For more Supabase commands, see the [Supabase CLI documentation](https://supabase.com/docs/guides/cli).
-
-```
-# Create new migration
-pnpm --filter web supabase migration new <name>
-
-# Link to Supabase project
-pnpm --filter web supabase link
-
-# Push migrations
-pnpm --filter web supabase db push
-```
-
-#### 4. Start the Next.js application
-
-```bash
 pnpm run dev
-```
+Accès : http://localhost:3000
 
-The application will be available at http://localhost:3000.
+Terminal 3 : Le Cerveau IA (API Python)
 
-#### 5. Code Health (linting, formatting, etc.)
+Bash
 
-To format your code, run the following command:
+cd modules/chatbot_doc/api
+uvicorn api:app --reload --port 8000
+📂 Structure du Projet (Conforme au Module Standard)
+L'architecture respecte la structure modulaire imposée :
 
-```bash
-pnpm run format:fix
-```
+Plaintext
 
-To lint your code, run the following command:
-
-```bash
-pnpm run lint
-```
-
-To validate your TypeScript code, run the following command:
-
-```bash
-pnpm run typecheck
-```
-
-Turborepo will cache the results of these commands, so you can run them as many times as you want without any performance impact.
-
-## Project Structure
-
-The project is organized into the following folders:
-
-```
-apps/
-├── web/                  # Next.js application
-│   ├── app/             # App Router pages
-│   │   ├── (marketing)/ # Public marketing pages
-│   │   ├── auth/        # Authentication pages
-│   │   └── home/        # Protected app pages
-│   ├── supabase/        # Database & migrations
-│   └── config/          # App configuration
+/
+├── apps/web/                  # Application Next.js (UI & Proxy)
+│   ├── app/home/              # Page Principale (Chat + Admin)
+│   └── app/api/chat/          # API Route (Relais vers Python)
 │
-packages/
-├── ui/                  # Shared UI components
-└── features/           # Core feature packages
-    ├── auth/           # Authentication logic
-    └── ...
-```
+├── modules/chatbot_doc/       # Module Métier (IA)
+│   ├── api/                   # Backend Python (FastAPI)
+│   │   ├── api.py             # Serveur & Endpoints (/chat, /export)
+│   │   ├── main.py            # Script d'Ingestion & OCR
+│   │   └── mlruns/            # Logs MLflow (Traçabilité)
+│   ├── ui/                    # Composants UI spécifiques
+│   └── module.yaml            # Définition du module (Métadonnées)
+│
+└── supabase/                  # Migrations SQL & Config
+🛡️ Justifications Techniques
+Pourquoi Python 3.11 ? Pour garantir la stabilité des bibliothèques scientifiques (torch, easyocr) qui ne supportent pas encore les versions expérimentales comme 3.14.
 
-For more information about this project structure, see the article [Next.js App Router: Project Structure](https://makerkit.dev/blog/tutorials/nextjs-app-router-project-structure).
+Pourquoi EasyOCR ? Contrairement à Tesseract, il gère nativement le multilingue (Arabe/Français) et la détection de texte non-linéaire (schémas industriels).
 
-### Environment Variables
+Pourquoi FastAPI ? Pour sa rapidité d'exécution asynchrone et sa validation stricte des données via Pydantic, essentielle pour une API IA robuste.
 
-You can configure the application by setting environment variables in the `.env.local` file.
+Anti-Hallucination : Implémentée via un System Prompt strict injectant uniquement le contexte retrouvé dans la base vectorielle lors de la génération.
 
-Here are the available variables:
+Auteur : Halima Elfilali Ech-Chafiq Projet Chatbot Docummentaire - 2025
 
-| Variable Name | Description | Default Value |
-| --- | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | The URL of your SaaS application | `http://localhost:3000` |
-| `NEXT_PUBLIC_PRODUCT_NAME` | The name of your SaaS product | `Makerkit` |
-| `NEXT_PUBLIC_SITE_TITLE` | The title of your SaaS product | `Makerkit - The easiest way to build and manage your SaaS` |
-| `NEXT_PUBLIC_SITE_DESCRIPTION` | The description of your SaaS product | `Makerkit is the easiest way to build and manage your SaaS. It provides you with the tools you need to build your SaaS, without the hassle of building it from scratch.` |
-| `NEXT_PUBLIC_DEFAULT_THEME_MODE` | The default theme mode of your SaaS product | `light` |
-| `NEXT_PUBLIC_THEME_COLOR` | The default theme color of your SaaS product | `#ffffff` |
-| `NEXT_PUBLIC_THEME_COLOR_DARK` | The default theme color of your SaaS product in dark mode | `#0a0a0a` |
-| `NEXT_PUBLIC_SUPABASE_URL` | The URL of your Supabase project | `http://127.0.0.1:54321` |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | The anon key of your Supabase project | ''
-| `SUPABASE_SERVICE_ROLE_KEY` | The service role key of your Supabase project | ''
-
-## Architecture
-
-This starter kit uses a monorepo architecture.
-
-1. The `apps/web` directory is the Next.js application.
-2. The `packages` directory contains all the packages used by the application.
-3. The `packages/features` directory contains all the features of the application.
-4. The `packages/ui` directory contains all the UI components.
-
-For more information about the architecture, please refer to the [Makerkit blog post about Next.js Project Structure](https://makerkit.dev/blog/tutorials/nextjs-app-router-project-structure).
-
-### Marketing Pages
-
-Marketing pages are located in the `apps/web/app/(marketing)` directory. These pages are used to showcase the features of the SaaS and provide information about the product.
-
-### Authentication
-
-Authenticated is backed by Supabase. The `apps/web/app/auth` directory contains the authentication pages, however, the logic is into its own package `@kit/auth` located in `packages/features/auth`.
-
-This package can be used across multiple applications.
-
-### Gated Pages
-
-Gated pages are located in the `apps/web/app/home` directory. Here is where you can build your SaaS pages that are gated by authentication.
-
-### Database
-
-The Supabase database is located in the `apps/web/supabase` directory. In this directory you will find the database schema, migrations, and seed data.
-
-#### Creating a new migration
-To create a new migration, run the following command:
-
-```bash
-pnpm --filter web supabase migration new --name <migration-name>
-```
-
-This command will create a new migration file in the `apps/web/supabase/migrations` directory. 
-
-#### Applying a migration
-
-Once you have created a migration, you can apply it to the database by running the following command:
-
-```bash
-pnpm run supabase:web:reset
-```
-
-This command will apply the migration to the database and update the schema. It will also reset the database using the provided seed data.
-
-#### Linking the Supabase database
-
-Linking the local Supabase database to the Supabase project is done by running the following command:
-
-```bash
-pnpm --filter web supabase db link
-```
-
-This command will link the local Supabase database to the Supabase project.
-
-#### Pushing the migration to the Supabase project
-
-After you have made changes to the migration, you can push the migration to the Supabase project by running the following command:
-
-```bash
-pnpm --filter web supabase db push
-```
-
-This command will push the migration to the Supabase project. You can now apply the migration to the Supabase database.
-
-## Going to Production
-
-#### 1. Create a Supabase project
-
-To deploy your application to production, you will need to create a Supabase project.
-
-#### 2. Push the migration to the Supabase project
-
-After you have made changes to the migration, you can push the migration to the Supabase project by running the following command:
-
-```bash
-pnpm --filter web supabase db push
-```
-
-This command will push the migration to the Supabase project.
-
-#### 3. Set the Supabase Callback URL
-
-When working with a remote Supabase project, you will need to set the Supabase Callback URL.
-
-Please set the callback URL in the Supabase project settings to the following URL:
-
-`<url>/auth/callback`
-
-Where `<url>` is the URL of your application.
-
-#### 4. Deploy to Vercel or any other hosting provider
-
-You can deploy your application to any hosting provider that supports Next.js.
-
-#### 5. Deploy to Cloudflare
-
-The configuration should work as is, but you need to set the runtime to `edge` in the root layout file (`apps/web/app/layout.tsx`).
-
-```tsx
-export const runtime = 'edge';
-```
-
-Remember to enable Node.js compatibility in the Cloudflare dashboard.
-
-## Contributing
-
-Contributions for bug fixed are welcome! However, please open an issue first to discuss your ideas before making a pull request.
-
-## License
-
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for more details.
-
-## Support
-
-No support is provided for this kit. Feel free to open an issue if you have any questions or need help, but there is no guaranteed response time, nor guarantee a fix.
-
-For dedicated support, priority fixes, and advanced features, [check out our full version](https://makerkit.dev).
