@@ -101,35 +101,3 @@ Accès : http://localhost:3000
 cd modules/chatbot_doc/api
 uvicorn api:app --reload --port 8000
 ```
-### 📂 Structure du Projet (Conforme au Module Standard)
-L'architecture respecte la structure modulaire imposée :
-
-Plaintext
-
-/
-├── apps/web/                  # Application Next.js (UI & Proxy)
-│   ├── app/home/              # Page Principale (Chat + Admin)
-│   └── app/api/chat/          # API Route (Relais vers Python)
-│
-├── modules/chatbot_doc/       # Module Métier (IA)
-│   ├── api/                   # Backend Python (FastAPI)
-│   │   ├── api.py             # Serveur & Endpoints (/chat, /export)
-│   │   ├── main.py            # Script d'Ingestion & OCR
-│   │   └── mlruns/            # Logs MLflow (Traçabilité)
-│   ├── ui/                    # Composants UI spécifiques
-│   └── module.yaml            # Définition du module (Métadonnées)
-│
-└── supabase/                  # Migrations SQL & Config
-
-### 🛡️ Justifications Techniques
-
-Pourquoi Python 3.11 ? Pour garantir la stabilité des bibliothèques scientifiques (torch, easyocr) qui ne supportent pas encore les versions expérimentales comme 3.14.
-
-Pourquoi EasyOCR ? Contrairement à Tesseract, il gère nativement le multilingue (Arabe/Français) et la détection de texte non-linéaire (schémas industriels).
-
-Pourquoi FastAPI ? Pour sa rapidité d'exécution asynchrone et sa validation stricte des données via Pydantic, essentielle pour une API IA robuste.
-
-Anti-Hallucination : Implémentée via un System Prompt strict injectant uniquement le contexte retrouvé dans la base vectorielle lors de la génération.
-
-Auteur : Halima Elfilali Ech-Chafiq Projet Chatbot Docummentaire - 2025
-
