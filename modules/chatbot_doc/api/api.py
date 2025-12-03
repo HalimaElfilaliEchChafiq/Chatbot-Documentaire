@@ -44,6 +44,7 @@ class ExportRequest(BaseModel):
 
 # --- ROUTE CHAT INTELLIGENTE ---
 @app.post("/chat")
+# Fonction principale qui orchestre le RAG Hybride
 async def chat(query: Query):
     print(f"📩 Question : {query.question}")
     print(f"📜 Historique reçu : {len(query.history)} messages")
