@@ -1,6 +1,6 @@
 key: "chatbot-documentaire"
 name: "Assistant RAG Multimodal"
-version: "1.0.0"
+version: "0.1.0-beta"
 description: "Module d'IA permettant l'analyse de documents techniques via OCR et RAG Hybride."
 
 routes:
