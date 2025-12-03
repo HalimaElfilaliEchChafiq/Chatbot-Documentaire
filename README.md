@@ -1,4 +1,4 @@
-# 🤖 Chatbot Documentaire Multimodal (PFE)
+# 🤖 Chatbot Documentaire Multimodal 
 
 ![Status](https://img.shields.io/badge/Status-Development-yellow)
 ![Architecture](https://img.shields.io/badge/Architecture-Microservices-blue)
@@ -63,12 +63,12 @@ Le projet respecte une séparation stricte des responsabilités (Separation of C
 git clone [https://github.com/HalimaElfilaliEchChafiq/Chatbot-Documentaire.git](https://github.com/HalimaElfilaliEchChafiq/Chatbot-Documentaire.git)
 cd Chatbot-Documentaire
 
-2. Configuration de l'environnement
+### 2. Configuration de l'environnement
 Créer un fichier .env.local dans apps/web/ (Clés Supabase Frontend).
 
 Créer un fichier .env dans modules/chatbot_doc/api/ (Clés Supabase Service & Groq API).
 
-3. Installation des dépendances
+### 3. Installation des dépendances
 Frontend (Next.js) :
 
 Bash
@@ -101,7 +101,7 @@ Bash
 
 cd modules/chatbot_doc/api
 uvicorn api:app --reload --port 8000
-📂 Structure du Projet (Conforme au Module Standard)
+### 📂 Structure du Projet (Conforme au Module Standard)
 L'architecture respecte la structure modulaire imposée :
 
 Plaintext
@@ -120,7 +120,7 @@ Plaintext
 │   └── module.yaml            # Définition du module (Métadonnées)
 │
 └── supabase/                  # Migrations SQL & Config
-🛡️ Justifications Techniques
+###🛡️ Justifications Techniques
 Pourquoi Python 3.11 ? Pour garantir la stabilité des bibliothèques scientifiques (torch, easyocr) qui ne supportent pas encore les versions expérimentales comme 3.14.
 
 Pourquoi EasyOCR ? Contrairement à Tesseract, il gère nativement le multilingue (Arabe/Français) et la détection de texte non-linéaire (schémas industriels).
