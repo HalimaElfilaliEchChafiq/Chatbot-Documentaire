@@ -120,7 +120,9 @@ Plaintext
 │   └── module.yaml            # Définition du module (Métadonnées)
 │
 └── supabase/                  # Migrations SQL & Config
-###🛡️ Justifications Techniques
+
+### 🛡️ Justifications Techniques
+
 Pourquoi Python 3.11 ? Pour garantir la stabilité des bibliothèques scientifiques (torch, easyocr) qui ne supportent pas encore les versions expérimentales comme 3.14.
 
 Pourquoi EasyOCR ? Contrairement à Tesseract, il gère nativement le multilingue (Arabe/Français) et la détection de texte non-linéaire (schémas industriels).
