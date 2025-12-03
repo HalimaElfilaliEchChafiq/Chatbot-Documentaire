@@ -164,14 +164,14 @@ export default function HomePage() {
 
   return (
     <PageBody>
-      <PageHeader title="Mon Chatbot Documentaire" description="Projet PFE - Halima" />
+      <PageHeader title="Mon Chatbot Documentaire"  />
 
       <div style={{ display: 'flex', gap: '2rem', height: '70vh' }}>
         
         {/* --- ZONE ADMIN --- */}
         {isAdmin && (
           <div style={{ width: '300px', borderRight: '1px solid #eee', paddingRight: '1rem' }}>
-            <h3>👑 Espace Enseignant</h3>
+            <h3> <b>Espace Administrateur</b></h3>
             <input type="file" ref={fileInputRef} onChange={handleFileSelected} style={{ display: 'none' }} accept=".pdf,.png,.jpg,.jpeg" />
             <div onClick={handleZoneClick} style={{ border: '2px dashed #ccc', padding: '2rem', textAlign: 'center', borderRadius: '8px', backgroundColor: isUploading ? '#e0e0e0' : '#fafafa', cursor: 'pointer', marginTop: '1rem' }}>
               <p style={{ fontSize: '2rem', margin: 0 }}>{isUploading ? '⏳' : '📂'}</p>

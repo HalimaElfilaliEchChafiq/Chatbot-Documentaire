@@ -62,45 +62,45 @@ Le projet respecte une séparation stricte des responsabilités (Separation of C
 ```bash
 git clone [https://github.com/HalimaElfilaliEchChafiq/Chatbot-Documentaire.git](https://github.com/HalimaElfilaliEchChafiq/Chatbot-Documentaire.git)
 cd Chatbot-Documentaire
-
+```
 ### 2. Configuration de l'environnement
-Créer un fichier .env.local dans apps/web/ (Clés Supabase Frontend).
-
-Créer un fichier .env dans modules/chatbot_doc/api/ (Clés Supabase Service & Groq API).
+* Créer un fichier .env.local dans apps/web/ (Clés Supabase Frontend).
+* Créer un fichier .env dans modules/chatbot_doc/api/ (Clés Supabase Service & Groq API).
 
 ### 3. Installation des dépendances
-Frontend (Next.js) :
+#### Frontend (Next.js) :
 
-Bash
-
+```bash
 pnpm install
-Backend IA (Python) :
+```
+#### Backend IA (Python) :
 
-Bash
-
+```bash
 cd modules/chatbot_doc/api
 pip install fastapi uvicorn supabase python-dotenv sentence-transformers easyocr pymupdf groq mlflow pandas reportlab openpyxl
-▶️ Lancement de l'Application
+```
+### ▶️ Lancement de l'Application
 L'architecture nécessite de lancer 3 processus simultanément :
 
-Terminal 1 : La Base de Données (Supabase)
+#### Terminal 1 : La Base de Données (Supabase)
 
-Bash
-
+```bash
 pnpm run supabase:web:start
-Terminal 2 : Le Site Web (Frontend)
+```
+#### Terminal 2 : Le Site Web (Frontend)
 
-Bash
+```bash
 
 pnpm run dev
 Accès : http://localhost:3000
+```
+#### Terminal 3 : Le Cerveau IA (API Python)
 
-Terminal 3 : Le Cerveau IA (API Python)
-
-Bash
+```bash
 
 cd modules/chatbot_doc/api
 uvicorn api:app --reload --port 8000
+```
 ### 📂 Structure du Projet (Conforme au Module Standard)
 L'architecture respecte la structure modulaire imposée :
 
