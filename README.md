@@ -1,4 +1,4 @@
-# 🏢 Plateforme de Gestion Documentaire Hiérarchisée
+# Plateforme de Gestion Documentaire Hiérarchisée avec Intelligence Artificielle
 
 ![Status](https://img.shields.io/badge/Status-Production_Ready-brightgreen)
 ![Architecture](https://img.shields.io/badge/Architecture-Full_Stack-blue)
@@ -7,110 +7,146 @@
 ![Supabase](https://img.shields.io/badge/Database-Supabase-green)
 ![AI](https://img.shields.io/badge/AI-RAG_+_LLM-purple)
 
-**Auteur :** ELFILALI ECH-CHAFIQ HALIMA  
-**Date :** Janvier 2026  
-**Type :** Projet Métier - Plateforme ERP avec IA  
+**Auteur:** ELFILALI ECH-CHAFIQ HALIMA  
+**Date:** Janvier 2026  
+**Type:** Projet Métier - Plateforme de Gestion Documentaire Intelligente
 
 ---
 
-## 📄 Description du Projet
+## Description du Projet
 
-Cette plateforme est un **système de gestion documentaire intelligent** conçu pour les entreprises avec une structure hiérarchique stricte. Elle combine :
+Cette plateforme est un système de gestion documentaire intelligent conçu pour les entreprises avec une structure hiérarchique stricte. Le système combine:
 
-- 🤖 **Chatbot multimodal** (texte, image, audio, vidéo)
-- 🏗️ **Gestion hiérarchique** avec validation managériale
-- 🔍 **RAG (Retrieval-Augmented Generation)** pour recherche contextuelle
-- 🔒 **Cloisonnement des données** selon 3 scopes (Personal, Team, Corporate)
-- 💬 **Persistance des conversations** style ChatGPT
-- 👤 **Gestion de profil** avec visualisation hiérarchique
+- **Chatbot multimodal** supportant texte, images, audio, vidéo et PDF
+- **Gestion hiérarchique** avec validation managériale et contrôle d'accès
+- **RAG (Retrieval-Augmented Generation)** pour recherche contextuelle dans les documents
+- **Cloisonnement des données** selon trois scopes: Personal, Team, Corporate
+- **Persistance des conversations** avec historique complet
+- **Gestion de profil** avec visualisation de la hiérarchie organisationnelle
 
-Le système utilise une **architecture moderne full-stack** avec Next.js 15, FastAPI et Supabase, intégrant les dernières technologies d'IA (Llama 3.3-70b, Embeddings, OCR, Transcription audio).
-
----
-
-## 🎯 Fonctionnalités Clés
-
-### 🔐 Authentification Hiérarchique
-* **Inscription avec Manager** : Les employés choisissent leur N+1 lors de l'inscription
-* **Validation managériale** : Les managers valident ou refusent les demandes de leur branche
-* **Structure ltree** : Chemins hiérarchiques automatiques (ex: `/root/manager/employee`)
-* **Protection routes** : ValidationGuard empêche l'accès aux utilisateurs non validés
-
-### 🤖 Chatbot Multimodal Avancé
-* **Texte** : Questions en langage naturel
-* **PDF** : Extraction texte avec PyMuPDF
-* **Images** : OCR multilingue avec PaddleOCR v4
-* **Audio** : Transcription avec Faster-Whisper (base, CPU)
-* **Vidéo** : Extraction audio puis transcription avec MoviePy v2
-* **Multi-fichiers** : Support jusqu'à 10 fichiers simultanés
-
-### 📊 RAG Intelligent avec Filtrage Hiérarchique
-* **Embeddings** : SentenceTransformer 384D (paraphrase-multilingual-MiniLM-L12-v2)
-* **Recherche hybride** : Vectorielle (similarité) + Texte (ILIKE)
-* **Filtrage hiérarchique** : Double sécurité (RLS Supabase + Backend Python)
-* **3 Scopes documentaires** :
-  - **Personal** : Documents privés (visible uniquement par moi)
-  - **Team** : Documents partagés avec mes descendants
-  - **Corporate** : Documents hérités de mes supérieurs
-* **LLM** : Llama 3.3-70b-versatile (Groq API) pour génération réponses
-
-### 💬 Système de Conversations Persistantes
-* **Sauvegarde automatique** : Chaque échange est sauvegardé en BDD (JSONB)
-* **Génération titres** : Llama 3 génère des titres intelligents (3-5 mots)
-* **Sidebar ChatGPT-style** : Liste des conversations avec recherche et filtres
-* **Historique complet** : Chargement d'anciennes conversations au clic
-* **Actions** : Supprimer, créer nouvelle, reprendre ancienne
-
-### 👤 Gestion de Profil Complète
-* **Informations personnelles** : Nom, Email, Poste, Département, Rôle
-* **Visualisation hiérarchique** :
-  - Fil d'ariane complet (ex: `Admin > Chef RH > Moi`)
-  - Manager direct avec infos détaillées
-  - Badge si manager d'équipe
-* **Sécurité** : Changement mot de passe avec validation ancien
-* **Suppression compte** : Avec règle métier (blocage si manager actif)
-
-### 👥 Gestion d'Équipe (Managers)
-* **Demandes en attente** : Liste des employés à valider
-* **Actions** : Valider (calcul automatique path ltree) / Refuser (suppression)
-* **Équipe validée** : Vue complète des membres avec statistiques
-* **Permissions** : Seuls les managers voient cette page
+L'architecture full-stack repose sur Next.js 15, FastAPI et Supabase, intégrant les technologies d'intelligence artificielle modernes pour le traitement multimodal et la génération de réponses contextuelles.
 
 ---
 
-## 🏗️ Architecture Technique
+## Fonctionnalités Principales
+
+### Authentification Hiérarchique
+
+- **Inscription avec Manager**: Les employés sélectionnent leur N+1 lors de l'inscription
+- **Validation managériale**: Les managers valident ou refusent les demandes de leur branche
+- **Structure ltree**: Chemins hiérarchiques automatiques (format: `/root/manager/employee`)
+- **Protection des routes**: ValidationGuard empêche l'accès aux utilisateurs non validés
+
+### Chatbot Multimodal
+
+**Formats supportés:**
+
+| Format | Technologie | Fonctionnalité |
+|--------|-------------|----------------|
+| Texte | Traitement direct | Questions en langage naturel |
+| PDF | PyMuPDF | Extraction de texte |
+| Images | PaddleOCR v4 | OCR multilingue |
+| Audio | Faster-Whisper (base, CPU) | Transcription automatique |
+| Vidéo | MoviePy v2 + Faster-Whisper | Extraction audio et transcription |
+
+**Capacités:**
+- Support multi-fichiers (jusqu'à 10 fichiers simultanés)
+- Traitement parallèle des documents
+- Détection automatique du type de contenu
+
+### RAG Intelligent avec Filtrage Hiérarchique
+
+**Composants techniques:**
+
+| Composant | Technologie | Spécifications |
+|-----------|-------------|----------------|
+| Embeddings | SentenceTransformer | 384D (paraphrase-multilingual-MiniLM-L12-v2) |
+| Recherche | Hybride | Vectorielle (similarité cosinus) + Texte (ILIKE) |
+| Filtrage | Double sécurité | RLS Supabase + Backend Python |
+| LLM | Groq API | Llama 3.3-70b-versatile |
+
+**Scopes documentaires:**
+
+| Scope | Visibilité | Cas d'usage |
+|-------|-----------|-------------|
+| Personal | Utilisateur uniquement | Documents privés |
+| Team | Descendants hiérarchiques | Partage avec l'équipe |
+| Corporate | Hérités des supérieurs | Documents d'entreprise |
+
+### Système de Conversations Persistantes
+
+- **Sauvegarde automatique**: Chaque échange stocké en base de données (format JSONB)
+- **Génération de titres**: Llama 3 génère des titres intelligents (3-5 mots)
+- **Interface de navigation**: Sidebar avec liste des conversations et recherche
+- **Historique complet**: Chargement des anciennes conversations
+- **Actions disponibles**: Créer, supprimer, reprendre une conversation
+
+### Gestion de Profil
+
+**Informations affichées:**
+- Données personnelles (nom, email, poste, département, rôle)
+- Visualisation hiérarchique avec fil d'ariane complet
+- Manager direct avec informations détaillées
+- Badge de manager si applicable
+
+**Fonctionnalités:**
+- Modification du mot de passe avec validation
+- Suppression de compte (avec règle métier: blocage si manager actif)
+
+### Gestion d'Équipe (Managers uniquement)
+
+- **Demandes en attente**: Liste des employés à valider avec détails complets
+- **Actions de validation**: Validation (calcul automatique path ltree) ou refus (suppression)
+- **Vue d'équipe**: Liste complète des membres validés avec statistiques
+- **Contrôle d'accès**: Page accessible uniquement aux managers
+
+---
+
+## Architecture Technique
 
 ### Stack Technologique
 
-#### Frontend
-- **Framework :** Next.js 15 (App Router, React 19)
-- **Language :** TypeScript
-- **UI Library :** shadcn/ui + Tailwind CSS
-- **Icons :** lucide-react
-- **Auth :** Supabase Auth (@supabase/ssr)
+**Frontend**
 
-#### Backend
-- **Framework :** FastAPI (Python 3.11)
-- **Server :** Uvicorn (ASGI)
-- **API Style :** REST avec proxy routes Next.js
+| Composant | Technologie | Version |
+|-----------|-------------|---------|
+| Framework | Next.js | 15 |
+| Language | TypeScript | 5.x |
+| UI Library | shadcn/ui + Tailwind CSS | Latest |
+| Icons | lucide-react | Latest |
+| Authentication | @supabase/ssr | Latest |
 
-#### Base de Données
-- **Provider :** Supabase (PostgreSQL 14+)
-- **Extensions :**
-  - `ltree` : Chemins hiérarchiques
-  - `vector` : Embeddings (384 dimensions)
-- **Security :** 19 RLS Policies actives
-- **Triggers :** Auto-calcul paths, génération titres, timestamps
+**Backend**
 
-#### Intelligence Artificielle
-- **LLM :** Groq API - Llama 3.3-70b-versatile
-- **Embeddings :** SentenceTransformer (384D)
-- **OCR :** PaddleOCR v4 (multilingue)
-- **Transcription :** Faster-Whisper base (CPU)
-- **Vidéo :** MoviePy v2 (extraction audio)
-- **PDF :** PyMuPDF (extraction texte)
+| Composant | Technologie | Version |
+|-----------|-------------|---------|
+| Framework | FastAPI | 0.100+ |
+| Language | Python | 3.11 |
+| Server | Uvicorn | Latest |
+| Architecture | REST API | - |
 
-### Schéma Architecture
+**Base de Données**
+
+| Composant | Technologie | Spécifications |
+|-----------|-------------|----------------|
+| Provider | Supabase | PostgreSQL 14+ |
+| Extensions | ltree | Chemins hiérarchiques |
+| Extensions | vector | Embeddings (384 dimensions) |
+| Sécurité | RLS Policies | 19 policies actives |
+| Automatisations | Triggers | Calcul paths, génération titres |
+
+**Intelligence Artificielle**
+
+| Composant | Modèle/Bibliothèque | Spécifications |
+|-----------|---------------------|----------------|
+| LLM | Llama 3.3-70b-versatile (Groq API) | Génération de réponses |
+| Embeddings | paraphrase-multilingual-MiniLM-L12-v2 | 384 dimensions |
+| OCR | PaddleOCR v4 | Support multilingue |
+| Transcription audio | Faster-Whisper base | CPU optimized |
+| Traitement vidéo | MoviePy v2 | Extraction audio |
+| Extraction PDF | PyMuPDF | Parsing de documents |
+
+### Schéma d'Architecture
 
 ```
 ┌──────────────────────────────────────────────────┐
@@ -136,90 +172,107 @@ Le système utilise une **architecture moderne full-stack** avec Next.js 15, Fas
 
 ---
 
-## 🚀 Installation et Démarrage
+## Installation et Configuration
 
 ### Prérequis
+
 - Node.js 18+ et pnpm
 - Python 3.11+
 - Compte Supabase
 - Clé API Groq
 
-### 1. Cloner le Projet
+### Étape 1: Cloner le Projet
+
 ```bash
-git clone https://github.com/votre-repo/next-supabase-saas-kit-lite.git
-cd next-supabase-saas-kit-lite
+git clone https://github.com/HalimaElfilaliEchChafiq/Chatbot-Documentaire.git
+cd Chatbot-Documentaire
 ```
 
-### 2. Configuration Frontend
+### Étape 2: Configuration Frontend
+
 ```bash
-# Installer les dépendances
+# Installation des dépendances
 pnpm install
 
-# Créer .env.local
+# Création du fichier d'environnement
 cp .env.example .env.local
 ```
 
-Éditer `.env.local` :
+Configuration du fichier `.env.local`:
+
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 ```
 
-### 3. Configuration Backend
+### Étape 3: Configuration Backend
+
 ```bash
 cd modules/chatbot_doc/api
 
-# Créer environnement virtuel
+# Création de l'environnement virtuel
 python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
 
-# Installer dépendances
+# Activation de l'environnement virtuel
+# Windows:
+venv\Scripts\activate
+# Linux/Mac:
+source venv/bin/activate
+
+# Installation des dépendances
 pip install -r requirements.txt
 ```
 
-Créer `.env` dans `modules/chatbot_doc/api/` :
+Configuration du fichier `.env` dans `modules/chatbot_doc/api/`:
+
 ```env
 SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_KEY=your-service-role-key
 GROQ_API_KEY=gsk_your_groq_key
 ```
 
-### 4. Migration Base de Données
+### Étape 4: Migration Base de Données
+
+**Méthode 1: Via Supabase CLI**
+
 ```bash
-# Depuis la racine du projet
 npx supabase link --project-ref your-project-ref
 npx supabase db push
 ```
 
-Ou manuellement :
+**Méthode 2: Manuelle**
+
 1. Ouvrir Supabase Dashboard → SQL Editor
-2. Copier/coller le contenu de `apps/web/supabase/migrations/20260114_hierarchical_system.sql`
-3. Exécuter
+2. Copier le contenu de `apps/web/supabase/migrations/20260114_hierarchical_system.sql`
+3. Exécuter le script SQL
 
-### 5. Démarrer les Serveurs
+### Étape 5: Démarrage de l'Application
 
-**Terminal 1 - Backend Python :**
+**Terminal 1 - Backend Python:**
+
 ```bash
 cd modules/chatbot_doc/api
 python main.py
-# → http://127.0.0.1:8000
+# Serveur disponible sur: http://127.0.0.1:8000
 ```
 
-**Terminal 2 - Frontend Next.js :**
+**Terminal 2 - Frontend Next.js:**
+
 ```bash
 pnpm run dev
-# → http://localhost:3000
+# Application disponible sur: http://localhost:3000
 ```
 
-### 6. Première Utilisation
+### Étape 6: Première Utilisation
+
 1. Accéder à `http://localhost:3000/auth/hierarchical-sign-up`
-2. Créer le premier compte (sera auto-validé en "root")
+2. Créer le premier compte (sera automatiquement validé en tant que "root")
 3. Se connecter et accéder à `/home`
-4. Commencer à poser des questions !
+4. Commencer à utiliser le chatbot
 
 ---
 
-## 📂 Structure du Projet
+## Structure du Projet
 
 ```
 next-supabase-saas-kit-lite/
@@ -227,15 +280,15 @@ next-supabase-saas-kit-lite/
 │   └── web/
 │       ├── app/
 │       │   ├── home/
-│       │   │   ├── page.tsx              # Chat principal + Sidebar
-│       │   │   ├── team/page.tsx         # Gestion équipe
+│       │   │   ├── page.tsx              # Interface chatbot principale
+│       │   │   ├── team/page.tsx         # Gestion d'équipe
 │       │   │   └── profile/page.tsx      # Profil utilisateur
 │       │   ├── auth/
-│       │   │   ├── hierarchical-sign-up/ # Inscription
-│       │   │   └── pending/              # Attente validation
-│       │   └── api/                      # Proxy routes
+│       │   │   ├── hierarchical-sign-up/ # Inscription hiérarchique
+│       │   │   └── pending/              # Page d'attente validation
+│       │   └── api/                      # Routes proxy API
 │       ├── config/
-│       │   └── navigation.config.tsx     # Menu sidebar
+│       │   └── navigation.config.tsx     # Configuration navigation
 │       └── supabase/
 │           └── migrations/
 │               └── 20260114_hierarchical_system.sql
@@ -245,97 +298,94 @@ next-supabase-saas-kit-lite/
 │       └── api/
 │           ├── api.py                    # Routes FastAPI
 │           ├── main.py                   # Lanceur Uvicorn
-│           └── requirements.txt
+│           └── requirements.txt          # Dépendances Python
 │
-├── packages/                             # Librairies internes
-├── RAPPORT_PROJET_COMPLET.md            # 📋 Rapport détaillé
-└── README.md                            # 📖 Ce fichier
+└── packages/                             # Bibliothèques internes
 ```
 
 ---
 
-## 🎯 Cas d'Usage
+## Cas d'Usage
 
-### Scénario 1 : Employé Recherche Info
-1. Employé pose question : "Quelle est la procédure de congés ?"
-2. Scope "Team" sélectionné
-3. RAG recherche dans docs de sa branche hiérarchique
-4. LLM génère réponse avec sources
+### Scénario 1: Recherche d'Information
+
+1. Employé pose une question: "Quelle est la procédure de congés?"
+2. Sélection du scope "Team"
+3. RAG effectue la recherche dans les documents de sa branche hiérarchique
+4. LLM génère une réponse avec sources citées
 5. Conversation sauvegardée automatiquement
 
-### Scénario 2 : Manager Valide Recrue
+### Scénario 2: Validation d'un Nouvel Employé
+
 1. Manager accède à `/home/team`
-2. Voit demande d'employé en attente
-3. Clique "Valider"
-4. Path ltree calculé automatiquement : `/root/manager_id/employee_id`
-5. Employé peut maintenant accéder au système
+2. Consultation de la demande d'employé en attente
+3. Validation de la demande
+4. Calcul automatique du path ltree: `/root/manager_id/employee_id`
+5. Activation de l'accès système pour l'employé
 
-### Scénario 3 : Upload Document Corporate
-1. Admin (root) upload "Règlement Intérieur.pdf"
-2. Sélectionne scope "Corporate"
-3. Document extrait, vectorisé, sauvegardé
-4. Tous les employés de l'entreprise peuvent le consulter via RAG
+### Scénario 3: Upload Document Corporate
 
-### Scénario 4 : Consultation Historique
-1. Utilisateur clique sur conversation ancienne dans sidebar
-2. Historique complet se charge
-3. Peut reprendre la conversation où elle s'était arrêtée
+1. Administrateur upload "Règlement Intérieur.pdf"
+2. Sélection du scope "Corporate"
+3. Extraction et vectorisation automatique du document
+4. Mise à disposition pour tous les employés via RAG
+
+### Scénario 4: Consultation Historique
+
+1. Sélection d'une conversation ancienne dans la sidebar
+2. Chargement complet de l'historique
+3. Reprise de la conversation au dernier point
 
 ---
 
-## 🔒 Sécurité
+## Sécurité et Cloisonnement
 
-### Cloisonnement des Données
-- **RLS Supabase** : 19 policies actives
-- **Filtrage Backend** : Double vérification des paths ltree
-- **Scopes stricts** : Personal/Team/Corporate
+### Contrôle d'Accès
+
+| Mécanisme | Implémentation | Fonction |
+|-----------|----------------|----------|
+| RLS Supabase | 19 policies actives | Filtrage au niveau base de données |
+| Filtrage Backend | Vérification paths ltree | Double sécurité côté API |
+| Scopes stricts | Personal/Team/Corporate | Cloisonnement documentaire |
 
 ### Authentification
-- **Supabase Auth** : JWT avec expiration
-- **ValidationGuard** : Protection routes client-side
-- **Callback vérification** : Vérification server-side `is_validated`
+
+- **Supabase Auth**: JWT avec expiration automatique
+- **ValidationGuard**: Protection des routes côté client
+- **Callback verification**: Vérification server-side du statut `is_validated`
 
 ### Règles Métier
-- ❌ Suppression compte impossible si manager actif
-- ❌ Validation uniquement pour ses descendants directs
-- ❌ Accès docs selon hiérarchie stricte
+
+| Règle | Description |
+|-------|-------------|
+| Suppression compte | Impossible si manager avec équipe active |
+| Validation hiérarchique | Uniquement pour les descendants directs |
+| Accès documents | Strictement selon la hiérarchie |
 
 ---
 
-## 📊 Performances
+## Performances
 
 | Opération | Temps Moyen |
 |-----------|-------------|
-| Transcription audio (30s) | ~2s |
-| OCR image (1 page) | ~1s |
-| Extraction PDF (10 pages) | ~500ms |
-| RAG Search | ~300ms |
-| LLM Response (Llama 3.3-70b) | ~2-3s |
-| **Total Question → Réponse** | **~3-5s** |
+| Transcription audio (30 secondes) | ~2 secondes |
+| OCR image (1 page) | ~1 seconde |
+| Extraction PDF (10 pages) | ~500 millisecondes |
+| Recherche RAG | ~300 millisecondes |
+| Réponse LLM (Llama 3.3-70b) | ~2-3 secondes |
+| **Temps total Question → Réponse** | **~3-5 secondes** |
 
 ---
 
-## 📚 Documentation
+## Licence et Contact
 
-- **[RAPPORT_PROJET_COMPLET.md](RAPPORT_PROJET_COMPLET.md)** : Documentation technique complète (50 pages)
-  - Architecture détaillée
-  - Flux de données
-  - Schéma BDD
-  - RLS Policies
-  - Tests et validation
-  - Déploiement production
+**Développé par:** ELFILALI ECH-CHAFIQ HALIMA  
+**Date:** Janvier 2026  
+**Contexte:** Projet de Gestion Documentaire Intelligente avec Intelligence Artificielle
 
----
-
-## 🎓 Crédits et Licence
-
-**Développé par :** ELFILALI ECH-CHAFIQ HALIMA  
-**Date :** Janvier 2026  
-**Contexte :** Projet Métier - Plateforme de Gestion Documentaire Intelligente  
-
-**Technologies utilisées :**
+**Technologies principales:**
 - Next.js 15 (Vercel)
-- FastAPI (Python)
+- FastAPI (Python 3.11)
 - Supabase (PostgreSQL)
 - Groq AI (Llama 3.3-70b)
 - SentenceTransformers
@@ -343,100 +393,6 @@ next-supabase-saas-kit-lite/
 - Faster-Whisper
 - MoviePy
 
-**Licence :** Propriétaire - Tous droits réservés
+**Licence:** Propriétaire - Tous droits réservés
 
----
-
-## 📞 Contact et Support
-
-Pour toute question ou suggestion concernant ce projet :
-
-**Email :** elfilali.halima@exemple.com  
-**GitHub :** [Votre profil GitHub]
-
----
-
-## 🔜 Roadmap
-
-### Prochaines Fonctionnalités
-- [ ] Interface gestion documents personnels
-- [ ] Interface gestion documents partagés
-- [ ] Interface lecture documents corporate
-- [ ] Recherche globale dans sidebar
-- [ ] Notifications temps réel (validations, mentions)
-- [ ] Analytics dashboard (stats utilisation)
-- [ ] Export conversations en PDF
-- [ ] Partage conversations entre collègues
-- [ ] Support multilingue (i18n FR/EN/ES/AR)
-
-### Optimisations Prévues
-- [ ] Cache embeddings (Redis)
-- [ ] Batching uploads parallèle
-- [ ] CDN pour assets statiques
-- [ ] Pagination conversations
-- [ ] Microservices (RAG, OCR, Transcription séparés)
-
----
-
-**⭐ Star ce projet si vous le trouvez utile !**
-
-**Projet réalisé avec ❤️ par ELFILALI ECH-CHAFIQ HALIMA**#### Intelligence Artificielle
-- **LLM :** Groq API - Llama 3.3-70b-versatile
-- **Embeddings :** SentenceTransformer (384D)
-- **OCR :** PaddleOCR v4 (multilingue)
-- **Transcription :** Faster-Whisper base (CPU)
-- **Vidéo :** MoviePy v2 (extraction audio)
-- **PDF :** PyMuPDF (extraction texte)
-
----
-
-## 🚀 Installation & Démarrage
-
-### Prérequis
-* Docker Desktop (installé et lancé).
-* Node.js (v18+).
-* Python 3.11 (Version stable requise pour compatibilité des librairies ML).
-
-### 1. Clonage du projet
-```bash
-git clone [https://github.com/HalimaElfilaliEchChafiq/Chatbot-Documentaire.git](https://github.com/HalimaElfilaliEchChafiq/Chatbot-Documentaire.git)
-cd Chatbot-Documentaire
-```
-### 2. Configuration de l'environnement
-* Créer un fichier .env.local dans apps/web/ (Clés Supabase Frontend).
-* Créer un fichier .env dans modules/chatbot_doc/api/ (Clés Supabase Service & Groq API).
-
-### 3. Installation des dépendances
-#### Frontend (Next.js) :
-
-```bash
-pnpm install
-```
-#### Backend IA (Python) :
-
-```bash
-cd modules/chatbot_doc/api
-pip install fastapi uvicorn supabase python-dotenv sentence-transformers easyocr pymupdf groq mlflow pandas reportlab openpyxl
-```
-### ▶️ Lancement de l'Application
-L'architecture nécessite de lancer 3 processus simultanément :
-
-#### Terminal 1 : La Base de Données (Supabase)
-
-```bash
-pnpm run supabase:web:start
-```
-#### Terminal 2 : Le Site Web (Frontend)
-
-```bash
-
-pnpm run dev
-Accès : http://localhost:3000
-```
-#### Terminal 3 : Le Cerveau IA (API Python)
-
-```bash
-
-cd modules/chatbot_doc/api
-uvicorn api:app --reload --port 8000
-```
+**Repository GitHub:** [Chatbot-Documentaire](https://github.com/HalimaElfilaliEchChafiq/Chatbot-Documentaire)
