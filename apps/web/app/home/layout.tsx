@@ -15,6 +15,9 @@ import { navigationConfig } from '~/config/navigation.config';
 import { withI18n } from '~/lib/i18n/with-i18n';
 import { requireUserInServerComponent } from '~/lib/server/require-user-in-server-component';
 
+// Validation guard
+import { ValidationGuard } from '../auth/validation-guard';
+
 // home imports
 import { HomeMenuNavigation } from './_components/home-menu-navigation';
 import { HomeMobileNavigation } from './_components/home-mobile-navigation';
@@ -24,10 +27,18 @@ function HomeLayout({ children }: React.PropsWithChildren) {
   const style = use(getLayoutStyle());
 
   if (style === 'sidebar') {
-    return <SidebarLayout>{children}</SidebarLayout>;
+    return (
+      <ValidationGuard>
+        <SidebarLayout>{children}</SidebarLayout>
+      </ValidationGuard>
+    );
   }
 
-  return <HeaderLayout>{children}</HeaderLayout>;
+  return (
+    <ValidationGuard>
+      <HeaderLayout>{children}</HeaderLayout>
+    </ValidationGuard>
+  );
 }
 
 export default withI18n(HomeLayout);

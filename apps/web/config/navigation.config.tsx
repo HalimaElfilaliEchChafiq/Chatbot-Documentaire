@@ -1,4 +1,4 @@
-import { Home, User } from 'lucide-react';
+import { Home, User, Users, FileText, Share2 } from 'lucide-react';
 import { z } from 'zod';
 
 import { NavigationConfigSchema } from '@kit/ui/navigation-schema';
@@ -16,6 +16,26 @@ const routes = [
         path: pathsConfig.app.home,
         Icon: <Home className={iconClasses} />,
         end: true,
+      },
+      {
+        label: 'Mes Documents',
+        path: '/home/documents',
+        Icon: <FileText className={iconClasses} />,
+      },
+      {
+        label: 'Documents Partagés',
+        path: '/home/shared-documents',
+        Icon: <Share2 className={iconClasses} />,
+      },
+      {
+        label: 'Gestion Équipe',
+        path: '/home/team',
+        Icon: <Users className={iconClasses} />,
+      },
+      {
+        label: 'Mon Profil',
+        path: '/home/profile',
+        Icon: <User className={iconClasses} />,
       },
     ],
   },
