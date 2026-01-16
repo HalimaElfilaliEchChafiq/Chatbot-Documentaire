@@ -1,43 +1,42 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+export const runtime = 'edge'; // Important pour la vitesse
+
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    
-    // On regarde ce que le site demande : "chat", "pdf" ou "excel" ?
-    const action = body.action || 'chat'; 
-    
-    console.log(`🤖 Action demandée : ${action}`);
+    const PYTHON_API_URL = "http://127.0.0.1:8000/chat";
 
-    // On choisit la bonne adresse chez le Cerveau Python
-    let pythonUrl = 'http://127.0.0.1:8000/chat';
-    if (action === 'pdf') pythonUrl = 'http://127.0.0.1:8000/export/pdf';
-    if (action === 'excel') pythonUrl = 'http://127.0.0.1:8000/export/excel';
+    // 1. On récupère le Content-Type (contient le boundary indispensable pour FormData)
+    const contentType = req.headers.get("content-type");
 
-    // On appelle Python
-    const pythonResponse = await fetch(pythonUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body) // On transmet tout (question, réponse, sources)
+    // 2. On récupère le corps brut (Blob) pour ne rien corrompre
+    const body = await req.blob();
+
+    // 3. Envoi au Python
+    const response = await fetch(PYTHON_API_URL, {
+      method: "POST",
+      headers: {
+        // On transfère le Content-Type s'il existe (sinon fetch le génère)
+        ...(contentType && { "Content-Type": contentType }),
+      },
+      body: body,
     });
 
-    // Si c'est un fichier (PDF/Excel), on le renvoie directement en "blob" (fichier binaire)
-    if (action === 'pdf' || action === 'excel') {
-        const blob = await pythonResponse.blob();
-        return new NextResponse(blob, {
-            headers: {
-                'Content-Type': pythonResponse.headers.get('Content-Type') || 'application/octet-stream',
-                'Content-Disposition': pythonResponse.headers.get('Content-Disposition') || ''
-            }
-        });
+    // 4. Gestion de la réponse
+    const data = await response.json();
+    
+    if (!response.ok) {
+        console.error("❌ Erreur Python Chat:", data);
+        return NextResponse.json(data, { status: response.status });
     }
 
-    // Sinon (Chat), on renvoie le JSON normal
-    const data = await pythonResponse.json();
     return NextResponse.json(data);
 
   } catch (error: any) {
-    console.error("Erreur:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error("🔥 Erreur Proxy Chat:", error);
+    return NextResponse.json(
+      { error: "Erreur de connexion au serveur Python" },
+      { status: 500 }
+    );
   }
 }
