@@ -109,6 +109,13 @@ function getPatterns() {
           return;
         }
 
+        // Allow access to register page even if logged in (users can logout from there)
+        const isRegister = req.nextUrl.pathname === '/auth/register';
+        
+        if (isRegister) {
+          return;
+        }
+
         // check if we need to verify MFA (user is authenticated but needs to verify MFA)
         const isVerifyMfa = req.nextUrl.pathname === pathsConfig.auth.verifyMfa;
 
@@ -147,6 +154,25 @@ function getPatterns() {
           return NextResponse.redirect(
             new URL(pathsConfig.auth.verifyMfa, origin).href,
           );
+        }
+
+        // Check if user account is validated
+        // Allow access to /home/pending-validation page
+        const isPendingValidationPage = req.nextUrl.pathname === '/home/pending-validation';
+        
+        if (!isPendingValidationPage) {
+          const { data: profile } = await supabase
+            .from('profiles')
+            .select('is_validated, email')
+            .eq('id', data.claims.sub)
+            .single();
+
+          // If user is not validated, redirect to pending validation page
+          if (profile && !profile.is_validated) {
+            return NextResponse.redirect(
+              new URL('/home/pending-validation', origin).href,
+            );
+          }
         }
       },
     },
