@@ -46,5 +46,9 @@
     "sharp": "^0.34.5",
     "turbo": "2.5.8",
     "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "@types/bcryptjs": "^3.0.0",
+    "bcryptjs": "^3.0.3"
   }
 }
