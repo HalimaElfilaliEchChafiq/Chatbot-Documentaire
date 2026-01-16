@@ -63,7 +63,7 @@ L'architecture full-stack repose sur Next.js 15, FastAPI et Supabase, intégrant
 | Embeddings | SentenceTransformer | 384D (paraphrase-multilingual-MiniLM-L12-v2) |
 | Recherche | Hybride | Vectorielle (similarité cosinus) + Texte (ILIKE) |
 | Filtrage | Double sécurité | RLS Supabase + Backend Python |
-| LLM | Groq API | Llama 3.3-70b-versatile |
+| LLM | Ollama (local) | Llama 3 |
 
 **Scopes documentaires:**
 
@@ -139,7 +139,7 @@ L'architecture full-stack repose sur Next.js 15, FastAPI et Supabase, intégrant
 
 | Composant | Modèle/Bibliothèque | Spécifications |
 |-----------|---------------------|----------------|
-| LLM | Llama 3.3-70b-versatile (Groq API) | Génération de réponses |
+| LLM | Llama 3 (Ollama local) | Génération de réponses en local |
 | Embeddings | paraphrase-multilingual-MiniLM-L12-v2 | 384 dimensions |
 | OCR | PaddleOCR v4 | Support multilingue |
 | Transcription audio | Faster-Whisper base | CPU optimized |
@@ -179,7 +179,7 @@ L'architecture full-stack repose sur Next.js 15, FastAPI et Supabase, intégrant
 - Node.js 18+ et pnpm
 - Python 3.11+
 - Compte Supabase
-- Clé API Groq
+- Ollama installé localement
 
 ### Étape 1: Cloner le Projet
 
@@ -228,7 +228,6 @@ Configuration du fichier `.env` dans `modules/chatbot_doc/api/`:
 ```env
 SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_KEY=your-service-role-key
-GROQ_API_KEY=gsk_your_groq_key
 ```
 
 ### Étape 4: Migration Base de Données
@@ -252,7 +251,7 @@ npx supabase db push
 
 ```bash
 cd modules/chatbot_doc/api
-python main.py
+uvicorn api:app --reload --port 8000
 # Serveur disponible sur: http://127.0.0.1:8000
 ```
 
@@ -297,7 +296,6 @@ next-supabase-saas-kit-lite/
 │   └── chatbot_doc/
 │       └── api/
 │           ├── api.py                    # Routes FastAPI
-│           ├── main.py                   # Lanceur Uvicorn
 │           └── requirements.txt          # Dépendances Python
 │
 └── packages/                             # Bibliothèques internes
@@ -310,10 +308,11 @@ next-supabase-saas-kit-lite/
 ### Scénario 1: Recherche d'Information
 
 1. Employé pose une question: "Quelle est la procédure de congés?"
-2. Sélection du scope "Team"
-3. RAG effectue la recherche dans les documents de sa branche hiérarchique
-4. LLM génère une réponse avec sources citées
-5. Conversation sauvegardée automatiquement
+2. RAG effectue automatiquement la recherche dans:
+   - Mes documents (personnels)
+   - Documents partagés (visibles selon la hiérarchie)
+3. LLM génère une réponse avec sources citées
+4. Conversation sauvegardée automatiquement
 
 ### Scénario 2: Validation d'un Nouvel Employé
 
@@ -323,12 +322,12 @@ next-supabase-saas-kit-lite/
 4. Calcul automatique du path ltree: `/root/manager_id/employee_id`
 5. Activation de l'accès système pour l'employé
 
-### Scénario 3: Upload Document Corporate
+### Scénario 3: Upload Document
 
-1. Administrateur upload "Règlement Intérieur.pdf"
-2. Sélection du scope "Corporate"
-3. Extraction et vectorisation automatique du document
-4. Mise à disposition pour tous les employés via RAG
+1. Utilisateur upload "Document.pdf" (temporaire)
+2. Extraction et vectorisation automatique du document
+3. Document traité puis supprimé automatiquement
+4. Contenu intégré dans la base de connaissances pour la session
 
 ### Scénario 4: Consultation Historique
 
@@ -387,7 +386,7 @@ next-supabase-saas-kit-lite/
 - Next.js 15 (Vercel)
 - FastAPI (Python 3.11)
 - Supabase (PostgreSQL)
-- Groq AI (Llama 3.3-70b)
+- Ollama (Llama 3 local)
 - SentenceTransformers
 - PaddleOCR
 - Faster-Whisper
