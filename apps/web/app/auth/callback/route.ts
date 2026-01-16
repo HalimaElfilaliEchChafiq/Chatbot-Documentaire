@@ -13,5 +13,22 @@ export async function GET(request: NextRequest) {
     redirectPath: pathsConfig.app.home,
   });
 
+  // Vérification de la validation du compte
+  const supabase = getSupabaseServerClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (user) {
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('is_validated')
+      .eq('id', user.id)
+      .single();
+
+    // Si le compte n'est pas validé, rediriger vers la page d'attente
+    if (profile && !profile.is_validated) {
+      return redirect('/auth/pending');
+    }
+  }
+
   return redirect(nextPath);
 }
