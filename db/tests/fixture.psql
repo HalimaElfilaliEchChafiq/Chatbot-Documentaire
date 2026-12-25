@@ -1,0 +1,40 @@
+-- Shared fixture: CEO, 4 team managers, 3 employees per team. Every person owns one document per scope,
+-- and every document carries a unique canary string. Person numbers: 1 CEO, 10-40 managers, 11-43 employees.
+create extension if not exists pgtap;
+grant usage on schema app, extensions to anon;
+create function pg_temp.pid(n int) returns uuid language sql immutable as
+  $$ select ('00000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid $$;
+create function pg_temp.act_as(n int) returns void language sql as
+  $$ select set_config('request.jwt.claims', json_build_object('sub', pg_temp.pid(n + 500), 'role', 'authenticated')::text, true),
+            set_config('app.view_as', '', true) $$;
+create function pg_temp.vec(n int) returns extensions.halfvec language sql immutable as
+  $$ select array_agg(case when i = n then 1.0 else 0.01 end)::extensions.halfvec(1024) from generate_series(1, 1024) i $$;
+insert into app.people (id, auth_user_id, email, full_name, title, department, manager_id, path, role)
+select pg_temp.pid(n), pg_temp.pid(n + 500), 'p' || n || '@example.test', 'Person ' || n, 'Role', 'Dept', pg_temp.pid(m), '', 'member'
+from (values (1, null), (10, 1), (20, 1), (30, 1), (40, 1)) v(n, m);
+insert into app.people (id, auth_user_id, email, full_name, title, department, manager_id, path)
+select pg_temp.pid(t * 10 + e), pg_temp.pid(t * 10 + e + 500), 'p' || t * 10 + e || '@example.test', 'Person ' || t * 10 + e, 'Role', 'Dept', pg_temp.pid(t * 10), ''
+from generate_series(1, 4) t, generate_series(1, 3) e;
+-- Person 99 is an administrator placed under manager 40.
+insert into app.people (id, auth_user_id, email, full_name, title, department, manager_id, path, role)
+values (pg_temp.pid(99), pg_temp.pid(599), 'admin@example.test', 'Admin', 'IT', 'Dept', pg_temp.pid(40), '', 'admin');
+insert into app.documents (id, owner_id, owner_path, title, filename, scope, media_type, size_bytes, sha256, status)
+select md5(p.id::text || s)::uuid, p.id, '', 'Doc ' || s || ' ' || p.full_name, 'd.md', s, 'text/markdown', 1,
+       encode(sha256((p.id::text || s)::bytea), 'hex'), 'ready'
+from app.people p, unnest(enum_range(null::app.document_scope)) s;
+insert into app.chunks (document_id, ordinal, content, search_text, token_count, embedding, embedding_model)
+select d.id, 0, 'quarterly budget canary' || md5(d.id::text), 'quarterly budget canary' || md5(d.id::text), 5,
+       pg_temp.vec((row_number() over (order by d.id))::int), 'test-model'
+from app.documents d;
+-- Expected access, written independently of the policies: walks manager links instead of ltree paths.
+create temp table expected as
+with recursive up(person, ancestor) as (
+  select id, id from app.people union all
+  select up.person, p.manager_id from up join app.people p on p.id = up.ancestor where p.manager_id is not null
+)
+select viewer.id as viewer, d.id as document_id
+from app.people viewer cross join app.documents d
+where (d.scope = 'personal' and d.owner_id = viewer.id)
+   or (d.scope = 'team' and exists (select 1 from up where up.person = d.owner_id and up.ancestor = viewer.id))
+   or (d.scope = 'corporate' and exists (select 1 from up where up.person = viewer.id and up.ancestor = d.owner_id));
+grant select on expected to authenticated;
