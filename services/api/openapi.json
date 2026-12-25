@@ -1586,7 +1586,7 @@
           "administration"
         ],
         "summary": "Read Evaluation",
-        "description": "Return the latest evaluation report.",
+        "description": "Return the latest evaluation report, or nothing when the system has not been evaluated yet.",
         "operationId": "read_evaluation_v1_evaluation_get",
         "parameters": [
           {
@@ -1629,8 +1629,15 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
                   "title": "Response Read Evaluation V1 Evaluation Get"
                 }
               }

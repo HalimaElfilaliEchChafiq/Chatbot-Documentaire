@@ -78,13 +78,13 @@ async def read_audit(identity: IdentityDep, services: ServicesDep, before: int |
 
 
 @router.get("/evaluation")
-async def read_evaluation(identity: IdentityDep, services: ServicesDep) -> dict[str, Any]:
-    """Return the latest evaluation report."""
+async def read_evaluation(identity: IdentityDep, services: ServicesDep) -> dict[str, Any] | None:
+    """Return the latest evaluation report, or nothing when the system has not been evaluated yet."""
     async with services.database.session(identity) as connection:
         if not await connection.fetchval("select app.is_admin()"):
             raise ADMIN_ONLY
     path = services.settings.reports_dir / "rag_eval.json"
     if not path.is_file():
-        raise AppError(404, "not_evaluated", "No evaluation report exists yet. Run scripts/evaluate to create one.")
+        return None
     report: dict[str, Any] = json.loads(await asyncio.to_thread(path.read_text, encoding="utf-8"))
     return report

@@ -127,7 +127,7 @@ async def test_administration_is_reserved(client: httpx.AsyncClient, as_: Header
         promoted = await client.patch(f"/v1/people/{person(name)}", headers=as_(name), json={"role": "admin"})
         assert promoted.status_code == 403
     assert (await client.get("/v1/audit", headers=as_("admin"))).status_code == 200
-    assert (await client.get("/v1/evaluation", headers=as_("admin"))).status_code == 404
+    assert (await client.get("/v1/evaluation", headers=as_("admin"))).json() is None
     own = await client.patch(f"/v1/people/{person('admin')}", headers=as_("admin"), json={"role": "member"})
     assert own.status_code == 403
     missing = await client.patch(f"/v1/people/{uuid.uuid4()}", headers=as_("admin"), json={"role": "admin"})

@@ -145,6 +145,20 @@ class Seeder:
             if response.status_code != CONFLICT:
                 response.raise_for_status()
 
+    async def retry_failed(self) -> None:
+        """Give documents that failed in an earlier run, such as an interrupted model download, another try."""
+        manifest = json.loads((self._corpus / "manifest.json").read_text(encoding="utf-8"))
+        for owner in {entry["owner"] for entry in manifest}:
+            headers = await self._headers(owner)
+            documents = await self._http.get(f"{self._api}/v1/documents", headers=headers)
+            documents.raise_for_status()
+            for document in documents.json():
+                if document["status"] == "failed" and document["owner_id"] == str(person_id(owner)):
+                    response = await self._http.post(
+                        f"{self._api}/v1/documents/{document['id']}/retry", headers=headers
+                    )
+                    response.raise_for_status()
+
     async def wait(self) -> bool:
         """Wait until the worker has processed every upload. Returns whether all succeeded."""
         owners = {entry["owner"] for entry in json.loads((self._corpus / "manifest.json").read_text(encoding="utf-8"))}
@@ -172,6 +186,7 @@ async def seed() -> bool:
         await seeder.people()
         await seeder.documents()
         await seeder.requests()
+        await seeder.retry_failed()
         return await seeder.wait()
 
 
