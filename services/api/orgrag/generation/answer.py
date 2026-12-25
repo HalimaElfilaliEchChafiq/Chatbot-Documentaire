@@ -1,4 +1,4 @@
-"""The question-answering flow: rewrite, retrieve, check the evidence, stream a cited answer."""
+"""The question-answering flow: condense, retrieve, check the evidence, stream a cited answer."""
 
 import time
 from collections.abc import AsyncGenerator, AsyncIterator, Sequence
@@ -9,10 +9,10 @@ from orgrag.core.auth import Identity
 from orgrag.core.config import Settings
 from orgrag.generation.citations import CitationStream
 from orgrag.generation.llm import LanguageModel
-from orgrag.generation.prompt import NO_ANSWER, REFUSAL, Message, answer_messages, rewrite_messages
+from orgrag.generation.prompt import NO_ANSWER, REFUSAL, Message, answer_messages, condense_messages
 from orgrag.retrieval.search import Passage, Retriever
 
-REWRITE_TOKENS = 90
+CONDENSE_TOKENS = 90
 MAX_QUESTION = 1000
 
 
@@ -67,7 +67,7 @@ class Answerer:
     async def _standalone(self, question: str, history: Sequence[Message]) -> str:
         if not history:
             return question
-        parts = [part async for part in self._model.stream(rewrite_messages(question, history), REWRITE_TOKENS)]
+        parts = [part async for part in self._model.stream(condense_messages(question, history), CONDENSE_TOKENS)]
         return "".join(parts).strip()[:MAX_QUESTION] or question
 
     async def stream(self, identity: Identity, question: str, history: Sequence[Message]) -> AsyncGenerator[Event]:
@@ -80,7 +80,7 @@ class Answerer:
 
         yield Event("stage", "Searching your documents")
         answer.search_question = await self._standalone(question, history)
-        answer.timings["rewrite_s"] = elapsed()
+        answer.timings["condense_s"] = elapsed()
         answer.passages = await self._retriever.search(identity, answer.search_question)
         answer.timings["retrieval_s"] = elapsed()
 

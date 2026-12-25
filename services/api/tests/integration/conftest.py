@@ -60,7 +60,7 @@ def database_port(secrets_dir: Path) -> Iterator[int]:
     name = f"orgrag-api-test-{uuid.uuid4().hex[:8]}"
     docker(
         "run", "-d", "--rm", "--name", name, "-p", "127.0.0.1::5432", "--tmpfs", "/var/lib/postgresql/data",
-        "-v", f"{secrets_dir}:/secrets:ro", "-e", "POSTGRES_PASSWORD_FILE=/secrets/db_admin_password",
+        "-v", f"{secrets_dir / 'db'}:/secrets:ro", "-e", "POSTGRES_PASSWORD_FILE=/secrets/db_admin_password",
         "orgrag-db:test", "postgres", "-c", "shared_preload_libraries=vector,pg_textsearch", "-c", "fsync=off",
     )  # fmt: skip
     try:
@@ -78,7 +78,7 @@ def database_port(secrets_dir: Path) -> Iterator[int]:
 @pytest.fixture(scope="session")
 def settings(secrets_dir: Path, database_port: int, tmp_path_factory: pytest.TempPathFactory) -> Settings:
     return Settings(
-        db_host="127.0.0.1", db_port=database_port, secrets_dir=secrets_dir, auth_url="http://auth.test",
+        db_host="127.0.0.1", db_port=database_port, secrets_dir=secrets_dir / "api", auth_url="http://auth.test",
         auth_issuer=ISSUER, files_dir=tmp_path_factory.mktemp("files"), reports_dir=tmp_path_factory.mktemp("reports"),
         llm_provider="extractive", embed_provider="hashing", rerank_enabled=False, device="cpu",
         chat_per_minute=1000, uploads_per_minute=1000, max_document_mb=1,
@@ -86,10 +86,10 @@ def settings(secrets_dir: Path, database_port: int, tmp_path_factory: pytest.Tem
 
 
 @pytest.fixture(scope="session")
-async def admin_db(settings: Settings) -> AsyncIterator["asyncpg.Connection[asyncpg.Record]"]:
+async def admin_db(settings: Settings, secrets_dir: Path) -> AsyncIterator["asyncpg.Connection[asyncpg.Record]"]:
     connection = await asyncpg.connect(
         host=settings.db_host, port=settings.db_port, user="postgres", database="postgres",
-        password=settings.secret("db_admin_password"),
+        password=(secrets_dir / "admin" / "db_admin_password").read_text(),
     )  # fmt: skip
     for name, manager in CHART.items():
         await connection.execute(
@@ -104,7 +104,7 @@ async def admin_db(settings: Settings) -> AsyncIterator["asyncpg.Connection[asyn
 
 @pytest.fixture(scope="session")
 def signing_key(secrets_dir: Path) -> dict[str, str]:
-    key: dict[str, str] = json.loads((secrets_dir / "jwt_keys").read_text())[0]
+    key: dict[str, str] = json.loads((secrets_dir / "auth" / "jwt_keys").read_text())[0]
     return key
 
 
@@ -146,8 +146,11 @@ async def client(app: FastAPI) -> AsyncIterator[httpx.AsyncClient]:
 
 
 @pytest.fixture(scope="session")
-async def worker(settings: Settings, admin_db: object, auth_http: httpx.AsyncClient) -> AsyncIterator[Worker]:
+async def worker(
+    settings: Settings, secrets_dir: Path, admin_db: object, auth_http: httpx.AsyncClient
+) -> AsyncIterator[Worker]:
     del admin_db
+    settings = settings.model_copy(update={"secrets_dir": secrets_dir / "worker"})
     database = await Database.connect(settings, "worker")
     yield Worker(settings, database, auth_http)
     await database.close()

@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     reports_dir: Path = Path("/app/reports")
 
     auth_url: str = "http://auth:9999"
-    auth_issuer: str = "http://localhost:3100/auth/v1"
+    auth_issuer: str = "orgrag-auth"
     auth_audience: str = "authenticated"
     site_url: str = "http://localhost:3100"
 

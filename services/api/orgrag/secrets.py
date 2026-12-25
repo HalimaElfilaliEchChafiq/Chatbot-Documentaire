@@ -12,13 +12,15 @@ from cryptography.hazmat.primitives.asymmetric import ec
 
 SERVICE_TOKEN_YEARS = 10
 SECONDS_PER_YEAR = 31_536_000
-PASSWORDS = (
-    "db_admin_password",
-    "db_auth_password",
-    "db_api_password",
-    "db_worker_password",
-    "demo_password",
-)
+PASSWORDS = ("db_admin_password", "db_auth_password", "db_api_password", "db_worker_password")
+# Each service mounts only its own folder, so the API can never read the token that administers accounts.
+READERS = {
+    "db": PASSWORDS,
+    "auth": ("db_auth_password", "jwt_keys", "jwt_secret"),
+    "api": ("db_api_password",),
+    "worker": ("db_worker_password", "service_token"),
+    "admin": ("db_admin_password", "service_token"),
+}
 P256_BYTES = 32
 
 
@@ -31,7 +33,6 @@ def generate(directory: Path) -> bool:
     marker = directory / "complete"
     if marker.exists():
         return False
-    directory.mkdir(parents=True, exist_ok=True)
     files = {name: secrets.token_urlsafe(24) for name in PASSWORDS}
 
     key = ec.generate_private_key(ec.SECP256R1())
@@ -50,8 +51,11 @@ def generate(directory: Path) -> bool:
         "iat": now, "exp": now + SERVICE_TOKEN_YEARS * SECONDS_PER_YEAR,
     }  # fmt: skip
     files["service_token"] = jwt.encode(service_claims, key, algorithm="ES256", headers={"kid": key_id})
-    for name, value in files.items():
-        (directory / name).write_text(value, encoding="utf-8", newline="")
+    for reader, names in READERS.items():
+        folder = directory / reader
+        folder.mkdir(parents=True, exist_ok=True)
+        for name in names:
+            (folder / name).write_text(files[name], encoding="utf-8", newline="")
     marker.touch()
     return True
 
