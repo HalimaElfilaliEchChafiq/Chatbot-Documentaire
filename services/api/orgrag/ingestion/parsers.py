@@ -1,0 +1,158 @@
+"""Turns files into blocks: Docling for documents and images, faster-whisper for speech."""
+
+from collections.abc import Callable
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, Literal
+
+from orgrag.ingestion.blocks import Block, Box, ParsedDocument
+
+type Progress = Callable[[float], None]
+GPU_WHISPER = ("mobiuslabsgmbh/faster-whisper-large-v3-turbo", "0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf")
+CPU_WHISPER = ("Systran/faster-whisper-small", "536b0662742c02347bc0e980a01041f333bce120")
+WHISPER_BATCH = 8
+SEGMENT_SECONDS = 25.0
+
+
+class UnreadableFileError(Exception):
+    """The file was accepted but no content could be extracted from it."""
+
+
+def resolve_device(requested: str) -> Literal["cpu", "cuda"]:
+    """Use the GPU when it is asked for or available."""
+    if requested == "cpu":
+        return "cpu"
+    import torch
+
+    return "cuda" if torch.cuda.is_available() else "cpu"
+
+
+@lru_cache(maxsize=2)
+def _converter(device: str) -> Any:
+    from docling.datamodel.accelerator_options import AcceleratorOptions
+    from docling.datamodel.base_models import InputFormat
+    from docling.datamodel.pipeline_options import PdfPipelineOptions
+    from docling.document_converter import DocumentConverter, ImageFormatOption, PdfFormatOption
+
+    options = PdfPipelineOptions(accelerator_options=AcceleratorOptions(device=device, num_threads=8))
+    return DocumentConverter(
+        allowed_formats=[
+            InputFormat.PDF,
+            InputFormat.IMAGE,
+            InputFormat.DOCX,
+            InputFormat.PPTX,
+            InputFormat.MD,
+        ],
+        format_options={
+            InputFormat.PDF: PdfFormatOption(pipeline_options=options),
+            InputFormat.IMAGE: ImageFormatOption(pipeline_options=options),
+        },
+    )
+
+
+def _boxes(item: Any, pages: Any) -> tuple[Box, ...]:
+    boxes = []
+    for provenance in item.prov:
+        page = pages.get(provenance.page_no)
+        if page is None or not page.size.width or not page.size.height:
+            continue
+        box = provenance.bbox.to_top_left_origin(page_height=page.size.height)
+        width, height = page.size.width, page.size.height
+        boxes.append(Box(provenance.page_no, box.l / width, box.t / height, box.r / width, box.b / height))
+    return tuple(boxes)
+
+
+def parse_document(path: Path, device: str) -> ParsedDocument:
+    """Parse a PDF, Office, Markdown or image file with its layout."""
+    from docling_core.types.doc.document import SectionHeaderItem, TableItem, TextItem, TitleItem
+
+    document = _converter(device).convert(path).document
+    parsed = ParsedDocument(page_count=len(document.pages) or None)
+    trail: list[tuple[int, str]] = []
+    for item, _ in document.iterate_items():
+        if isinstance(item, TitleItem | SectionHeaderItem):
+            level = 0 if isinstance(item, TitleItem) else item.level
+            trail = [entry for entry in trail if entry[0] < level] + [(level, item.text.strip())]
+            continue
+        section = " / ".join(text for _, text in trail) or None
+        if isinstance(item, TableItem):
+            text = item.export_to_markdown(doc=document).strip()
+        elif isinstance(item, TextItem):
+            text = item.text.strip()
+        else:
+            continue
+        if text:
+            parsed.blocks.append(
+                Block(text, section, keep_whole=isinstance(item, TableItem), boxes=_boxes(item, document.pages))
+            )
+    return parsed
+
+
+def parse_text(path: Path) -> ParsedDocument:
+    """Read a plain text file, one block per paragraph."""
+    paragraphs = path.read_text(encoding="utf-8", errors="replace").split("\n\n")
+    return ParsedDocument([Block(text.strip()) for text in paragraphs if text.strip()])
+
+
+@lru_cache(maxsize=1)
+def _whisper(device: str, model: str) -> Any:
+    from faster_whisper import BatchedInferencePipeline, WhisperModel
+
+    name, revision = GPU_WHISPER if device == "cuda" else CPU_WHISPER
+    if model:
+        name, revision = model, None  # type: ignore[assignment]
+    compute = "float16" if device == "cuda" else "int8"
+    return BatchedInferencePipeline(WhisperModel(name, device=device, compute_type=compute, revision=revision))
+
+
+def release_models() -> None:
+    """Free the speech model, so that its video memory is available to the language model again."""
+    import gc
+
+    _whisper.cache_clear()
+    gc.collect()
+
+
+def group_words(words: list[tuple[float, float, str]], limit: float = SEGMENT_SECONDS) -> list[Block]:
+    """Group timed words into sentences, cutting sentences that run longer than `limit` seconds."""
+    blocks: list[Block] = []
+    current: list[tuple[float, float, str]] = []
+    for word in words:
+        current.append(word)
+        if word[2].rstrip().endswith((".", "!", "?")) or word[1] - current[0][0] >= limit:
+            blocks.append(_spoken(current))
+            current = []
+    if current:
+        blocks.append(_spoken(current))
+    return [block for block in blocks if block.text]
+
+
+def _spoken(words: list[tuple[float, float, str]]) -> Block:
+    text = "".join(word for _, _, word in words).strip()
+    return Block(text, t_start=round(words[0][0], 2), t_end=round(words[-1][1], 2))
+
+
+def parse_speech(path: Path, device: str, model: str, progress: Progress) -> ParsedDocument:
+    """Transcribe an audio or video file with word timestamps."""
+    segments, info = _whisper(device, model).transcribe(
+        str(path), batch_size=WHISPER_BATCH, word_timestamps=True, vad_filter=True
+    )
+    words: list[tuple[float, float, str]] = []
+    for segment in segments:
+        words.extend((word.start, word.end, word.word) for word in segment.words or [])
+        progress(min(segment.end / max(info.duration, 1.0), 1.0))
+    return ParsedDocument(group_words(words), duration_s=round(info.duration, 2))
+
+
+def parse(path: Path, media_type: str, device: str, whisper_model: str, progress: Progress) -> ParsedDocument:
+    """Parse any supported file, or raise `UnreadableFileError`."""
+    if media_type.startswith(("audio/", "video/")):
+        parsed = parse_speech(path, device, whisper_model, progress)
+        problem = "No speech was found in this recording."
+    else:
+        plain = media_type in {"text/plain", "text/csv"}
+        parsed = parse_text(path) if plain else parse_document(path, device)
+        problem = "No text was found in this file."
+    if not parsed.blocks:
+        raise UnreadableFileError(problem)
+    return parsed
