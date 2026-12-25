@@ -48,7 +48,7 @@ jobs:
       run: { working-directory: services/api }
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
         with: { version: '${{ env.UV_VERSION }}' }
       - run: uv sync --locked --group corpus
       - run: uv run ruff format --check .
@@ -117,5 +117,5 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-      - uses: lycheeverse/lychee-action@v2
+      - uses: lycheeverse/lychee-action@v2.9.0
         with: { args: "--no-progress --exclude 'localhost|127.0.0.1' README.md docs" }

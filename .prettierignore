@@ -3,6 +3,7 @@ pnpm-lock.yaml
 services
 corpus
 reports
+evaluation
 db
 docs/demo
 storybook-static
