@@ -22,14 +22,22 @@ import { UploadDialog } from './upload-dialog';
 type Filter = 'all' | Scope;
 const FILTERS: Filter[] = ['all', 'personal', 'team', 'corporate'];
 
-const select = (id: string | null) =>
-  window.history.replaceState(null, '', id ? `/library?document=${id}` : '/library');
+/** Changes one part of the address, so that the filter and the open document can be shared and restored. */
+function setParameter(name: 'document' | 'scope', value: string | null) {
+  const url = new URL(window.location.href);
+  if (value) url.searchParams.set(name, value);
+  else url.searchParams.delete(name);
+  window.history.replaceState(null, '', url);
+}
+const select = (id: string | null) => setParameter('document', id);
 
 export function LibraryScreen() {
   const documents = useDocuments();
   const me = useMe();
-  const selectedId = useSearchParams().get('document');
-  const [filter, setFilter] = useState<Filter>('all');
+  const parameters = useSearchParams();
+  const selectedId = parameters.get('document');
+  const filter = FILTERS.find((value) => value === parameters.get('scope')) ?? 'all';
+  const setFilter = (value: Filter) => setParameter('scope', value === 'all' ? null : value);
   const [text, setText] = useState('');
   const [uploading, setUploading] = useState(false);
   const readOnly = Boolean(me.data?.viewing_as);
@@ -77,7 +85,7 @@ export function LibraryScreen() {
             <Input
               type="search"
               aria-label="Filter by title or owner"
-              placeholder="Filter by title or owner"
+              placeholder="Filter by title or owner…"
               className="pl-9"
               value={text}
               onChange={(event) => setText(event.target.value)}

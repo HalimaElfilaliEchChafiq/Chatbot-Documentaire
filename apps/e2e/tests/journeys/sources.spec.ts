@@ -47,5 +47,6 @@ test('a conversation is kept, continued and deleted', async ({ page }) => {
     .getByRole('button', { name: `Delete conversation: ${title}` })
     .first()
     .click();
+  await page.getByRole('button', { name: 'Delete conversation', exact: true }).click();
   await expect(page).toHaveURL(/\/ask$/);
 });

@@ -6,6 +6,8 @@ from pathlib import Path
 
 COLOUR = re.compile(r"#[0-9a-fA-F]{3,8}\b(?!;)|\b(?:rgb|hsl|oklch)a?\(|\[(?:#|color:)")
 FOLDERS = ("apps/web/app", "apps/web/components", "apps/web/lib")
+# The browser needs the page colour as a literal value in a meta tag.
+IGNORED_LINES = ("themeColor",)
 IGNORED_ANCHORS = re.compile(r"[\"'`]#[a-z][\w-]*[\"'`]")
 
 
@@ -15,7 +17,8 @@ def main() -> int:
         for folder in FOLDERS
         for path in sorted(Path(folder).rglob("*.ts*"))
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1)
-        if (match := COLOUR.search(IGNORED_ANCHORS.sub("", line)))
+        if not any(name in line for name in IGNORED_LINES)
+        and (match := COLOUR.search(IGNORED_ANCHORS.sub("", line)))
     ]
     print("\n".join(found) if found else "every colour comes from the tokens")
     return bool(found)

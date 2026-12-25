@@ -26,7 +26,7 @@ export function Dialog({ open, onOpenChange, title, description, className, chil
           {...(description ? {} : { 'aria-describedby': undefined })}
           className={cn(
             'fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2',
-            '-translate-y-1/2 animate-fade overflow-y-auto rounded-lg border bg-surface p-5 shadow-overlay',
+            '-translate-y-1/2 animate-fade overflow-y-auto overscroll-contain rounded-lg border bg-surface p-5 shadow-overlay',
             className,
           )}
         >

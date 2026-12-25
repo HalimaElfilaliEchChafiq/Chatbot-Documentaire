@@ -33,7 +33,7 @@ export function SourceContent({ document, citation }: SourceProps) {
     <>
       {document.media_type.startsWith('image/') ? (
         // eslint-disable-next-line @next/next/no-img-element -- served by the API behind the session, not optimisable
-        <img src={fileUrl(document.id)} alt={document.title} className="w-full border-b" />
+        <img src={fileUrl(document.id)} alt={document.title} className="min-h-64 w-full border-b bg-sunken" />
       ) : null}
       <TextSource key={key} document={document} citation={citation} />
     </>

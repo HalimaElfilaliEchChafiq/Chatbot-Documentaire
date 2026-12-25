@@ -1,0 +1,121 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: 0.13.7
+  NODE_VERSION: '24'
+
+jobs:
+  guards:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - run: python3 scripts/check_no_emoji.py
+      - run: python3 scripts/check_copy.py
+      - run: python3 scripts/check_tokens.py
+      - run: python3 scripts/check_contrast.py
+      - name: Secret scan of this change
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          range=$(git cat-file -e "$BASE^{commit}" 2>/dev/null && echo "$BASE..HEAD" || echo "-1 HEAD")
+          docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.30.1 git /repo --log-opts="$range" --redact --no-banner
+      - uses: hadolint/hadolint-action@v3.5.0
+        with: { recursive: true, dockerfile: '*Dockerfile' }
+
+  database:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Access rules and hostile searches in SQL
+        run: bash scripts/test_db.sh
+
+  api:
+    runs-on: ubuntu-24.04
+    defaults:
+      run: { working-directory: services/api }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with: { version: '${{ env.UV_VERSION }}' }
+      - run: uv sync --locked --group corpus
+      - run: uv run ruff format --check .
+      - run: uv run ruff check .
+      - run: uv run mypy
+      - run: uv run pytest --cov --cov-report=term --cov-fail-under=85
+      - run: uv run pip-audit --skip-editable
+      - name: The published schema matches the code
+        run: uv run python ../../scripts/export_openapi.py && git diff --exit-code openapi.json
+
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec prettier --check .
+      - run: pnpm -r lint
+      - run: pnpm -r typecheck
+      - run: pnpm --filter web types && git diff --exit-code apps/web/lib/api/schema.d.ts
+      - run: pnpm --filter web test
+      - run: pnpm audit --prod --audit-level high
+      - run: pnpm --filter web build-storybook
+      - run: pnpm --filter e2e exec playwright install --with-deps chromium
+      - name: Every component state is accessible
+        run: pnpm --filter e2e exec playwright test --project components
+
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      COMPOSE_FILE: docker-compose.yml:docker-compose.ci.yml
+      ORGRAG_LLM_PROVIDER: extractive
+      ORGRAG_EMBED_PROVIDER: hashing
+      ORGRAG_RERANK_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v7
+      - run: cp .env.example .env
+      - run: docker compose build
+      - run: docker compose up -d
+      - name: Wait for the demo company
+        run: timeout 1500 docker compose logs --follow seed && test "$(docker compose ps -a seed --format '{{.ExitCode}}')" = 0
+      - run: curl --fail --silent --output /dev/null --write-out '%{http_code}\n' http://localhost:3100/sign-in
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: pnpm }
+      - run: pnpm install --frozen-lockfile --filter e2e
+      - run: pnpm --filter e2e exec playwright install --with-deps chromium
+      - name: Browser journeys that need no language model
+        run: pnpm --filter e2e exec playwright test --project journeys access screens
+      - if: failure()
+        run: docker compose logs --tail 200
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with: { name: playwright, path: apps/e2e/test-results }
+      - name: Known vulnerabilities in the web and database images
+        run: |
+          for image in orgrag-web orgrag-db; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.70.0 image \
+              --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --scanners vuln --quiet "$image"
+          done
+
+  links:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: lycheeverse/lychee-action@v2
+        with: { args: "--no-progress --exclude 'localhost|127.0.0.1' README.md docs" }

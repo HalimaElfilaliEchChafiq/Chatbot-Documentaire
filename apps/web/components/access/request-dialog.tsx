@@ -40,9 +40,13 @@ export function RequestDialog({ open, onOpenChange, managers }: RequestDialogPro
       <form onSubmit={submit} className="grid gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Full name">
-            {(id) => <Input id={id} name="full_name" required maxLength={120} />}
+            {(id) => <Input id={id} name="full_name" autoComplete="off" required maxLength={120} />}
           </Field>
-          <Field label="Work email">{(id) => <Input id={id} name="email" type="email" required />}</Field>
+          <Field label="Work email">
+            {(id) => (
+              <Input id={id} name="email" type="email" autoComplete="off" spellCheck={false} required />
+            )}
+          </Field>
           <Field label="Job title">{(id) => <Input id={id} name="title" required maxLength={120} />}</Field>
           <Field label="Department">
             {(id) => <Input id={id} name="department" required maxLength={80} />}

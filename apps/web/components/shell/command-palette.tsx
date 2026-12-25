@@ -58,7 +58,7 @@ export function CommandPalette({ isAdmin }: { isAdmin: boolean }) {
             <div className="flex items-center gap-3 border-b px-4">
               <Search className="size-4 text-ink-faint" aria-hidden />
               <Command.Input
-                placeholder="Find a page, a document or a person"
+                placeholder="Find a page, a document or a person…"
                 className="h-12 flex-1 bg-transparent text-lg outline-none placeholder:text-ink-faint"
               />
             </div>

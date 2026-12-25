@@ -99,6 +99,11 @@
     line-height: var(--text-base--line-height);
     -webkit-font-smoothing: antialiased;
   }
+  a,
+  button,
+  [role='button'] {
+    touch-action: manipulation;
+  }
   button:not(:disabled),
   [role='button'] {
     cursor: pointer;

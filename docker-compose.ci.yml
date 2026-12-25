@@ -1,0 +1,8 @@
+# Runs without a language model: words are hashed instead of embedded and answers quote the best sentence.
+services:
+  ollama:
+    entrypoint: [sleep, infinity]
+    healthcheck: { test: [CMD, 'true'] }
+  models:
+    entrypoint: ['true']
+    command: []

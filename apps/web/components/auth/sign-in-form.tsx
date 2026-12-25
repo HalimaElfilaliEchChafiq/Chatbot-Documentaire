@@ -18,6 +18,7 @@ export function SignInForm({ next }: { next?: string }) {
             name="email"
             type="email"
             autoComplete="username"
+            spellCheck={false}
             required
             autoFocus
             defaultValue={state.email}

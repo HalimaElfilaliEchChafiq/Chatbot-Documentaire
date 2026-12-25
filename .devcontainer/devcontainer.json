@@ -1,0 +1,15 @@
+{
+  "name": "OrgRAG",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/node:1": { "version": "24" },
+    "ghcr.io/devcontainers/features/python:1": { "version": "3.12" }
+  },
+  "postCreateCommand": "pipx install uv==0.13.7 && npm install --global pnpm@10.18.2 && pnpm install --frozen-lockfile && cd services/api && uv sync --locked",
+  "forwardPorts": [3100, 8125],
+  "portsAttributes": { "3100": { "label": "OrgRAG" }, "8125": { "label": "Mail" } },
+  "customizations": {
+    "vscode": { "extensions": ["charliermarsh.ruff", "esbenp.prettier-vscode", "bradlc.vscode-tailwindcss"] }
+  }
+}

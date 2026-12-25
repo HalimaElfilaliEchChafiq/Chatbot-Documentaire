@@ -1,0 +1,8 @@
+# Publishes the internal services on 127.0.0.1 for development and for evaluation on the host.
+services:
+  db:
+    ports: ['127.0.0.1:${ORGRAG_DB_PORT:-55432}:5432']
+  auth:
+    ports: ['127.0.0.1:${ORGRAG_AUTH_PORT:-59999}:9999']
+  api:
+    ports: ['127.0.0.1:${ORGRAG_API_PORT:-8100}:8000']
