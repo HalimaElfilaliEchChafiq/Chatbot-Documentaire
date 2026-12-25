@@ -1,0 +1,23 @@
+# Build context: the repository root.
+FROM node:24.11-alpine AS build
+WORKDIR /repo
+RUN npm install --global pnpm@10.18.2
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/web/package.json apps/web/
+RUN pnpm install --frozen-lockfile --filter web
+COPY apps/web apps/web
+RUN pnpm --filter web build
+
+FROM node:24.11-alpine
+ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0
+WORKDIR /app
+# The runtime needs Node only. Removing the package managers also removes their known vulnerabilities.
+RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /opt/yarn*
+COPY --from=build --chown=node:node /repo/apps/web/.next/standalone ./
+COPY --from=build --chown=node:node /repo/apps/web/.next/static apps/web/.next/static
+COPY --from=build --chown=node:node /repo/apps/web/public apps/web/public
+USER node
+EXPOSE 3000
+HEALTHCHECK --interval=10s --timeout=3s --start-period=10s \
+  CMD wget -q --spider http://127.0.0.1:3000/sign-in || exit 1
+CMD ["node", "apps/web/server.js"]

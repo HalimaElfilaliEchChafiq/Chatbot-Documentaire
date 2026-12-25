@@ -1,0 +1,65 @@
+import type { Rule, Scope } from './api/client';
+
+const UNITS = ['B', 'KB', 'MB', 'GB'];
+const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const moment = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+export const formatDate = (iso: string) => day.format(new Date(iso));
+export const formatMoment = (iso: string) => moment.format(new Date(iso));
+
+export function formatBytes(bytes: number): string {
+  const power = Math.min(Math.floor(Math.log(Math.max(bytes, 1)) / Math.log(1024)), UNITS.length - 1);
+  const value = bytes / 1024 ** power;
+  return `${value.toFixed(power > 1 && value < 10 ? 1 : 0)} ${UNITS[power]}`;
+}
+
+export function formatTime(seconds: number): string {
+  const whole = Math.floor(seconds);
+  const parts = [Math.floor(whole / 3600), Math.floor((whole % 3600) / 60), whole % 60];
+  const shown = parts[0] === 0 ? parts.slice(1) : parts;
+  return shown
+    .map((part, index) => (index === 0 && shown.length === 3 ? `${part}` : `${part}`.padStart(2, '0')))
+    .join(':');
+}
+
+export const initials = (name: string) =>
+  name
+    .split(' ')
+    .map((part) => part[0] ?? '')
+    .slice(0, 2)
+    .join('');
+
+export const SCOPE_LABEL: Record<Scope, string> = {
+  personal: 'Personal',
+  team: 'Team',
+  corporate: 'Corporate',
+};
+export const SCOPE_HELP: Record<Scope, string> = {
+  personal: 'Only you',
+  team: 'You and the people above you',
+  corporate: 'You and everyone who reports to you, at every level',
+};
+
+export function explainRule(rule: Rule, ownerName: string): string {
+  if (rule === 'owner') return 'Your own document';
+  if (rule === 'reports_to_you') return `Team file of ${ownerName}, who reports to you`;
+  return `Shared by ${ownerName} with everyone below`;
+}
+
+const KINDS: [RegExp, string][] = [
+  [/pdf/, 'PDF'],
+  [/wordprocessing/, 'Word'],
+  [/presentation/, 'Slides'],
+  [/^image/, 'Image'],
+  [/^audio/, 'Audio'],
+  [/^video/, 'Video'],
+  [/csv/, 'CSV'],
+  [/markdown/, 'Markdown'],
+];
+export const mediaKind = (mediaType: string) =>
+  KINDS.find(([pattern]) => pattern.test(mediaType))?.[1] ?? 'Text';

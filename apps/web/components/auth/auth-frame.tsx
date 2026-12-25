@@ -1,0 +1,51 @@
+import type { ReactNode } from 'react';
+
+import { Logo } from '~/components/shell/logo';
+
+const PEOPLE = [
+  { x: 200, y: 60, tone: 'fill-night-faint' },
+  { x: 90, y: 180, tone: 'fill-night-faint' },
+  { x: 310, y: 180, tone: 'fill-highlight' },
+  { x: 40, y: 300, tone: 'fill-night-faint' },
+  { x: 140, y: 300, tone: 'fill-night-faint' },
+  { x: 260, y: 300, tone: 'fill-highlight' },
+  { x: 360, y: 300, tone: 'fill-night-faint' },
+];
+
+/** An organisation where one line of people is lit: the path a team file takes. */
+function PathDrawing() {
+  return (
+    <svg viewBox="0 0 400 360" className="w-full max-w-md" aria-hidden>
+      <g fill="none" strokeWidth="1.5" className="stroke-night-faint/50">
+        <path d="M200 60V120H90V180M90 180V240H40V300M90 240H140V300M310 240H360V300" />
+      </g>
+      <path d="M260 300V240H310V120H200V60" fill="none" strokeWidth="2.5" className="stroke-highlight" />
+      {PEOPLE.map(({ x, y, tone }) => (
+        <circle key={`${x}-${y}`} cx={x} cy={y} r="13" className={tone} />
+      ))}
+      <circle cx="200" cy="60" r="13" className="fill-highlight" />
+    </svg>
+  );
+}
+
+export function AuthFrame({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <main className="grid min-h-dvh lg:grid-cols-[minmax(28rem,2fr)_3fr]">
+      <div className="flex flex-col bg-surface px-6 py-8 sm:px-12">
+        <div className="text-accent">
+          <Logo />
+        </div>
+        <div className="my-auto w-full max-w-sm py-10">
+          <h1 className="mb-6 text-2xl font-semibold tracking-tight">{title}</h1>
+          {children}
+        </div>
+      </div>
+      <div className="flex flex-col justify-center gap-10 bg-night p-16 text-night-ink max-lg:hidden">
+        <PathDrawing />
+        <p className="max-w-md text-xl text-balance">
+          A team file can be read by its owner and the people above them. Every answer follows the same line.
+        </p>
+      </div>
+    </main>
+  );
+}

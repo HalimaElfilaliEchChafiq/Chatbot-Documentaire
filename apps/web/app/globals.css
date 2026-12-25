@@ -1,0 +1,123 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/schibsted-grotesk';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-canvas: #f3f5f5;
+  --color-surface: #ffffff;
+  --color-sunken: #e9eded;
+  --color-line: #d8dfdf;
+  --color-line-strong: #87959a;
+  --color-ink: #14211f;
+  --color-ink-soft: #46565a;
+  --color-ink-faint: #5d6c70;
+  --color-accent: #0c5a50;
+  --color-accent-strong: #084339;
+  --color-accent-soft: #dcece8;
+  --color-success: #1d6b3a;
+  --color-success-soft: #dff0e4;
+  --color-warning: #7a4b00;
+  --color-warning-soft: #fbeccb;
+  --color-warning-line: #d99a2b;
+  --color-danger: #a4262c;
+  --color-danger-soft: #fae3e2;
+  --color-personal: #7d4a10;
+  --color-personal-soft: #f6e8d6;
+  --color-team: #0c5a50;
+  --color-team-soft: #dcece8;
+  --color-corporate: #1f4e8c;
+  --color-corporate-soft: #dfe9f6;
+  --color-highlight: #ffd84d;
+  --color-night: #10201e;
+  --color-night-soft: #1d3330;
+  --color-night-ink: #dfe9e6;
+  --color-night-faint: #9db3ae;
+
+  --font-sans: 'Schibsted Grotesk Variable', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.375rem;
+  --text-lg: 1rem;
+  --text-lg--line-height: 1.625rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 2.125rem;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --shadow-overlay: 0 1px 2px rgb(16 32 30 / 0.08), 0 12px 32px -8px rgb(16 32 30 / 0.24);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --default-transition-duration: 120ms;
+  --default-transition-timing-function: var(--ease-standard);
+  --animate-panel: panel 200ms var(--ease-standard);
+  --animate-fade: fade 120ms var(--ease-standard);
+  --animate-pulse-soft: pulse-soft 1.4s ease-in-out infinite;
+
+  @keyframes panel {
+    from {
+      opacity: 0;
+      transform: translateX(12px);
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes pulse-soft {
+    50% {
+      opacity: 0.45;
+    }
+  }
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-line);
+  }
+  html {
+    height: 100%;
+  }
+  body {
+    height: 100%;
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    -webkit-font-smoothing: antialiased;
+  }
+  button:not(:disabled),
+  [role='button'] {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  table,
+  time {
+    font-variant-numeric: tabular-nums;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

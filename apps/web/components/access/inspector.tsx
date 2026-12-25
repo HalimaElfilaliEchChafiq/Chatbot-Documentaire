@@ -1,0 +1,138 @@
+'use client';
+
+import { useQueryClient } from '@tanstack/react-query';
+import { Eye, Lock } from 'lucide-react';
+import { useTransition } from 'react';
+
+import { Avatar } from '~/components/ui/avatar';
+import { Button } from '~/components/ui/button';
+import { SCOPE_ICON, SCOPE_TEXT } from '~/components/ui/scope';
+import { ErrorState, SkeletonRows } from '~/components/ui/states';
+import type { AccessEntry, Me, Person, Rule } from '~/lib/api/client';
+import { cn } from '~/lib/cn';
+import { mediaKind } from '~/lib/format';
+import { startViewingAs } from '~/lib/server/actions';
+
+type InspectorProps = {
+  person: Person;
+  me: Me;
+  access: { data?: AccessEntry[]; error: Error | null; refetch: () => unknown };
+};
+
+const RULES: Rule[] = ['shared_from_above', 'owner', 'reports_to_you'];
+
+function heading(rule: Rule, name: string): { title: string; why: string } {
+  if (rule === 'shared_from_above') {
+    return {
+      title: 'From the people above',
+      why: `Corporate files reach everyone below their owner, so also ${name}.`,
+    };
+  }
+  if (rule === 'owner')
+    return { title: `Owned by ${name}`, why: 'The owner can always open their own files.' };
+  return {
+    title: 'From the people below',
+    why: `Team files can be read by everyone above their owner, so also ${name}.`,
+  };
+}
+
+function Entries({ entries, showOwner }: { entries: AccessEntry[]; showOwner: boolean }) {
+  const hidden = entries.filter((entry) => entry.title === null).length;
+  return (
+    <ul>
+      {entries
+        .filter((entry) => entry.title !== null)
+        .map((entry) => {
+          const Icon = SCOPE_ICON[entry.scope];
+          return (
+            <li key={entry.document_id} className="flex min-h-8 items-center gap-2.5 py-1">
+              <Icon className={cn('size-3.5 shrink-0', SCOPE_TEXT[entry.scope])} aria-hidden />
+              <span className="min-w-0 flex-1 truncate">{entry.title}</span>
+              <span className="shrink-0 text-xs text-ink-faint">
+                {showOwner ? entry.granted_by_name : mediaKind(entry.media_type)}
+              </span>
+            </li>
+          );
+        })}
+      {hidden > 0 ? (
+        <li className="flex min-h-8 items-center gap-2.5 py-1 text-ink-faint">
+          <Lock className="size-3.5" aria-hidden />
+          {hidden === 1
+            ? '1 file whose title you may not see'
+            : `${hidden} files whose titles you may not see`}
+        </li>
+      ) : null}
+    </ul>
+  );
+}
+
+export function Inspector({ person, me, access }: InspectorProps) {
+  const queries = useQueryClient();
+  const [pending, start] = useTransition();
+  const mayViewAs =
+    me.person.role === 'admin' && !me.viewing_as && person.id !== me.person.id && person.is_active;
+  const firstName = person.full_name.split(' ')[0] ?? person.full_name;
+  return (
+    <aside
+      aria-label={`Access of ${person.full_name}`}
+      className="flex shrink-0 flex-col border-l bg-surface max-lg:border-t max-lg:border-l-0 lg:w-96"
+    >
+      <div className="border-b p-5">
+        <div className="flex items-center gap-3">
+          <Avatar name={person.full_name} className="size-10 text-sm" />
+          <div className="min-w-0">
+            <h2 className="truncate text-lg font-semibold">{person.full_name}</h2>
+            <p className="truncate text-ink-soft">
+              {person.title}
+              {person.role === 'admin' ? ', administrator' : ''}
+            </p>
+          </div>
+        </div>
+        {access.data ? (
+          <p className="mt-4">
+            Can open <strong className="font-mono font-medium">{access.data.length}</strong>{' '}
+            {access.data.length === 1 ? 'document' : 'documents'}.
+          </p>
+        ) : null}
+        {mayViewAs ? (
+          <Button
+            className="mt-3 w-full"
+            disabled={pending}
+            onClick={() =>
+              start(async () => {
+                await startViewingAs(person.id);
+                await queries.resetQueries();
+              })
+            }
+          >
+            <Eye />
+            View as {firstName}
+          </Button>
+        ) : null}
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {access.error ? (
+          <ErrorState error={access.error} onRetry={() => void access.refetch()} />
+        ) : !access.data ? (
+          <SkeletonRows label="Loading access" />
+        ) : (
+          RULES.map((rule) => {
+            const entries = access.data?.filter((entry) => entry.rule === rule) ?? [];
+            if (entries.length === 0) return null;
+            const { title, why } = heading(rule, firstName);
+            return (
+              <section key={rule} className="border-b px-5 py-4 last:border-0">
+                <h3 className="flex items-baseline justify-between font-semibold">
+                  {title}
+                  <span className="font-mono text-sm font-normal text-ink-faint">{entries.length}</span>
+                </h3>
+                <p className="mb-2 text-sm text-ink-soft">{why}</p>
+                <Entries entries={entries} showOwner={rule !== 'owner'} />
+              </section>
+            );
+          })
+        )}
+      </div>
+    </aside>
+  );
+}

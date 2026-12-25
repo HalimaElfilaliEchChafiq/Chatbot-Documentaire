@@ -1,0 +1,10 @@
+pnpm-lock.yaml
+**/schema.d.ts
+services
+corpus
+reports
+db
+docs/demo
+storybook-static
+.mission
+CLAUDE.md
