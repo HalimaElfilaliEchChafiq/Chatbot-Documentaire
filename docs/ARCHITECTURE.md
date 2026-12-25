@@ -54,7 +54,7 @@ flowchart TB
 
 1. The API identifies the file from its content, checks size and duplicates, and stores it. The document row and its job are created in one transaction.
 2. The worker claims the job. Docling reads pages with their layout. Whisper transcribes recordings with word times.
-3. The text is split at headings and sentences, about 420 tokens at a time, and tables stay whole.
+3. The text is split at headings and sentences, about 420 tokens at a time, and tables stay whole. Recordings are split about every 25 seconds, so a citation opens close to the cited words.
 4. Each passage is embedded with its title and section and stored with its page boxes or times.
 5. The library shows each step while it happens.
 

@@ -37,12 +37,14 @@ dev = [
   "ruff>=0.17,<0.18",
 ]
 # Demo corpus and evaluation tooling.
-corpus = ["kokoro-onnx>=0.6,<0.7", "pillow>=11", "python-docx>=1.2", "python-pptx>=1.0", "reportlab>=4.4", "soundfile>=0.13", "jiwer>=4"]
+corpus = ["kokoro-onnx>=0.6,<0.7", "pillow>=11", "python-docx>=1.2", "python-pptx>=1.0", "reportlab>=4.4", "soundfile>=0.13", "jiwer>=4", "onnx-asr>=0.12"]
 
 [project.scripts]
 orgrag-worker = "orgrag.worker:main"
 orgrag-seed = "orgrag.seed:main"
 orgrag-evaluate = "orgrag.eval.run:main"
+orgrag-compare = "orgrag.eval.compare:main"
+orgrag-speed = "orgrag.eval.speed:main"
 orgrag-secrets = "orgrag.secrets:main"
 
 [build-system]
@@ -53,6 +55,10 @@ build-backend = "hatchling.build"
 packages = ["orgrag"]
 
 [tool.uv]
+# Without this uv would reuse a cached wheel when only a source file has changed.
+cache-keys = [{ file = "pyproject.toml" }, { file = "orgrag/**/*.py" }]
+# faster-whisper 1.2.1 passes an argument to PyAV that version 19 no longer accepts.
+constraint-dependencies = ["av<19"]
 conflicts = [[{ extra = "cpu" }, { extra = "gpu" }]]
 
 [tool.uv.sources]
@@ -86,7 +92,7 @@ packages = ["orgrag"]
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["docling.*", "docling_core.*", "faster_whisper.*", "sentence_transformers.*", "torch.*", "av.*", "transformers.*"]
+module = ["docling.*", "docling_core.*", "faster_whisper.*", "sentence_transformers.*", "torch.*", "av.*", "transformers.*", "jiwer.*", "onnx_asr.*"]
 ignore_missing_imports = true
 follow_imports = "skip"
 

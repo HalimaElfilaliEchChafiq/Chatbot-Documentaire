@@ -9,6 +9,9 @@ from orgrag.ingestion.blocks import Block, Box
 
 MAX_TOKENS = 420
 OVERLAP_TOKENS = 60
+# About 25 seconds of speech, so that a citation opens a recording close to the words it relies on.
+SPEECH_MAX_TOKENS = 80
+SPEECH_OVERLAP_TOKENS = 15
 TOKEN = re.compile(r"\w+|[^\w\s]")
 SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[\"'(\[]?[A-Z0-9])|\n+")
 

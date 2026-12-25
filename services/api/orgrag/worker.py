@@ -13,7 +13,7 @@ import structlog
 from orgrag.core.config import Settings, get_settings
 from orgrag.core.db import Database, vector_literal
 from orgrag.core.logging import configure_logging
-from orgrag.ingestion.chunking import Chunk, chunk_blocks
+from orgrag.ingestion.chunking import SPEECH_MAX_TOKENS, SPEECH_OVERLAP_TOKENS, Chunk, chunk_blocks
 from orgrag.ingestion.parsers import UnreadableFileError, parse, release_models, resolve_device
 from orgrag.retrieval.embedding import Embedder
 
@@ -150,7 +150,10 @@ class Worker:
         if pending:
             await asyncio.wait(pending)
 
-        chunks = chunk_blocks(parsed.blocks)
+        if parsed.duration_s is None:
+            chunks = chunk_blocks(parsed.blocks)
+        else:
+            chunks = chunk_blocks(parsed.blocks, SPEECH_MAX_TOKENS, SPEECH_OVERLAP_TOKENS)
         await self._store(document_id, document["title"], chunks)
         async with self._database.system() as connection:
             await connection.execute(
