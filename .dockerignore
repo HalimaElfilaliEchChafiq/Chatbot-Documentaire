@@ -1,0 +1,9 @@
+**
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!apps/web
+**/node_modules
+**/.next
+**/storybook-static
+**/.env*

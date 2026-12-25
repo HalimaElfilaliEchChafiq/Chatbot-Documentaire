@@ -1,0 +1,23 @@
+# NVIDIA GPU acceleration:
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build
+x-gpu: &gpu
+  deploy: { resources: { reservations: { devices: [{ driver: nvidia, count: 1, capabilities: [gpu] }] } } }
+
+x-image: &image
+  image: orgrag-api:gpu
+  build: { context: services/api, args: { ACCELERATOR: gpu } }
+
+services:
+  ollama:
+    <<: *gpu
+  models:
+    environment: { LLM_MODEL: '${ORGRAG_GPU_LLM_MODEL:-qwen3.5:4b}' }
+  secrets:
+    <<: *image
+  seed:
+    <<: *image
+  api:
+    <<: [*gpu, *image]
+    environment: { ORGRAG_LLM_MODEL: '${ORGRAG_GPU_LLM_MODEL:-qwen3.5:4b}', ORGRAG_RERANK_CANDIDATES: '30' }
+  worker:
+    <<: [*gpu, *image]

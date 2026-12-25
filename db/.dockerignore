@@ -1,0 +1,5 @@
+**
+!init
+!migrations
+!tests
+!migrate.sh

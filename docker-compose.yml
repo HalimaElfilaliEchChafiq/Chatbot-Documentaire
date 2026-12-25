@@ -1,0 +1,199 @@
+# The whole system. Default: runs on any laptop, on the CPU.
+#   docker compose up --build                  start everything and load the demo company
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build    use an NVIDIA GPU
+name: orgrag
+
+x-hardening: &hardening
+  restart: unless-stopped
+  security_opt: ['no-new-privileges:true']
+  cap_drop: [ALL]
+
+x-api-environment: &api-environment
+  ORGRAG_SECRETS_DIR: /secrets
+  ORGRAG_DB_HOST: db
+  ORGRAG_AUTH_URL: http://auth:9999
+  ORGRAG_AUTH_ISSUER: orgrag-auth
+  ORGRAG_SITE_URL: http://localhost:${ORGRAG_WEB_PORT:-3100}
+  ORGRAG_OLLAMA_URL: ${ORGRAG_OLLAMA_URL:-http://ollama:11434}
+  ORGRAG_LLM_PROVIDER: ${ORGRAG_LLM_PROVIDER:-ollama}
+  ORGRAG_LLM_MODEL: ${ORGRAG_LLM_MODEL:-qwen3.5:2b}
+  ORGRAG_EMBED_PROVIDER: ${ORGRAG_EMBED_PROVIDER:-ollama}
+  ORGRAG_RERANK_ENABLED: ${ORGRAG_RERANK_ENABLED:-true}
+  ORGRAG_RERANK_CANDIDATES: ${ORGRAG_RERANK_CANDIDATES:-12}
+  ORGRAG_OPENAI_BASE_URL: ${ORGRAG_OPENAI_BASE_URL:-https://api.openai.com/v1}
+  ORGRAG_OPENAI_API_KEY: ${ORGRAG_OPENAI_API_KEY:-}
+  ORGRAG_CLAMAV_HOST: ${ORGRAG_CLAMAV_HOST:-}
+
+services:
+  secrets:
+    build: &api-build
+      context: services/api
+      args: { ACCELERATOR: cpu }
+    image: orgrag-api:cpu
+    user: root
+    network_mode: none
+    command: [orgrag-secrets, /secrets]
+    healthcheck: { disable: true }
+    volumes: ['secrets:/secrets']
+
+  db:
+    <<: *hardening
+    build: { context: db, target: base }
+    image: orgrag-db
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    environment:
+      POSTGRES_PASSWORD_FILE: /secrets/db_admin_password
+    volumes:
+      - db:/var/lib/postgresql/data
+      - { type: volume, source: secrets, target: /secrets, read_only: true, volume: { subpath: db } }
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+    depends_on:
+      secrets: { condition: service_completed_successfully }
+
+  migrate:
+    image: orgrag-db
+    build: { context: db, target: base }
+    entrypoint: [/usr/local/bin/migrate]
+    volumes:
+      - { type: volume, source: secrets, target: /secrets, read_only: true, volume: { subpath: admin } }
+    depends_on:
+      db: { condition: service_healthy }
+
+  auth:
+    <<: *hardening
+    image: supabase/gotrue:v2.190.0
+    entrypoint: [sh, -c]
+    command:
+      - >-
+        export DATABASE_URL="postgres://supabase_auth_admin:$$(cat /secrets/db_auth_password)@db:5432/postgres"
+        GOTRUE_JWT_SECRET="$$(cat /secrets/jwt_secret)" GOTRUE_JWT_KEYS="$$(cat /secrets/jwt_keys)";
+        exec auth
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: http://localhost:${ORGRAG_WEB_PORT:-3100}/auth/v1
+      GOTRUE_SITE_URL: http://localhost:${ORGRAG_WEB_PORT:-3100}
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_JWT_ISSUER: orgrag-auth
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_VALIDMETHODS: ES256
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_DISABLE_SIGNUP: 'true'
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: 'true'
+      GOTRUE_MAILER_AUTOCONFIRM: 'false'
+      GOTRUE_PASSWORD_MIN_LENGTH: 12
+      GOTRUE_SMTP_HOST: mailpit
+      GOTRUE_SMTP_PORT: 1025
+      GOTRUE_SMTP_ADMIN_EMAIL: no-reply@northwind.example
+      GOTRUE_SMTP_SENDER_NAME: OrgRAG
+      GOTRUE_MAILER_SUBJECTS_INVITE: Your OrgRAG account is ready
+      GOTRUE_MAILER_TEMPLATES_INVITE: http://web:3000/email/invite.html
+      GOTRUE_LOG_LEVEL: warn
+    volumes:
+      - { type: volume, source: secrets, target: /secrets, read_only: true, volume: { subpath: auth } }
+    healthcheck:
+      test: [CMD, wget, -q, --spider, 'http://127.0.0.1:9999/health']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  mailpit:
+    <<: *hardening
+    image: axllent/mailpit:v1.29
+    ports: ['127.0.0.1:${ORGRAG_MAIL_PORT:-8125}:8025']
+
+  ollama:
+    <<: *hardening
+    image: ollama/ollama:0.40.21
+    environment: { OLLAMA_KEEP_ALIVE: 30m, OLLAMA_MAX_LOADED_MODELS: 2, OLLAMA_NUM_PARALLEL: 2 }
+    volumes: ['ollama:/root/.ollama']
+    healthcheck:
+      test: [CMD, ollama, list]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  models:
+    image: ollama/ollama:0.40.21
+    entrypoint: [sh, -c]
+    command: ['ollama pull qwen3-embedding:0.6b && ollama pull "$$LLM_MODEL"']
+    environment: { OLLAMA_HOST: 'http://ollama:11434', LLM_MODEL: '${ORGRAG_LLM_MODEL:-qwen3.5:2b}' }
+    depends_on:
+      ollama: { condition: service_healthy }
+
+  api:
+    <<: *hardening
+    build: *api-build
+    image: orgrag-api:cpu
+    environment: *api-environment
+    volumes:
+      - files:/data/files
+      - models:/models
+      - ./reports:/app/reports:ro
+      - { type: volume, source: secrets, target: /secrets, read_only: true, volume: { subpath: api } }
+    depends_on:
+      auth: { condition: service_healthy }
+      models: { condition: service_completed_successfully, required: false }
+
+  worker:
+    <<: *hardening
+    build: *api-build
+    image: orgrag-api:cpu
+    command: [orgrag-worker]
+    environment: *api-environment
+    volumes:
+      - files:/data/files
+      - models:/models
+      - { type: volume, source: secrets, target: /secrets, read_only: true, volume: { subpath: worker } }
+    healthcheck:
+      # The loop touches this file at least every few minutes, even while a long recording is transcribed.
+      test:
+        [CMD, python, -c, "import os,time; assert time.time()-os.path.getmtime('/tmp/worker-alive') < 1800"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+    depends_on:
+      auth: { condition: service_healthy }
+      models: { condition: service_completed_successfully, required: false }
+
+  web:
+    <<: *hardening
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    image: orgrag-web
+    environment:
+      AUTH_URL: http://auth:9999
+      API_URL: http://api:8000
+      SITE_URL: http://localhost:${ORGRAG_WEB_PORT:-3100}
+    ports: ['127.0.0.1:${ORGRAG_WEB_PORT:-3100}:3000']
+    depends_on:
+      api: { condition: service_healthy }
+
+  seed:
+    image: orgrag-api:cpu
+    build: *api-build
+    command: [orgrag-seed]
+    healthcheck: { disable: true }
+    environment:
+      <<: *api-environment
+      ORGRAG_DEMO_PASSWORD: ${ORGRAG_DEMO_PASSWORD:-northwind-demo}
+    volumes:
+      - ./corpus:/corpus:ro
+      - { type: volume, source: secrets, target: /secrets, read_only: true, volume: { subpath: admin } }
+    depends_on:
+      api: { condition: service_healthy }
+      worker: { condition: service_started }
+
+volumes:
+  secrets:
+  db:
+  files:
+  models:
+  ollama:
