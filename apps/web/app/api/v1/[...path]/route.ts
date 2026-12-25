@@ -29,6 +29,11 @@ async function forward(request: NextRequest, context: RouteContext<'/api/v1/[...
   if (!reading && request.headers.get('origin') !== env.siteUrl) {
     return problem(403, 'cross_origin', 'This request came from another site.');
   }
+  const { path } = await context.params;
+  // The URL parser would resolve these segments and leave the /v1 prefix.
+  if (path.some((segment) => segment === '.' || segment === '..')) {
+    return problem(404, 'not_found', 'This address does not exist.');
+  }
   const token = await getAccessToken();
   if (!token) return problem(401, 'unauthenticated', 'Sign in to continue.');
 
@@ -40,7 +45,6 @@ async function forward(request: NextRequest, context: RouteContext<'/api/v1/[...
   const viewAs = (await cookies()).get(VIEW_AS_COOKIE)?.value;
   if (viewAs) headers.set('x-view-as', viewAs);
 
-  const { path } = await context.params;
   const target = `${env.apiUrl}/v1/${path.map(encodeURIComponent).join('/')}${request.nextUrl.search}`;
   try {
     const response = await fetch(target, {
