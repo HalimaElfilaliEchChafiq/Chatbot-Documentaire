@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 EVERYWHERE = (
-    r"\bversion 2\b", r"\bv2\b(?![-.])", r"\brevamp", r"\brewrit(e|ten|ing)\b", r"\brebuilt\b", r"\bredesign",
+    r"\bversion 2\b", r"(?<!mxbai-rerank-large-)\bv2\b(?![-.])", r"\brevamp", r"\brewrit(e|ten|ing)\b", r"\brebuilt\b", r"\bredesign",
     r"\b(new|old|previous|earlier) version\b", r"\blegacy\b", r"\bmigrated from\b",
 )  # fmt: skip
 PRODUCT_COPY = (

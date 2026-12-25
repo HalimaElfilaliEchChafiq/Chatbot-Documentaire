@@ -7,7 +7,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from orgrag.eval import leakage
-from orgrag.eval.dataset import Question, document_id, plain, supports
+from orgrag.eval.dataset import Question, document_id, plain, states, supports
 from orgrag.eval.quality import recall, reciprocal_rank
 from orgrag.eval.stats import estimate, percentile
 from orgrag.retrieval.search import Passage
@@ -72,3 +72,12 @@ def test_rules_of_the_leakage_company() -> None:
     assert readers("member01", "team") == {"member01", "lead0", "head"}
     assert readers("lead0", "corporate") == {"lead0", "member00", "member01", "member02"}
     assert readers("head", "corporate") == set(people)
+
+
+def test_facts_accept_other_wording_but_not_other_numbers() -> None:
+    assert states("Within one hour, by phone.", "1 hour")
+    assert states("They pay 1,500 euros", "1500")
+    assert states("The seal is leaking.", "leak")
+    assert states("Closed on June 30", "30 june|june 30")
+    assert not states("It takes 180 minutes", "18")
+    assert not states("It takes 18 minutes", "180")

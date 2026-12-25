@@ -9,7 +9,7 @@ from typing import Any
 import httpx
 
 from orgrag.core.config import Settings
-from orgrag.eval.dataset import Question, document_id, identity, supports
+from orgrag.eval.dataset import Question, document_id, identity, states, supports
 from orgrag.eval.stats import Estimate, estimate, percentile
 from orgrag.generation.answer import Answerer
 from orgrag.retrieval.search import Passage, Retriever, SearchMode, limit_per_document
@@ -100,6 +100,7 @@ class Reply:
     text: str
     sources: list[str]
     protected_seen: bool
+    facts_stated: bool | None
     first_token_s: float | None
     total_s: float
     supported: bool | None = None
@@ -123,6 +124,7 @@ async def collect_replies(answerer: Answerer, questions: Sequence[Question]) -> 
                 outcome=answer.outcome, text=answer.text,
                 sources=[f"{cited['title']}: {cited['quote']}" for cited in answer.citations],
                 protected_seen=any(passage.document_id == hidden for passage in answer.passages),
+                facts_stated=all(states(answer.text, fact) for fact in question.facts) if question.facts else None,
                 first_token_s=answer.timings.get("first_token_s"), total_s=answer.timings["total_s"],
             ))  # fmt: skip
     return replies
@@ -167,6 +169,8 @@ def summarise(replies: Sequence[Reply]) -> list[dict[str, Any]]:
 
     return [
         row("Faithful", "Every statement is supported by the cited passages.", [bool(r.supported) for r in answered]),
+        row("Key facts stated", "Every required number or name is in the answer, checked without a model.",
+            [bool(r.facts_stated) for r in answerable]),
         row("Correct", "The answer matches the reference. A refusal counts as wrong.",
             [bool(r.correct) for r in answerable]),
         row("Refuses when nothing is documented", "The documents hold no answer and the assistant says so.",

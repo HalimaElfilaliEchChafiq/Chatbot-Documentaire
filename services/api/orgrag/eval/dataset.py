@@ -35,6 +35,7 @@ class Question:
     evidence: tuple[tuple[str, str], ...]
     answer: str | None
     protected: str | None
+    facts: tuple[str, ...] = ()
 
     @property
     def answerable(self) -> bool:
@@ -49,6 +50,7 @@ def load_questions(path: Path) -> list[Question]:
             id=entry["id"], kind=entry["kind"], asker=entry["asker"], question=entry["question"],
             evidence=tuple((item["document"], item["contains"]) for item in entry["evidence"]),
             answer=entry["answer"], protected=entry.get("protected"),
+            facts=tuple(entry["facts"]),
         )
         for entry in json.loads(path.read_text(encoding="utf-8"))
     ]  # fmt: skip
@@ -57,6 +59,28 @@ def load_questions(path: Path) -> list[Question]:
 def plain(text: str) -> str:
     """Reduce text to lower-case words and numbers, so that layout differences do not matter."""
     return " ".join(re.findall(r"[a-z0-9]+(?:[.,][0-9]+)*", text.lower()))
+
+
+NUMBER_WORDS = {
+    "zero": "0", "one": "1", "two": "2", "three": "3", "four": "4", "five": "5", "six": "6", "seven": "7",
+    "eight": "8", "nine": "9", "ten": "10", "eleven": "11", "twelve": "12", "thirteen": "13", "fourteen": "14",
+    "fifteen": "15",
+}  # fmt: skip
+
+
+def states(answer: str, fact: str) -> bool:
+    """Whether an answer contains one of the alternatives of a fact."""
+
+    def normal(text: str) -> str:
+        words = plain(re.sub(r"(?<=\d),(?=\d{3})", "", text)).split()
+        return f" {' '.join(NUMBER_WORDS.get(word, word) for word in words)} "
+
+    text = normal(answer)
+    # The start of a word is enough, so that "leak" also accepts "leaking". Numbers must match completely.
+    return any(
+        f" {option}{' ' if option[-1].isdigit() else ''}" in text
+        for option in (normal(alternative).strip() for alternative in fact.split("|"))
+    )
 
 
 def person_id(key: str) -> UUID:

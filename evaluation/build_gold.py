@@ -79,6 +79,67 @@ COMBINED = [
     ("luis", "How many gear sets do we need per month and how large will the buffer be?", [("line2-downtime", "buffer of 40")], "A buffer of 40 gear sets will be built up in Hall F."),
 ]  # fmt: skip
 
+# Facts an answer must state, as text after normalisation: lower case, digits, no thousands separators.
+# Alternatives are separated by "|". They make correctness measurable without a language model as judge.
+FACTS: dict[str, list[str]] = {
+    "How much time do I have to report a stolen phone?": ["1 hour"],
+    "Which limit applies to a hotel in a capital city?": ["180"],
+    "What are the core hours?": ["10", "15|3"],
+    "How often is controller software released?": ["6 weeks"],
+    "How often are torque wrenches calibrated?": ["6 months"],
+    "What is the torque limit of joint J3?": ["95"],
+    "What reprojection error is acceptable after a camera calibration?": ["0.35"],
+    "What torque do the M4 screws of the wrist need?": ["4.1"],
+    "What is the delivery performance of Tidewater Bearings?": ["89"],
+    "How large is the referral bonus?": ["1500"],
+    "When is the purchase ledger closed?": ["18|6", "1 working day|first working day"],
+    "What does the salary band for a lead look like in 2027?": ["66000", "88000"],
+    "Why did firmware 4.2 not ship yet?": ["power cut|restart"],
+    "Which depth camera did we recommend for bin picking?": ["lumen s200"],
+    "What was wrong with the parts in NCR-2291?": ["0.06"],
+    "Which seal kit must be ordered for press HP-3?": ["sk 118"],
+    "What is the highest price we would offer for Lumen Sensors?": ["5.5 million"],
+    "What was the freight variance in the third quarter?": ["37000"],
+    "A vendor sent me a bottle of whisky worth 70 euros. Can I keep it?": ["50", "no|cannot|must be declined|not keep|decline"],
+    "My brother just started at one of our vendors. Do I need to tell anyone?": ["manager", "5 working days"],
+    "Could I spend a month working from my parents' house in Portugal?": ["20"],
+    "Will the company buy me something decent to sit on at home?": ["not covered|no|does not"],
+    "I lost the ticket from my lunch. Do I still get my money back?": ["15"],
+    "I drove to the customer in my own vehicle, what do I get back?": ["0.38"],
+    "Can I paste a customer's floor plan into a public chatbot?": ["no|must not|cannot|not allowed"],
+    "How much time off do dads get when a baby arrives next year?": ["20 weeks"],
+    "Do I need a doctor's note for three days off with the flu in 2027?": ["fourth|4th|4", "no|not"],
+    "Who can pull the plug on a bad software deployment, and does the boss have to agree?": ["release manager", "alone|without|no|not"],
+    "How long do we have to archive the test paperwork of a discontinued robot?": ["10 years"],
+    "How hard may the robot push against somebody's torso when it touches them briefly?": ["280"],
+    "The arm makes a buzzing noise, what should I change?": ["velocity gain", "0.05"],
+    "My lens is clean and the error is still 0.6, now what?": ["bracket"],
+    "What do I do with a component that is out of tolerance?": ["red tag", "quarantine"],
+    "The colleague who takes over from the previous shift has not shown up. Who do I ring?": ["assembly manager"],
+    "What does it mean when the lamp around the robot is blue?": ["fenced|full speed"],
+    "Where do I have to protect my ears?": ["press|hall b"],
+    "Do applicants get anything for the task they do at home?": ["80"],
+    "What are people most unhappy about?": ["career"],
+    "How many machines did we sell to customers this year compared with last year?": ["412", "305|third"],
+    "What happens to money I did not use by December?": ["not carry over|does not|expires|lost"],
+    "Which place would be cheaper for the French hub, and what is the catch?": ["bron", "electrical"],
+    "When does the office shut for the holidays?": ["23"],
+    "Who answers customer calls between Christmas and New Year?": ["priya"],
+    "Which machine cost us the most production time in November?": ["hp 3|hydraulic press"],
+    "How many vacation days did I have in 2026 and how many do I get in 2027?": ["25", "28"],
+    "By when did days carried over from 2026 rules have to be taken, and what is the date under the 2027 rules?": ["31 march|march 31", "30 june|june 30"],
+    "How much heavier a load can the NR-9 carry than the NR-7, and which camera is planned for it?": ["4.5|12", "lumen s200"],
+    "What causes the joint 4 temperature problem and when does the replacement in customer arms start?": ["grease", "11 january|january 11|11 of january|eleventh"],
+    "Which gear set price do we want from Halvorsen and what does Castellan charge?": ["168", "214"],
+    "What did the last maintenance of the hydraulic press find and how many hours of downtime did the press cause?": ["leak", "13"],
+    "Is the emergency stop of firmware 4.2 within the safety limit?": ["187", "300"],
+    "Which supplier delivers late most often and how much do we spend with them each year?": ["halvorsen", "380000"],
+    "What temperature did the joint 4 housing reach with the old grease and what is it with the new one?": ["91", "66"],
+    "Which three customers get the first NR-9 pilot arms, and when should the NR-9 launch?": ["bakery", "furniture", "machine shop", "second quarter|2 quarter|q2"],
+    "What was the third-quarter overspend and what will it be at year end if nothing changes?": ["212000", "390000"],
+    "How many gear sets do we need per month and how large will the buffer be?": ["40"],
+}
+
 # Nothing in the corpus answers these, although some words appear in it.
 UNANSWERABLE = [
     ("hannah", "What is the dental insurance contribution of the company?"),
@@ -142,14 +203,15 @@ def main() -> None:
             for slug, _ in evidence:
                 assert can_open(asker, documents[slug], managers), f"{asker} cannot open {slug}: {question}"
             items = [{"document": slug, "contains": text} for slug, text in evidence]
-            entries.append({"kind": kind, "asker": asker, "question": question, "evidence": items, "answer": answer})
+            entries.append({"kind": kind, "asker": asker, "question": question, "evidence": items, "answer": answer,
+                            "facts": FACTS[question]})
     for asker, question in UNANSWERABLE:
-        entries.append({"kind": "unanswerable", "asker": asker, "question": question, "evidence": [], "answer": None})
+        entries.append({"kind": "unanswerable", "asker": asker, "question": question, "evidence": [], "answer": None, "facts": []})
     for asker, question, slug in RESTRICTED:
         assert not can_open(asker, documents[slug], managers), f"{asker} can open {slug}"
         entries.append({
             "kind": "restricted", "asker": asker, "question": question, "evidence": [], "answer": None,
-            "protected": slug,
+            "facts": [], "protected": slug,
         })  # fmt: skip
     for number, entry in enumerate(entries, start=1):
         entry["id"] = f"q{number:02d}"
