@@ -1,0 +1,73 @@
+default_install_hook_types: [pre-commit, commit-msg]
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-added-large-files
+        args: [--maxkb=1024]
+        exclude: ^(corpus/files|docs/demo|docs/screenshots)/
+      - id: end-of-file-fixer
+        exclude: \.(svg|json)$
+      - id: trailing-whitespace
+      - id: check-yaml
+      - id: check-toml
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks: [{ id: gitleaks }]
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - { id: ruff-check, files: ^services/api/ }
+      - { id: ruff-format, files: ^services/api/ }
+  - repo: local
+    hooks:
+      - {
+          id: no-emoji,
+          name: no emoji,
+          entry: python scripts/check_no_emoji.py,
+          language: system,
+          pass_filenames: false,
+        }
+      - {
+          id: copy,
+          name: product copy,
+          entry: python scripts/check_copy.py,
+          language: system,
+          pass_filenames: false,
+        }
+      - {
+          id: tokens,
+          name: design tokens,
+          entry: python scripts/check_tokens.py,
+          language: system,
+          pass_filenames: false,
+        }
+      - {
+          id: prettier,
+          name: prettier,
+          entry: pnpm exec prettier --check --ignore-unknown,
+          language: system,
+          files: ^apps/,
+        }
+      - {
+          id: web-types,
+          name: web types,
+          entry: pnpm --filter web typecheck,
+          language: system,
+          files: ^apps/web/,
+          pass_filenames: false,
+        }
+      - {
+          id: message-emoji,
+          name: no emoji in the message,
+          entry: python scripts/check_no_emoji.py,
+          language: system,
+          stages: [commit-msg],
+        }
+      - {
+          id: message-copy,
+          name: message wording,
+          entry: python scripts/check_copy.py,
+          language: system,
+          stages: [commit-msg],
+        }
