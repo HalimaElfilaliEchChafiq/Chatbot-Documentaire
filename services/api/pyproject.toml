@@ -42,6 +42,7 @@ corpus = ["kokoro-onnx>=0.6,<0.7", "pillow>=11", "python-docx>=1.2", "python-ppt
 [project.scripts]
 orgrag-worker = "orgrag.worker:main"
 orgrag-seed = "orgrag.seed:main"
+orgrag-evaluate = "orgrag.eval.run:main"
 orgrag-secrets = "orgrag.secrets:main"
 
 [build-system]

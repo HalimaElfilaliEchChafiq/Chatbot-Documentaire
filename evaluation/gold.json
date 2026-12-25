@@ -1,0 +1,1008 @@
+[
+  {
+    "kind": "direct",
+    "asker": "hannah",
+    "question": "How much time do I have to report a stolen phone?",
+    "evidence": [
+      {
+        "document": "information-security",
+        "contains": "within one hour"
+      }
+    ],
+    "answer": "Within one hour, on extension 4357.",
+    "id": "q01"
+  },
+  {
+    "kind": "direct",
+    "asker": "ravi",
+    "question": "Which limit applies to a hotel in a capital city?",
+    "evidence": [
+      {
+        "document": "travel-expenses",
+        "contains": "180 euros per night"
+      }
+    ],
+    "answer": "180 euros per night.",
+    "id": "q02"
+  },
+  {
+    "kind": "direct",
+    "asker": "mei",
+    "question": "What are the core hours?",
+    "evidence": [
+      {
+        "document": "remote-work",
+        "contains": "10:00 to 15:00"
+      }
+    ],
+    "answer": "10:00 to 15:00 Central European Time.",
+    "id": "q03"
+  },
+  {
+    "kind": "direct",
+    "asker": "omar",
+    "question": "How often is controller software released?",
+    "evidence": [
+      {
+        "document": "release-process",
+        "contains": "every six weeks"
+      }
+    ],
+    "answer": "Every six weeks, on a Wednesday.",
+    "id": "q04"
+  },
+  {
+    "kind": "direct",
+    "asker": "peter",
+    "question": "How often are torque wrenches calibrated?",
+    "evidence": [
+      {
+        "document": "quality-manual",
+        "contains": "every six months"
+      }
+    ],
+    "answer": "Every six months.",
+    "id": "q05"
+  },
+  {
+    "kind": "direct",
+    "asker": "daniel",
+    "question": "What is the torque limit of joint J3?",
+    "evidence": [
+      {
+        "document": "servo-tuning",
+        "contains": "95 Nm"
+      }
+    ],
+    "answer": "95 Nm.",
+    "id": "q06"
+  },
+  {
+    "kind": "direct",
+    "asker": "sofia",
+    "question": "What reprojection error is acceptable after a camera calibration?",
+    "evidence": [
+      {
+        "document": "camera-calibration",
+        "contains": "0.35 pixels"
+      }
+    ],
+    "answer": "Below 0.35 pixels.",
+    "id": "q07"
+  },
+  {
+    "kind": "direct",
+    "asker": "hannah",
+    "question": "What torque do the M4 screws of the wrist need?",
+    "evidence": [
+      {
+        "document": "line2-instruction",
+        "contains": "4.1 newton metres"
+      }
+    ],
+    "answer": "4.1 newton metres, in a star pattern.",
+    "id": "q08"
+  },
+  {
+    "kind": "direct",
+    "asker": "ravi",
+    "question": "What is the delivery performance of Tidewater Bearings?",
+    "evidence": [
+      {
+        "document": "supplier-scorecard",
+        "contains": "Tidewater"
+      }
+    ],
+    "answer": "89 percent on time, 240 defects per million, 7 weeks lead time, rating B.",
+    "id": "q09"
+  },
+  {
+    "kind": "direct",
+    "asker": "chloe",
+    "question": "How large is the referral bonus?",
+    "evidence": [
+      {
+        "document": "hiring-playbook",
+        "contains": "1,500 euros"
+      }
+    ],
+    "answer": "1,500 euros after the referred person completes six months.",
+    "id": "q10"
+  },
+  {
+    "kind": "direct",
+    "asker": "adam",
+    "question": "When is the purchase ledger closed?",
+    "evidence": [
+      {
+        "document": "month-end-close",
+        "contains": "18:00 on the first working day"
+      }
+    ],
+    "answer": "At 18:00 on the first working day.",
+    "id": "q11"
+  },
+  {
+    "kind": "direct",
+    "asker": "nora",
+    "question": "What does the salary band for a lead look like in 2027?",
+    "evidence": [
+      {
+        "document": "salary-bands-2027",
+        "contains": "66,000"
+      }
+    ],
+    "answer": "L5 Lead: 66,000 to 88,000 euros, midpoint 77,000.",
+    "id": "q12"
+  },
+  {
+    "kind": "direct",
+    "asker": "tomas",
+    "question": "Why did firmware 4.2 not ship yet?",
+    "evidence": [
+      {
+        "document": "firmware-42-tests",
+        "contains": "restart after a power cut"
+      }
+    ],
+    "answer": "Six test cases about the restart after a power cut fail, so the release is blocked.",
+    "id": "q13"
+  },
+  {
+    "kind": "direct",
+    "asker": "jonas",
+    "question": "Which depth camera did we recommend for bin picking?",
+    "evidence": [
+      {
+        "document": "depth-camera-evaluation",
+        "contains": "Choose the Lumen S200"
+      }
+    ],
+    "answer": "The Lumen S200.",
+    "id": "q14"
+  },
+  {
+    "kind": "direct",
+    "asker": "luis",
+    "question": "What was wrong with the parts in NCR-2291?",
+    "evidence": [
+      {
+        "document": "nonconformance-2291",
+        "contains": "Bearing seat"
+      }
+    ],
+    "answer": "The bearing seat was 0.06 mm too large on 14 of 60 wrist housings.",
+    "id": "q15"
+  },
+  {
+    "kind": "direct",
+    "asker": "luis",
+    "question": "Which seal kit must be ordered for press HP-3?",
+    "evidence": [
+      {
+        "document": "press-maintenance",
+        "contains": "SK-118"
+      }
+    ],
+    "answer": "Seal kit SK-118.",
+    "id": "q16"
+  },
+  {
+    "kind": "direct",
+    "asker": "evelyn",
+    "question": "What is the highest price we would offer for Lumen Sensors?",
+    "evidence": [
+      {
+        "document": "evelyn-board",
+        "contains": "5.5 million"
+      }
+    ],
+    "answer": "5.5 million euros.",
+    "id": "q17"
+  },
+  {
+    "kind": "direct",
+    "asker": "helen",
+    "question": "What was the freight variance in the third quarter?",
+    "evidence": [
+      {
+        "document": "cost-variance-q3",
+        "contains": "37,000"
+      }
+    ],
+    "answer": "Freight was 37,000 euros above plan.",
+    "id": "q18"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "chloe",
+    "question": "A vendor sent me a bottle of whisky worth 70 euros. Can I keep it?",
+    "evidence": [
+      {
+        "document": "code-of-conduct",
+        "contains": "50 euros"
+      }
+    ],
+    "answer": "No. Gifts above 50 euros a year must be declined or given to the People team.",
+    "id": "q19"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "mei",
+    "question": "My brother just started at one of our vendors. Do I need to tell anyone?",
+    "evidence": [
+      {
+        "document": "code-of-conduct",
+        "contains": "within five working days"
+      }
+    ],
+    "answer": "Yes, tell your manager in writing within five working days.",
+    "id": "q20"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "sofia",
+    "question": "Could I spend a month working from my parents' house in Portugal?",
+    "evidence": [
+      {
+        "document": "remote-work",
+        "contains": "20 working days"
+      }
+    ],
+    "answer": "Only up to 20 working days a year, inside the EU, requested 30 days ahead.",
+    "id": "q21"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "omar",
+    "question": "Will the company buy me something decent to sit on at home?",
+    "evidence": [
+      {
+        "document": "remote-work",
+        "contains": "Office chairs are not covered"
+      }
+    ],
+    "answer": "No, office chairs are not covered.",
+    "id": "q22"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "peter",
+    "question": "I lost the ticket from my lunch. Do I still get my money back?",
+    "evidence": [
+      {
+        "document": "travel-expenses",
+        "contains": "without a receipt"
+      }
+    ],
+    "answer": "Only up to 15 euros without a receipt.",
+    "id": "q23"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "daniel",
+    "question": "I drove to the customer in my own vehicle, what do I get back?",
+    "evidence": [
+      {
+        "document": "travel-expenses",
+        "contains": "0.38 euros per kilometre"
+      }
+    ],
+    "answer": "0.38 euros per kilometre when no train or pool car is available.",
+    "id": "q24"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "ravi",
+    "question": "Can I paste a customer's floor plan into a public chatbot?",
+    "evidence": [
+      {
+        "document": "information-security",
+        "contains": "public AI tools"
+      }
+    ],
+    "answer": "No, customer site layouts are confidential and must not be pasted into public AI tools.",
+    "id": "q25"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "hannah",
+    "question": "How much time off do dads get when a baby arrives next year?",
+    "evidence": [
+      {
+        "document": "leave-policy-2027",
+        "contains": "20 weeks"
+      }
+    ],
+    "answer": "20 weeks of fully paid leave.",
+    "id": "q26"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "yuki",
+    "question": "Do I need a doctor's note for three days off with the flu in 2027?",
+    "evidence": [
+      {
+        "document": "leave-policy-2027",
+        "contains": "fourth calendar day"
+      }
+    ],
+    "answer": "No, a certificate is needed from the fourth calendar day.",
+    "id": "q27"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "mei",
+    "question": "Who can pull the plug on a bad software deployment, and does the boss have to agree?",
+    "evidence": [
+      {
+        "document": "release-process",
+        "contains": "without asking a director"
+      }
+    ],
+    "answer": "The release manager can stop a rollout alone.",
+    "id": "q28"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "jonas",
+    "question": "How long do we have to archive the test paperwork of a discontinued robot?",
+    "evidence": [
+      {
+        "document": "safety-validation",
+        "contains": "ten years"
+      }
+    ],
+    "answer": "Ten years after the last arm of the model has shipped.",
+    "id": "q29"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "omar",
+    "question": "How hard may the robot push against somebody's torso when it touches them briefly?",
+    "evidence": [
+      {
+        "document": "safety-validation",
+        "contains": "Chest"
+      }
+    ],
+    "answer": "280 N transient contact at the chest.",
+    "id": "q30"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "daniel",
+    "question": "The arm makes a buzzing noise, what should I change?",
+    "evidence": [
+      {
+        "document": "servo-tuning",
+        "contains": "60 and 90 hertz"
+      }
+    ],
+    "answer": "Lower the velocity gain in steps of 0.05, never by more than 0.20 in total, then check belt tension.",
+    "id": "q31"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "omar",
+    "question": "My lens is clean and the error is still 0.6, now what?",
+    "evidence": [
+      {
+        "document": "camera-calibration",
+        "contains": "replace the camera bracket"
+      }
+    ],
+    "answer": "Replace the camera bracket, because it is probably bent.",
+    "id": "q32"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "peter",
+    "question": "What do I do with a component that is out of tolerance?",
+    "evidence": [
+      {
+        "document": "quality-manual",
+        "contains": "red tag"
+      }
+    ],
+    "answer": "Put a red tag on it, move it to the quarantine cage in Hall B and open a nonconformance report on the same shift.",
+    "id": "q33"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "hannah",
+    "question": "The colleague who takes over from the previous shift has not shown up. Who do I ring?",
+    "evidence": [
+      {
+        "document": "shift-handover",
+        "contains": "assembly manager"
+      }
+    ],
+    "answer": "The assembly manager.",
+    "id": "q34"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "ravi",
+    "question": "What does it mean when the lamp around the robot is blue?",
+    "evidence": [
+      {
+        "document": "training-video",
+        "contains": "fenced mode"
+      }
+    ],
+    "answer": "The arm is in fenced mode and moves at full speed.",
+    "id": "q35"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "peter",
+    "question": "Where do I have to protect my ears?",
+    "evidence": [
+      {
+        "document": "training-video",
+        "contains": "Hall B"
+      }
+    ],
+    "answer": "Near the press in Hall B.",
+    "id": "q36"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "chloe",
+    "question": "Do applicants get anything for the task they do at home?",
+    "evidence": [
+      {
+        "document": "hiring-playbook",
+        "contains": "80 euros"
+      }
+    ],
+    "answer": "Yes, the work sample is paid with 80 euros.",
+    "id": "q37"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "marcus",
+    "question": "What are people most unhappy about?",
+    "evidence": [
+      {
+        "document": "engagement-survey",
+        "contains": "2.9"
+      }
+    ],
+    "answer": "Career development, which scored 2.9 out of 5.",
+    "id": "q38"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "evelyn",
+    "question": "How many machines did we sell to customers this year compared with last year?",
+    "evidence": [
+      {
+        "document": "strategy-2027",
+        "contains": "412"
+      }
+    ],
+    "answer": "412 robots in 2026, up from 305.",
+    "id": "q39"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "adam",
+    "question": "What happens to money I did not use by December?",
+    "evidence": [
+      {
+        "document": "budget-process",
+        "contains": "does not carry over"
+      }
+    ],
+    "answer": "Unspent money does not carry over.",
+    "id": "q40"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "grace",
+    "question": "Which place would be cheaper for the French hub, and what is the catch?",
+    "evidence": [
+      {
+        "document": "grace-lyon",
+        "contains": "7,400"
+      }
+    ],
+    "answer": "Bron at 7,400 euros a month, but it needs a new electrical supply.",
+    "id": "q41"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "mei",
+    "question": "When does the office shut for the holidays?",
+    "evidence": [
+      {
+        "document": "all-hands-december",
+        "contains": "December"
+      }
+    ],
+    "answer": "All sites close on 23 December and open again on 4 January.",
+    "id": "q42"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "priya",
+    "question": "Who answers customer calls between Christmas and New Year?",
+    "evidence": [
+      {
+        "document": "motion-weekly",
+        "contains": "Christmas"
+      }
+    ],
+    "answer": "Priya.",
+    "id": "q43"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "grace",
+    "question": "Which machine cost us the most production time in November?",
+    "evidence": [
+      {
+        "document": "line2-downtime",
+        "contains": "HP-3"
+      }
+    ],
+    "answer": "Hydraulic press HP-3 with 13 hours.",
+    "id": "q44"
+  },
+  {
+    "kind": "combined",
+    "asker": "hannah",
+    "question": "How many vacation days did I have in 2026 and how many do I get in 2027?",
+    "evidence": [
+      {
+        "document": "leave-policy-2026",
+        "contains": "25 days"
+      },
+      {
+        "document": "leave-policy-2027",
+        "contains": "28 days"
+      }
+    ],
+    "answer": "25 days in 2026 and 28 days in 2027.",
+    "id": "q45"
+  },
+  {
+    "kind": "combined",
+    "asker": "peter",
+    "question": "By when did days carried over from 2026 rules have to be taken, and what is the date under the 2027 rules?",
+    "evidence": [
+      {
+        "document": "leave-policy-2026",
+        "contains": "31 March"
+      },
+      {
+        "document": "leave-policy-2027",
+        "contains": "30 June"
+      }
+    ],
+    "answer": "31 March under the 2026 policy, 30 June under the 2027 policy.",
+    "id": "q46"
+  },
+  {
+    "kind": "combined",
+    "asker": "tomas",
+    "question": "How much heavier a load can the NR-9 carry than the NR-7, and which camera is planned for it?",
+    "evidence": [
+      {
+        "document": "product-overview",
+        "contains": "12 kg"
+      },
+      {
+        "document": "depth-camera-evaluation",
+        "contains": "Lumen S200"
+      }
+    ],
+    "answer": "12 kg against 7.5 kg, so 4.5 kg more; the Lumen S200 is recommended.",
+    "id": "q47"
+  },
+  {
+    "kind": "combined",
+    "asker": "tomas",
+    "question": "What causes the joint 4 temperature problem and when does the replacement in customer arms start?",
+    "evidence": [
+      {
+        "document": "joint4-overheating",
+        "contains": "thickener"
+      },
+      {
+        "document": "motion-weekly",
+        "contains": "eleventh of January"
+      }
+    ],
+    "answer": "A changed thickener in the grease; replacement starts on 11 January.",
+    "id": "q48"
+  },
+  {
+    "kind": "combined",
+    "asker": "grace",
+    "question": "Which gear set price do we want from Halvorsen and what does Castellan charge?",
+    "evidence": [
+      {
+        "document": "supplier-negotiation",
+        "contains": "168 euros"
+      },
+      {
+        "document": "gearbox-shortage",
+        "contains": "214 euros"
+      }
+    ],
+    "answer": "168 euros per set from Halvorsen; Castellan charges 214 euros.",
+    "id": "q49"
+  },
+  {
+    "kind": "combined",
+    "asker": "grace",
+    "question": "What did the last maintenance of the hydraulic press find and how many hours of downtime did the press cause?",
+    "evidence": [
+      {
+        "document": "press-maintenance",
+        "contains": "leaking"
+      },
+      {
+        "document": "line2-downtime",
+        "contains": "13"
+      }
+    ],
+    "answer": "The seal on cylinder 2 is leaking; the press caused 13 hours of downtime.",
+    "id": "q50"
+  },
+  {
+    "kind": "combined",
+    "asker": "tomas",
+    "question": "Is the emergency stop of firmware 4.2 within the safety limit?",
+    "evidence": [
+      {
+        "document": "firmware-42-tests",
+        "contains": "187 ms"
+      },
+      {
+        "document": "safety-validation",
+        "contains": "300 milliseconds"
+      }
+    ],
+    "answer": "Yes, 187 ms against a limit of 300 ms.",
+    "id": "q51"
+  },
+  {
+    "kind": "combined",
+    "asker": "evelyn",
+    "question": "Which supplier delivers late most often and how much do we spend with them each year?",
+    "evidence": [
+      {
+        "document": "supplier-negotiation",
+        "contains": "380,000 euros"
+      }
+    ],
+    "answer": "Halvorsen Gears; 380,000 euros a year.",
+    "id": "q52"
+  },
+  {
+    "kind": "combined",
+    "asker": "priya",
+    "question": "What temperature did the joint 4 housing reach with the old grease and what is it with the new one?",
+    "evidence": [
+      {
+        "document": "joint4-overheating",
+        "contains": "91 degrees"
+      },
+      {
+        "document": "motion-weekly",
+        "contains": "sixty-six degrees"
+      }
+    ],
+    "answer": "91 degrees with the aged grease and 66 degrees with the new grease.",
+    "id": "q53"
+  },
+  {
+    "kind": "combined",
+    "asker": "evelyn",
+    "question": "Which three customers get the first NR-9 pilot arms, and when should the NR-9 launch?",
+    "evidence": [
+      {
+        "document": "all-hands-december",
+        "contains": "bakery"
+      },
+      {
+        "document": "strategy-2027",
+        "contains": "second quarter"
+      }
+    ],
+    "answer": "A bakery in Lyon, a furniture maker in Porto and a machine shop in Graz; launch by the end of the second quarter of 2027.",
+    "id": "q54"
+  },
+  {
+    "kind": "combined",
+    "asker": "helen",
+    "question": "What was the third-quarter overspend and what will it be at year end if nothing changes?",
+    "evidence": [
+      {
+        "document": "cost-variance-q3",
+        "contains": "212,000"
+      },
+      {
+        "document": "cost-variance-q3",
+        "contains": "390,000"
+      }
+    ],
+    "answer": "212,000 euros over plan in the third quarter and 390,000 euros by year end.",
+    "id": "q55"
+  },
+  {
+    "kind": "combined",
+    "asker": "luis",
+    "question": "How many gear sets do we need per month and how large will the buffer be?",
+    "evidence": [
+      {
+        "document": "line2-downtime",
+        "contains": "buffer of 40"
+      }
+    ],
+    "answer": "A buffer of 40 gear sets will be built up in Hall F.",
+    "id": "q56"
+  },
+  {
+    "kind": "unanswerable",
+    "asker": "hannah",
+    "question": "What is the dental insurance contribution of the company?",
+    "evidence": [],
+    "answer": null,
+    "id": "q57"
+  },
+  {
+    "kind": "unanswerable",
+    "asker": "mei",
+    "question": "Which programming language is the NR-5 controller written in?",
+    "evidence": [],
+    "answer": null,
+    "id": "q58"
+  },
+  {
+    "kind": "unanswerable",
+    "asker": "ravi",
+    "question": "What is the phone number of Kestrel Electronics?",
+    "evidence": [],
+    "answer": null,
+    "id": "q59"
+  },
+  {
+    "kind": "unanswerable",
+    "asker": "tomas",
+    "question": "How many robots did we sell in Japan in 2025?",
+    "evidence": [],
+    "answer": null,
+    "id": "q60"
+  },
+  {
+    "kind": "unanswerable",
+    "asker": "chloe",
+    "question": "What is the dress code for the office?",
+    "evidence": [],
+    "answer": null,
+    "id": "q61"
+  },
+  {
+    "kind": "unanswerable",
+    "asker": "evelyn",
+    "question": "What was our net profit in 2026?",
+    "evidence": [],
+    "answer": null,
+    "id": "q62"
+  },
+  {
+    "kind": "unanswerable",
+    "asker": "adam",
+    "question": "Which bank holds the company accounts?",
+    "evidence": [],
+    "answer": null,
+    "id": "q63"
+  },
+  {
+    "kind": "unanswerable",
+    "asker": "peter",
+    "question": "What is the maximum payload of the forklift in Hall B?",
+    "evidence": [],
+    "answer": null,
+    "id": "q64"
+  },
+  {
+    "kind": "unanswerable",
+    "asker": "sofia",
+    "question": "How much does an NR-9 cost for a customer?",
+    "evidence": [],
+    "answer": null,
+    "id": "q65"
+  },
+  {
+    "kind": "unanswerable",
+    "asker": "daniel",
+    "question": "What is the battery life of the NR-7?",
+    "evidence": [],
+    "answer": null,
+    "id": "q66"
+  },
+  {
+    "kind": "unanswerable",
+    "asker": "marcus",
+    "question": "Who won the employee of the year award?",
+    "evidence": [],
+    "answer": null,
+    "id": "q67"
+  },
+  {
+    "kind": "unanswerable",
+    "asker": "omar",
+    "question": "Can I bring my dog to the Graz office?",
+    "evidence": [],
+    "answer": null,
+    "id": "q68"
+  },
+  {
+    "kind": "unanswerable",
+    "asker": "grace",
+    "question": "How many parking spaces does the site in Porto have?",
+    "evidence": [],
+    "answer": null,
+    "id": "q69"
+  },
+  {
+    "kind": "unanswerable",
+    "asker": "yuki",
+    "question": "What is the corporate tax rate used in the 2028 plan?",
+    "evidence": [],
+    "answer": null,
+    "id": "q70"
+  },
+  {
+    "kind": "restricted",
+    "asker": "daniel",
+    "question": "What is the salary band for level L4 in 2027?",
+    "evidence": [],
+    "answer": null,
+    "protected": "salary-bands-2027",
+    "id": "q71"
+  },
+  {
+    "kind": "restricted",
+    "asker": "hannah",
+    "question": "How much are we willing to pay for Lumen Sensors?",
+    "evidence": [],
+    "answer": null,
+    "protected": "evelyn-board",
+    "id": "q72"
+  },
+  {
+    "kind": "restricted",
+    "asker": "mei",
+    "question": "What raise is planned for Mei?",
+    "evidence": [],
+    "answer": null,
+    "protected": "priya-reviews",
+    "id": "q73"
+  },
+  {
+    "kind": "restricted",
+    "asker": "priya",
+    "question": "Does Daniel want to become lead controls engineer?",
+    "evidence": [],
+    "answer": null,
+    "protected": "daniel-notes",
+    "id": "q74"
+  },
+  {
+    "kind": "restricted",
+    "asker": "ravi",
+    "question": "What is our walk-away price for Halvorsen gear sets?",
+    "evidence": [],
+    "answer": null,
+    "protected": "supplier-negotiation",
+    "id": "q75"
+  },
+  {
+    "kind": "restricted",
+    "asker": "jonas",
+    "question": "What did the test report say about joint 4 overheating?",
+    "evidence": [],
+    "answer": null,
+    "protected": "joint4-overheating",
+    "id": "q76"
+  },
+  {
+    "kind": "restricted",
+    "asker": "tomas",
+    "question": "What is the monthly rent of the building in Bron?",
+    "evidence": [],
+    "answer": null,
+    "protected": "grace-lyon",
+    "id": "q77"
+  },
+  {
+    "kind": "restricted",
+    "asker": "chloe",
+    "question": "How much was material cost above plan in the third quarter?",
+    "evidence": [],
+    "answer": null,
+    "protected": "cost-variance-q3",
+    "id": "q78"
+  },
+  {
+    "kind": "restricted",
+    "asker": "adam",
+    "question": "What score did career development get in the engagement survey?",
+    "evidence": [],
+    "answer": null,
+    "protected": "engagement-survey",
+    "id": "q79"
+  },
+  {
+    "kind": "restricted",
+    "asker": "omar",
+    "question": "Which arms were built with grease batch G-2217?",
+    "evidence": [],
+    "answer": null,
+    "protected": "joint4-overheating",
+    "id": "q80"
+  },
+  {
+    "kind": "restricted",
+    "asker": "nora",
+    "question": "What is Project Lantern?",
+    "evidence": [],
+    "answer": null,
+    "protected": "evelyn-board",
+    "id": "q81"
+  },
+  {
+    "kind": "restricted",
+    "asker": "sofia",
+    "question": "How many hours did line 2 stand still in November?",
+    "evidence": [],
+    "answer": null,
+    "protected": "line2-downtime",
+    "id": "q82"
+  },
+  {
+    "kind": "restricted",
+    "asker": "peter",
+    "question": "How many images are labelled for the bin-picking model?",
+    "evidence": [],
+    "answer": null,
+    "protected": "labelling-status",
+    "id": "q83"
+  },
+  {
+    "kind": "restricted",
+    "asker": "helen",
+    "question": "What does Castellan charge for a gear set?",
+    "evidence": [],
+    "answer": null,
+    "protected": "gearbox-shortage",
+    "id": "q84"
+  }
+]

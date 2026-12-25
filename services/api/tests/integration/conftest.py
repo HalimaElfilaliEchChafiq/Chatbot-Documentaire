@@ -69,7 +69,7 @@ def database_port(secrets_dir: Path) -> Iterator[int]:
             if subprocess.run(probe, check=False).returncode == 0:
                 break
             time.sleep(0.25)
-        docker("exec", "-e", "PGHOST=127.0.0.1", "-e", "MIGRATE_DATABASES=postgres", name, "migrate")
+        docker("exec", "-e", "PGHOST=127.0.0.1", "-e", "MIGRATE_DATABASES=postgres orgrag_eval", name, "migrate")
         yield int(docker("port", name, "5432").rsplit(":", 1)[1])
     finally:
         docker("rm", "-f", name)

@@ -106,6 +106,13 @@ def inspect_office(archive: IO[bytes]) -> FileType | None:
     return None
 
 
+def detect_type(file: IO[bytes], filename: str) -> FileType | None:
+    """Identify a file from its content, or return None when the type is not supported."""
+    file.seek(0)
+    found = sniff(file.read(HEAD_BYTES), filename)
+    return inspect_office(file) if found is not None and found.media_type == "application/zip" else found
+
+
 def size_limit(family: Family, document_mb: int, media_mb: int) -> int:
     """Return the size limit in bytes for a family of files."""
     return (media_mb if family in {"audio", "video"} else document_mb) * MEGABYTE

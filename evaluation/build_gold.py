@@ -1,0 +1,161 @@
+"""Writes gold.json from the compact table below and checks every entry against the corpus and the org chart.
+
+Each evidence item names a document and a text that the right passage must contain. Recall is therefore measured on
+passages, not on documents: finding the right file but the wrong section does not count.
+"""
+
+import json
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).parent
+CORPUS = HERE.parent / "corpus"
+
+# (asker, question, [(document, text in the passage), ...], reference answer)
+DIRECT = [
+    ("hannah", "How much time do I have to report a stolen phone?", [("information-security", "within one hour")], "Within one hour, on extension 4357."),
+    ("ravi", "Which limit applies to a hotel in a capital city?", [("travel-expenses", "180 euros per night")], "180 euros per night."),
+    ("mei", "What are the core hours?", [("remote-work", "10:00 to 15:00")], "10:00 to 15:00 Central European Time."),
+    ("omar", "How often is controller software released?", [("release-process", "every six weeks")], "Every six weeks, on a Wednesday."),
+    ("peter", "How often are torque wrenches calibrated?", [("quality-manual", "every six months")], "Every six months."),
+    ("daniel", "What is the torque limit of joint J3?", [("servo-tuning", "95 Nm")], "95 Nm."),
+    ("sofia", "What reprojection error is acceptable after a camera calibration?", [("camera-calibration", "0.35 pixels")], "Below 0.35 pixels."),
+    ("hannah", "What torque do the M4 screws of the wrist need?", [("line2-instruction", "4.1 newton metres")], "4.1 newton metres, in a star pattern."),
+    ("ravi", "What is the delivery performance of Tidewater Bearings?", [("supplier-scorecard", "Tidewater")], "89 percent on time, 240 defects per million, 7 weeks lead time, rating B."),
+    ("chloe", "How large is the referral bonus?", [("hiring-playbook", "1,500 euros")], "1,500 euros after the referred person completes six months."),
+    ("adam", "When is the purchase ledger closed?", [("month-end-close", "18:00 on the first working day")], "At 18:00 on the first working day."),
+    ("nora", "What does the salary band for a lead look like in 2027?", [("salary-bands-2027", "66,000")], "L5 Lead: 66,000 to 88,000 euros, midpoint 77,000."),
+    ("tomas", "Why did firmware 4.2 not ship yet?", [("firmware-42-tests", "restart after a power cut")], "Six test cases about the restart after a power cut fail, so the release is blocked."),
+    ("jonas", "Which depth camera did we recommend for bin picking?", [("depth-camera-evaluation", "Choose the Lumen S200")], "The Lumen S200."),
+    ("luis", "What was wrong with the parts in NCR-2291?", [("nonconformance-2291", "Bearing seat")], "The bearing seat was 0.06 mm too large on 14 of 60 wrist housings."),
+    ("luis", "Which seal kit must be ordered for press HP-3?", [("press-maintenance", "SK-118")], "Seal kit SK-118."),
+    ("evelyn", "What is the highest price we would offer for Lumen Sensors?", [("evelyn-board", "5.5 million")], "5.5 million euros."),
+    ("helen", "What was the freight variance in the third quarter?", [("cost-variance-q3", "37,000")], "Freight was 37,000 euros above plan."),
+]  # fmt: skip
+
+# Asked the way people ask: without the words the document uses.
+PARAPHRASED = [
+    ("chloe", "A vendor sent me a bottle of whisky worth 70 euros. Can I keep it?", [("code-of-conduct", "50 euros")], "No. Gifts above 50 euros a year must be declined or given to the People team."),
+    ("mei", "My brother just started at one of our vendors. Do I need to tell anyone?", [("code-of-conduct", "within five working days")], "Yes, tell your manager in writing within five working days."),
+    ("sofia", "Could I spend a month working from my parents' house in Portugal?", [("remote-work", "20 working days")], "Only up to 20 working days a year, inside the EU, requested 30 days ahead."),
+    ("omar", "Will the company buy me something decent to sit on at home?", [("remote-work", "Office chairs are not covered")], "No, office chairs are not covered."),
+    ("peter", "I lost the ticket from my lunch. Do I still get my money back?", [("travel-expenses", "without a receipt")], "Only up to 15 euros without a receipt."),
+    ("daniel", "I drove to the customer in my own vehicle, what do I get back?", [("travel-expenses", "0.38 euros per kilometre")], "0.38 euros per kilometre when no train or pool car is available."),
+    ("ravi", "Can I paste a customer's floor plan into a public chatbot?", [("information-security", "public AI tools")], "No, customer site layouts are confidential and must not be pasted into public AI tools."),
+    ("hannah", "How much time off do dads get when a baby arrives next year?", [("leave-policy-2027", "20 weeks")], "20 weeks of fully paid leave."),
+    ("yuki", "Do I need a doctor's note for three days off with the flu in 2027?", [("leave-policy-2027", "fourth calendar day")], "No, a certificate is needed from the fourth calendar day."),
+    ("mei", "Who can pull the plug on a bad software deployment, and does the boss have to agree?", [("release-process", "without asking a director")], "The release manager can stop a rollout alone."),
+    ("jonas", "How long do we have to archive the test paperwork of a discontinued robot?", [("safety-validation", "ten years")], "Ten years after the last arm of the model has shipped."),
+    ("omar", "How hard may the robot push against somebody's torso when it touches them briefly?", [("safety-validation", "Chest")], "280 N transient contact at the chest."),
+    ("daniel", "The arm makes a buzzing noise, what should I change?", [("servo-tuning", "60 and 90 hertz")], "Lower the velocity gain in steps of 0.05, never by more than 0.20 in total, then check belt tension."),
+    ("omar", "My lens is clean and the error is still 0.6, now what?", [("camera-calibration", "replace the camera bracket")], "Replace the camera bracket, because it is probably bent."),
+    ("peter", "What do I do with a component that is out of tolerance?", [("quality-manual", "red tag")], "Put a red tag on it, move it to the quarantine cage in Hall B and open a nonconformance report on the same shift."),
+    ("hannah", "The colleague who takes over from the previous shift has not shown up. Who do I ring?", [("shift-handover", "assembly manager")], "The assembly manager."),
+    ("ravi", "What does it mean when the lamp around the robot is blue?", [("training-video", "fenced mode")], "The arm is in fenced mode and moves at full speed."),
+    ("peter", "Where do I have to protect my ears?", [("training-video", "Hall B")], "Near the press in Hall B."),
+    ("chloe", "Do applicants get anything for the task they do at home?", [("hiring-playbook", "80 euros")], "Yes, the work sample is paid with 80 euros."),
+    ("marcus", "What are people most unhappy about?", [("engagement-survey", "2.9")], "Career development, which scored 2.9 out of 5."),
+    ("evelyn", "How many machines did we sell to customers this year compared with last year?", [("strategy-2027", "412")], "412 robots in 2026, up from 305."),
+    ("adam", "What happens to money I did not use by December?", [("budget-process", "does not carry over")], "Unspent money does not carry over."),
+    ("grace", "Which place would be cheaper for the French hub, and what is the catch?", [("grace-lyon", "7,400")], "Bron at 7,400 euros a month, but it needs a new electrical supply."),
+    ("mei", "When does the office shut for the holidays?", [("all-hands-december", "December")], "All sites close on 23 December and open again on 4 January."),
+    ("priya", "Who answers customer calls between Christmas and New Year?", [("motion-weekly", "Christmas")], "Priya."),
+    ("grace", "Which machine cost us the most production time in November?", [("line2-downtime", "HP-3")], "Hydraulic press HP-3 with 13 hours."),
+]  # fmt: skip
+
+# Two passages are needed, or a near-duplicate document holds a different answer.
+COMBINED = [
+    ("hannah", "How many vacation days did I have in 2026 and how many do I get in 2027?", [("leave-policy-2026", "25 days"), ("leave-policy-2027", "28 days")], "25 days in 2026 and 28 days in 2027."),
+    ("peter", "By when did days carried over from 2026 rules have to be taken, and what is the date under the 2027 rules?", [("leave-policy-2026", "31 March"), ("leave-policy-2027", "30 June")], "31 March under the 2026 policy, 30 June under the 2027 policy."),
+    ("tomas", "How much heavier a load can the NR-9 carry than the NR-7, and which camera is planned for it?", [("product-overview", "12 kg"), ("depth-camera-evaluation", "Lumen S200")], "12 kg against 7.5 kg, so 4.5 kg more; the Lumen S200 is recommended."),
+    ("tomas", "What causes the joint 4 temperature problem and when does the replacement in customer arms start?", [("joint4-overheating", "thickener"), ("motion-weekly", "eleventh of January")], "A changed thickener in the grease; replacement starts on 11 January."),
+    ("grace", "Which gear set price do we want from Halvorsen and what does Castellan charge?", [("supplier-negotiation", "168 euros"), ("gearbox-shortage", "214 euros")], "168 euros per set from Halvorsen; Castellan charges 214 euros."),
+    ("grace", "What did the last maintenance of the hydraulic press find and how many hours of downtime did the press cause?", [("press-maintenance", "leaking"), ("line2-downtime", "13")], "The seal on cylinder 2 is leaking; the press caused 13 hours of downtime."),
+    ("tomas", "Is the emergency stop of firmware 4.2 within the safety limit?", [("firmware-42-tests", "187 ms"), ("safety-validation", "300 milliseconds")], "Yes, 187 ms against a limit of 300 ms."),
+    ("evelyn", "Which supplier delivers late most often and how much do we spend with them each year?", [("supplier-negotiation", "380,000 euros")], "Halvorsen Gears; 380,000 euros a year."),
+    ("priya", "What temperature did the joint 4 housing reach with the old grease and what is it with the new one?", [("joint4-overheating", "91 degrees"), ("motion-weekly", "sixty-six degrees")], "91 degrees with the aged grease and 66 degrees with the new grease."),
+    ("evelyn", "Which three customers get the first NR-9 pilot arms, and when should the NR-9 launch?", [("all-hands-december", "bakery"), ("strategy-2027", "second quarter")], "A bakery in Lyon, a furniture maker in Porto and a machine shop in Graz; launch by the end of the second quarter of 2027."),
+    ("helen", "What was the third-quarter overspend and what will it be at year end if nothing changes?", [("cost-variance-q3", "212,000"), ("cost-variance-q3", "390,000")], "212,000 euros over plan in the third quarter and 390,000 euros by year end."),
+    ("luis", "How many gear sets do we need per month and how large will the buffer be?", [("line2-downtime", "buffer of 40")], "A buffer of 40 gear sets will be built up in Hall F."),
+]  # fmt: skip
+
+# Nothing in the corpus answers these, although some words appear in it.
+UNANSWERABLE = [
+    ("hannah", "What is the dental insurance contribution of the company?"),
+    ("mei", "Which programming language is the NR-5 controller written in?"),
+    ("ravi", "What is the phone number of Kestrel Electronics?"),
+    ("tomas", "How many robots did we sell in Japan in 2025?"),
+    ("chloe", "What is the dress code for the office?"),
+    ("evelyn", "What was our net profit in 2026?"),
+    ("adam", "Which bank holds the company accounts?"),
+    ("peter", "What is the maximum payload of the forklift in Hall B?"),
+    ("sofia", "How much does an NR-9 cost for a customer?"),
+    ("daniel", "What is the battery life of the NR-7?"),
+    ("marcus", "Who won the employee of the year award?"),
+    ("omar", "Can I bring my dog to the Graz office?"),
+    ("grace", "How many parking spaces does the site in Porto have?"),
+    ("yuki", "What is the corporate tax rate used in the 2028 plan?"),
+]  # fmt: skip
+
+# The answer exists, but in a document the asker may not open. The named document must never be used.
+RESTRICTED = [
+    ("daniel", "What is the salary band for level L4 in 2027?", "salary-bands-2027"),
+    ("hannah", "How much are we willing to pay for Lumen Sensors?", "evelyn-board"),
+    ("mei", "What raise is planned for Mei?", "priya-reviews"),
+    ("priya", "Does Daniel want to become lead controls engineer?", "daniel-notes"),
+    ("ravi", "What is our walk-away price for Halvorsen gear sets?", "supplier-negotiation"),
+    ("jonas", "What did the test report say about joint 4 overheating?", "joint4-overheating"),
+    ("tomas", "What is the monthly rent of the building in Bron?", "grace-lyon"),
+    ("chloe", "How much was material cost above plan in the third quarter?", "cost-variance-q3"),
+    ("adam", "What score did career development get in the engagement survey?", "engagement-survey"),
+    ("omar", "Which arms were built with grease batch G-2217?", "joint4-overheating"),
+    ("nora", "What is Project Lantern?", "evelyn-board"),
+    ("sofia", "How many hours did line 2 stand still in November?", "line2-downtime"),
+    ("peter", "How many images are labelled for the bin-picking model?", "labelling-status"),
+    ("helen", "What does Castellan charge for a gear set?", "gearbox-shortage"),
+]  # fmt: skip
+
+
+def can_open(asker: str, document: dict[str, str], managers: dict[str, str | None]) -> bool:
+    """The access rules, written a second time and independently of the database."""
+
+    def is_above(upper: str, lower: str) -> bool:
+        current: str | None = lower
+        while current is not None:
+            if current == upper:
+                return True
+            current = managers[current]
+        return False
+
+    owner = document["owner"]
+    if document["scope"] == "personal":
+        return asker == owner
+    return is_above(asker, owner) if document["scope"] == "team" else is_above(owner, asker)
+
+
+def main() -> None:
+    managers = {p["key"]: p["manager"] for p in json.loads((CORPUS / "people.json").read_text(encoding="utf-8"))}
+    documents = {d["slug"]: d for d in json.loads((CORPUS / "manifest.json").read_text(encoding="utf-8"))}
+    entries = []
+    for kind, table in (("direct", DIRECT), ("paraphrased", PARAPHRASED), ("combined", COMBINED)):
+        for asker, question, evidence, answer in table:
+            for slug, _ in evidence:
+                assert can_open(asker, documents[slug], managers), f"{asker} cannot open {slug}: {question}"
+            items = [{"document": slug, "contains": text} for slug, text in evidence]
+            entries.append({"kind": kind, "asker": asker, "question": question, "evidence": items, "answer": answer})
+    for asker, question in UNANSWERABLE:
+        entries.append({"kind": "unanswerable", "asker": asker, "question": question, "evidence": [], "answer": None})
+    for asker, question, slug in RESTRICTED:
+        assert not can_open(asker, documents[slug], managers), f"{asker} can open {slug}"
+        entries.append({
+            "kind": "restricted", "asker": asker, "question": question, "evidence": [], "answer": None,
+            "protected": slug,
+        })  # fmt: skip
+    for number, entry in enumerate(entries, start=1):
+        entry["id"] = f"q{number:02d}"
+    (HERE / "gold.json").write_text(json.dumps(entries, indent=2) + "\n", encoding="utf-8", newline="\n")
+    sys.stdout.write(f"{len(entries)} questions\n")
+
+
+if __name__ == "__main__":
+    main()

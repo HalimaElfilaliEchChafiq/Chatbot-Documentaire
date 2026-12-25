@@ -18,13 +18,11 @@ from orgrag.core.auth import Identity
 from orgrag.core.errors import AppError, not_found
 from orgrag.ingestion.antivirus import is_infected
 from orgrag.ingestion.files import (
-    HEAD_BYTES,
     MEGABYTE,
     FileType,
     clean_filename,
-    inspect_office,
+    detect_type,
     size_limit,
-    sniff,
     unsupported,
 )
 
@@ -78,10 +76,7 @@ async def stream_status(identity: IdentityDep, services: ServicesDep) -> Streami
 async def _receive(services: Services, file: UploadFile, target: Path) -> tuple[FileType, int, str]:
     """Check an upload while copying it, and return its type, size and checksum."""
     settings = services.settings
-    head = await file.read(HEAD_BYTES)
-    file_type = sniff(head, file.filename or "")
-    if file_type is not None and file_type.media_type == "application/zip":
-        file_type = await asyncio.to_thread(inspect_office, file.file)
+    file_type = await asyncio.to_thread(detect_type, file.file, file.filename or "")
     if file_type is None:
         raise unsupported()
     limit = size_limit(file_type.family, settings.max_document_mb, settings.max_media_mb)
