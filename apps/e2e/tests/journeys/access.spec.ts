@@ -81,9 +81,7 @@ test('visitors and members cannot reach what is not theirs', async ({ page, requ
 
   await signIn(page, 'hannah.cole');
   await expect(page.getByRole('link', { name: 'Admin' })).toHaveCount(0);
-  const statuses = await page.evaluate(async () => {
-    const calls = ['/audit', '/evaluation'].map((path) => fetch(`/api/v1${path}`, { method: 'HEAD' }));
-    return (await Promise.all(calls)).map((response) => response.status);
-  });
-  expect(statuses.every((status) => status >= 400)).toBe(true);
+  for (const path of ['/audit', '/evaluation']) {
+    expect((await page.request.get(`/api/v1${path}`)).status()).toBe(403);
+  }
 });

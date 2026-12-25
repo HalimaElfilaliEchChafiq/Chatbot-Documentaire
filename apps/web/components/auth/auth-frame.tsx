@@ -15,7 +15,7 @@ const PEOPLE = [
 /** An organisation where one line of people is lit: the path a team file takes. */
 function PathDrawing() {
   return (
-    <svg viewBox="0 0 400 360" className="w-full max-w-md" aria-hidden>
+    <svg viewBox="0 0 400 360" className="w-full max-w-xl" aria-hidden>
       <g fill="none" strokeWidth="1.5" className="stroke-night-faint/50">
         <path d="M200 60V120H90V180M90 180V240H40V300M90 240H140V300M310 240H360V300" />
       </g>
@@ -40,9 +40,9 @@ export function AuthFrame({ title, children }: { title: string; children: ReactN
           {children}
         </div>
       </div>
-      <div className="flex flex-col justify-center gap-10 bg-night p-16 text-night-ink max-lg:hidden">
+      <div className="flex flex-col items-center justify-center gap-12 bg-night p-16 text-night-ink max-lg:hidden">
         <PathDrawing />
-        <p className="max-w-md text-xl text-balance">
+        <p className="w-full max-w-xl text-2xl text-balance">
           A team file can be read by its owner and the people above them. Every answer follows the same line.
         </p>
       </div>

@@ -4,12 +4,11 @@ import { useQuery } from '@tanstack/react-query';
 import { Gauge } from 'lucide-react';
 
 import { EmptyState, ErrorState, SkeletonRows } from '~/components/ui/states';
-import { api, ApiError } from '~/lib/api/client';
+import { api } from '~/lib/api/client';
 import { cn } from '~/lib/cn';
 import { type Estimate, evaluationSchema } from '~/lib/evaluation';
 import { formatDate } from '~/lib/format';
 
-const NOT_FOUND = 404;
 const percent = (value: number) => `${(value * 100).toFixed(0)}%`;
 
 /** A bar from zero with the 95% confidence interval drawn as a line on top. */
@@ -42,17 +41,17 @@ function Interval({ estimate }: { estimate: Estimate }) {
 export function EvaluationTab() {
   const { data, error, isPending, refetch } = useQuery({
     queryKey: ['evaluation'],
-    queryFn: async () => evaluationSchema.parse(await api('/evaluation')),
+    queryFn: async () => evaluationSchema.nullable().parse(await api('/evaluation')),
   });
-  if (error instanceof ApiError && error.status === NOT_FOUND) {
+  if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
+  if (isPending) return <SkeletonRows label="Loading the evaluation" />;
+  if (!data) {
     return (
       <EmptyState icon={Gauge} title="No evaluation yet">
-        {error.message}
+        Run scripts/evaluate to measure leaks, retrieval and answers.
       </EmptyState>
     );
   }
-  if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
-  if (isPending) return <SkeletonRows label="Loading the evaluation" />;
 
   const { leakage } = data;
   return (
@@ -83,7 +82,7 @@ export function EvaluationTab() {
         <p className="mb-3 text-ink-soft">
           Share of questions whose source is among the first five passages, with its 95% interval.
         </p>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-labelledby="retrieval">
           <table className="w-full min-w-176 border-collapse">
             <thead>
               <tr className="border-b text-left text-sm text-ink-soft">

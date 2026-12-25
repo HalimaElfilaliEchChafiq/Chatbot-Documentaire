@@ -58,12 +58,7 @@ export function SourcePanel({ document, citation, onClose, children }: SourcePan
       <header className="flex items-start gap-3 border-b px-4 py-3">
         <div className="min-w-0 flex-1">
           <h2 className="font-semibold text-pretty">{document.title}</h2>
-          <div className="mt-1.5 flex items-center gap-2">
-            <ScopeBadge scope={document.scope} />
-            {citation?.section ? (
-              <span className="truncate text-sm text-ink-faint">{citation.section}</span>
-            ) : null}
-          </div>
+          <ScopeBadge scope={document.scope} className="mt-1.5" />
         </div>
         <a
           href={fileUrl(document.id)}

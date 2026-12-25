@@ -33,7 +33,7 @@ const COLUMN_CLASS: Record<string, string> = {
   owner_name: 'w-40 @max-3xl:hidden',
   kind: 'w-24 @max-2xl:hidden',
   created_at: 'w-32 @max-4xl:hidden',
-  status: 'w-36 @max-md:w-24',
+  status: 'w-52 pr-8 @max-md:w-24 @max-md:pr-4',
 };
 
 const columns = column.columns([

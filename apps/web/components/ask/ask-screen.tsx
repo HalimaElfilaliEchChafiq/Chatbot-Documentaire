@@ -66,7 +66,24 @@ function ConversationView({
     if (count > 0) end.current?.scrollIntoView({ block: 'end' });
   }, [count]);
 
+  const composer = (
+    <>
+      <Composer
+        busy={chat.busy}
+        followUp={count > 0}
+        onAsk={(text) => void chat.ask(text)}
+        onStop={chat.stop}
+      />
+      {count > 0 ? (
+        <p className="mt-2 text-sm text-ink-faint">
+          Answers use only documents you may open. Check the source before you rely on one.
+        </p>
+      ) : null}
+    </>
+  );
+
   const loading = initialId !== null && stored.isPending && !viewingAs;
+  const fresh = !loading && !stored.error && count === 0;
   return (
     <div className="flex h-full">
       <section aria-label="Conversation" className="flex min-w-0 flex-1 flex-col">
@@ -80,9 +97,7 @@ function ConversationView({
                 <Skeleton className="h-4 w-5/6" />
               </div>
             ) : null}
-            {!loading && !stored.error && count === 0 ? (
-              <Introduction onAsk={(text) => void chat.ask(text)} />
-            ) : null}
+            {fresh ? <Introduction onAsk={(text) => void chat.ask(text)}>{composer}</Introduction> : null}
             {count > 0 ? (
               <>
                 <h1 className="sr-only">Conversation</h1>
@@ -115,17 +130,7 @@ function ConversationView({
             <div ref={end} />
           </div>
         </div>
-        <div className="mx-auto w-full max-w-3xl px-4 pb-5 md:px-8">
-          <Composer
-            busy={chat.busy}
-            followUp={count > 0}
-            onAsk={(text) => void chat.ask(text)}
-            onStop={chat.stop}
-          />
-          <p className="mt-2 text-sm text-ink-faint">
-            Answers use only documents you may open. Check the source before you rely on one.
-          </p>
-        </div>
+        {fresh ? null : <div className="mx-auto w-full max-w-3xl px-4 pb-5 md:px-8">{composer}</div>}
       </section>
       {selection ? (
         <SourcePanel

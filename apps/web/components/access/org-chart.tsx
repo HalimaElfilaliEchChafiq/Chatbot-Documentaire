@@ -1,6 +1,5 @@
 'use client';
 
-import { ChevronRight } from 'lucide-react';
 import { useEffect, useMemo, useRef } from 'react';
 
 import { Avatar } from '~/components/ui/avatar';
@@ -8,9 +7,9 @@ import type { Person } from '~/lib/api/client';
 import { cn } from '~/lib/cn';
 import { layoutTree, type Relation, type TreeNode } from '~/lib/org-tree';
 
-const NODE = { width: 196, height: 44 };
-const COLUMN = 252;
-const ROW = 56;
+const NODE = { width: 232, height: 48 };
+const COLUMN = 288;
+const ROW = 62;
 const MARGIN = 24;
 
 type OrgChartProps = {
@@ -107,24 +106,19 @@ function NodeButton({
 
 function Outline({ nodes, ...shared }: { nodes: TreeNode[] } & Omit<OrgChartProps, 'people'>) {
   return (
-    <ul className="grid gap-1.5 not-first:pl-4">
+    <ul className="grid gap-1.5">
       {nodes.map((node) => (
         <li key={node.person.id} className="grid gap-1.5">
-          <div className="flex items-center gap-1">
-            {node.depth > 0 ? (
-              <ChevronRight className="size-3.5 shrink-0 text-ink-faint" aria-hidden />
-            ) : null}
-            <NodeButton
-              person={node.person}
-              relation={shared.relations.get(node.person.id) ?? 'unrelated'}
-              count={shared.contributions.get(node.person.id) ?? 0}
-              selected={node.person.id === shared.selectedId}
-              onSelect={shared.onSelect}
-              className="h-11 min-w-0 flex-1"
-            />
-          </div>
+          <NodeButton
+            person={node.person}
+            relation={shared.relations.get(node.person.id) ?? 'unrelated'}
+            count={shared.contributions.get(node.person.id) ?? 0}
+            selected={node.person.id === shared.selectedId}
+            onSelect={shared.onSelect}
+            className="h-11 min-w-0"
+          />
           {node.children.length > 0 ? (
-            <div className="pl-4">
+            <div className="ml-4 border-l pl-3">
               <Outline nodes={node.children} {...shared} />
             </div>
           ) : null}

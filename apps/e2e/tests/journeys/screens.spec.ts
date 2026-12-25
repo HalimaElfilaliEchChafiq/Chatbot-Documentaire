@@ -39,6 +39,7 @@ test('the command palette finds a document from the keyboard', async ({ page }) 
   await signIn(page, 'nora.quinn');
   await page.keyboard.press('Control+k');
   await page.keyboard.type('information sec');
+  await expect(page.getByRole('option', { name: /Information Security/ })).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/library\?document=/);
   await expect(page.getByRole('complementary', { name: /Information Security/ })).toBeVisible();

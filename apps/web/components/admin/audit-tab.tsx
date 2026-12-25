@@ -87,7 +87,7 @@ export function AuditTab() {
         </NativeSelect>
         <span className="text-sm text-ink-faint">Latest 200 entries. They cannot be edited or removed.</span>
       </div>
-      <div className="overflow-x-auto border-t">
+      <div className="overflow-x-auto border-t" tabIndex={0} role="region" aria-label="Activity">
         <table className="w-full min-w-176 border-collapse">
           <thead>
             <tr className="border-b text-left text-sm text-ink-soft">
