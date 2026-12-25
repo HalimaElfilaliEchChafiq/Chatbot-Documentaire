@@ -1,0 +1,22 @@
+[
+  {"key": "evelyn", "name": "Evelyn Marsh", "title": "Chief Executive Officer", "department": "Executive", "manager": null},
+  {"key": "tomas", "name": "Tomas Reyes", "title": "Director of Engineering", "department": "Engineering", "manager": "evelyn"},
+  {"key": "grace", "name": "Grace Holloway", "title": "Director of Operations", "department": "Operations", "manager": "evelyn"},
+  {"key": "helen", "name": "Helen Brandt", "title": "Director of People and Finance", "department": "People and Finance", "manager": "evelyn"},
+  {"key": "priya", "name": "Priya Nair", "title": "Motion Control Manager", "department": "Engineering", "manager": "tomas"},
+  {"key": "jonas", "name": "Jonas Weber", "title": "Perception Manager", "department": "Engineering", "manager": "tomas"},
+  {"key": "luis", "name": "Luis Ortega", "title": "Assembly Manager", "department": "Operations", "manager": "grace"},
+  {"key": "amara", "name": "Amara Diallo", "title": "Supply Chain Manager", "department": "Operations", "manager": "grace"},
+  {"key": "marcus", "name": "Marcus Lee", "title": "People Operations Manager", "department": "People and Finance", "manager": "helen"},
+  {"key": "yuki", "name": "Yuki Sato", "title": "Finance Manager", "department": "People and Finance", "manager": "helen"},
+  {"key": "nora", "name": "Nora Quinn", "title": "IT Administrator", "department": "People and Finance", "manager": "helen", "admin": true},
+  {"key": "daniel", "name": "Daniel Okafor", "title": "Controls Engineer", "department": "Engineering", "manager": "priya"},
+  {"key": "mei", "name": "Mei Tanaka", "title": "Firmware Engineer", "department": "Engineering", "manager": "priya"},
+  {"key": "sofia", "name": "Sofia Lindgren", "title": "Computer Vision Engineer", "department": "Engineering", "manager": "jonas"},
+  {"key": "omar", "name": "Omar Haddad", "title": "Data Engineer", "department": "Engineering", "manager": "jonas"},
+  {"key": "hannah", "name": "Hannah Cole", "title": "Quality Technician", "department": "Operations", "manager": "luis"},
+  {"key": "peter", "name": "Peter Novak", "title": "Maintenance Technician", "department": "Operations", "manager": "luis"},
+  {"key": "ravi", "name": "Ravi Menon", "title": "Buyer", "department": "Operations", "manager": "amara"},
+  {"key": "chloe", "name": "Chloe Martin", "title": "Recruiter", "department": "People and Finance", "manager": "marcus"},
+  {"key": "adam", "name": "Adam Fischer", "title": "Cost Analyst", "department": "People and Finance", "manager": "yuki"}
+]

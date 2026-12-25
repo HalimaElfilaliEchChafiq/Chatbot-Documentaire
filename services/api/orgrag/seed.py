@@ -118,7 +118,7 @@ class Seeder:
         manifest = json.loads((self._corpus / "manifest.json").read_text(encoding="utf-8"))
         added = 0
         for entry in manifest:
-            path = self._corpus / "files" / f"{entry['key']}.{SUFFIX.get(entry['format'], entry['format'])}"
+            path = self._corpus / "files" / f"{entry['slug']}.{SUFFIX.get(entry['format'], entry['format'])}"
             response = await self._http.post(
                 f"{self._api}/v1/documents",
                 headers=await self._headers(entry["owner"]),

@@ -1,0 +1,6 @@
+Supplier,Part group,On-time delivery,Defects per million,Lead time in weeks,Rating
+Halvorsen Gears,Harmonic gears,81 %,420,14,C
+Brightline Castings,Housings,96 %,180,6,A
+Kestrel Electronics,Motor drives,92 %,95,9,B
+Moreno Cables,Cable harnesses,98 %,60,3,A
+Tidewater Bearings,Bearings,89 %,240,7,B
