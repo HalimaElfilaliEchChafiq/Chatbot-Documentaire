@@ -53,6 +53,14 @@ Company knowledge sits in policies, reports, scans and meeting recordings, and a
 
 ![A question goes from the web app through the API to PostgreSQL, which removes forbidden passages before the search, then to the reranker and the language model. A worker reads uploaded files in the background.](docs/images/architecture.png)
 
+Blue arrows show the path of a question, grey arrows show background work, and the orange zone is where the access rules apply.
+
+1. **Ask.** An employee asks a question in the web app. The API checks the sign-in token and queries the database as that person.
+2. **Filter.** PostgreSQL knows each person's place in the org chart. It removes every passage the person may not read before the search starts.
+3. **Search.** Hybrid search combines meaning and keywords, and the reranker puts the best passages first.
+4. **Answer.** A local language model writes the answer with citations. The audit log records the request.
+5. **Ingest.** In the background, a worker reads PDFs, scans, audio and video, and stores their passages in the same database.
+
 The main decisions, each with the alternatives that were considered:
 
 - [PostgreSQL decides access](docs/adr/0001-postgres-row-level-security.md), not the application code
