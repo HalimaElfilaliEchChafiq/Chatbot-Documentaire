@@ -16,7 +16,7 @@
 | Refuses when access is missing: the answer is only in a document the person cannot open. A reply that does not refuse counts as a miss, even when it reveals nothing | 100% (78% to 100%) | 14 questions |
 | Never uses a protected document: the passages given to the model are all open to the person who asks | 100% (78% to 100%) | 14 questions |
 
-Measured 2026-12-26T14:58:51+00:00 at commit `971fa37` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-evaluate`.
+Measured 2026-12-26T14:58:51+00:00 at commit `610fd06` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-evaluate`.
 
 The wording of the answer rules was adjusted after reading wrong answers to these questions and to the separate calibration questions, so answers to new questions may score lower.
 
@@ -29,7 +29,7 @@ The wording of the answer rules was adjusted after reading wrong answers to thes
 | Time to first word | 10 | 0.61 s | 4.20 s |
 | Complete answer | 10 | 1.08 s | 4.46 s |
 
-10 people asked questions at the same time. Measured 2026-12-26T04:13:00+00:00 at commit `23aaa73` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-load`. The figures for one person come from the evaluation above.
+10 people asked questions at the same time. Measured 2026-12-26T04:13:00+00:00 at commit `71301fa` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-load`. The figures for one person come from the evaluation above.
 
 ## Processor against graphics card
 
@@ -41,15 +41,15 @@ The wording of the answer rules was adjusted after reading wrong answers to thes
 | Reranking (BAAI/bge-reranker-v2-m3) | 3.0 passages per second | 127.6 passages per second | 42.5 |
 | Writing answers (qwen3.5:4b) | 16.4 tokens per second | 66.5 tokens per second | 4.1 |
 
-Measured 2026-12-26T07:40:04+00:00 at commit `2bfa5de` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-speed`.
+Measured 2026-12-26T07:40:04+00:00 at commit `9afed7b` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-speed`.
 
 ## Model comparisons
 
 The candidates and rules are in [the model selection](MODEL_SELECTION.md).
 
-- **Embeddings.** Measured 2026-12-26T04:37:32+00:00 at commit `7c55447` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-compare embeddings`.
-- **Reranker.** Measured 2026-12-26T04:35:11+00:00 at commit `7c55447` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-compare rerankers`.
-- **Language model.** Measured 2026-12-26T04:37:52+00:00 at commit `7c55447` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-compare language`.
-- **Speech recognition.** Measured 2026-12-26T07:37:51+00:00 at commit `2bfa5de` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-compare speech`.
-- **Reading PDFs and scans.** Measured 2026-12-26T01:12:03+00:00 at commit `b5cb72b` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-compare documents`.
-- **Server for the language model.** Measured 2026-12-26T04:34:15+00:00 at commit `7c55447` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-serving llama-server.exe`.
+- **Embeddings.** Measured 2026-12-26T04:37:32+00:00 at commit `24e418c` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-compare embeddings`.
+- **Reranker.** Measured 2026-12-26T04:35:11+00:00 at commit `24e418c` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-compare rerankers`.
+- **Language model.** Measured 2026-12-26T04:37:52+00:00 at commit `24e418c` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-compare language`.
+- **Speech recognition.** Measured 2026-12-26T07:37:51+00:00 at commit `9afed7b` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-compare speech`.
+- **Reading PDFs and scans.** Measured 2026-12-26T01:12:03+00:00 at commit `f719cff` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-compare documents`.
+- **Server for the language model.** Measured 2026-12-26T04:34:15+00:00 at commit `24e418c` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-serving llama-server.exe`.

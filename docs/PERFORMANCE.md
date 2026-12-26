@@ -79,7 +79,7 @@ The API images contain PyTorch, which the layout models and the reranker need. T
 
 ## Where the processor time goes
 
-A sampling profiler (py-spy, 100 samples per second for 25 seconds) watched the API while ten people asked questions, at commit `16bfca8`.
+A sampling profiler (py-spy, 100 samples per second for 25 seconds) watched the API while ten people asked questions, at commit `58f45c7`.
 
 - 58% of the samples are in the reranker. About half of these wait while a batch is copied to the graphics card.
 - 33% are idle: a thread waits for work.

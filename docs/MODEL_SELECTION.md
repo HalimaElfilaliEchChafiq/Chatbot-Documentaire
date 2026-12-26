@@ -14,7 +14,7 @@ Rule: the best recall at 5. When the intervals overlap, the smallest model wins.
 
 **In use: Qwen3-Embedding 0.6B.** The intervals overlap, so the rule points to the smallest model, EmbeddingGemma. It is not used because its licence adds a use policy, while Qwen3-Embedding is under Apache 2.0. BGE-M3 is equally free and ranks the first hit higher before reranking. Whether that improves the answers was not measured, so it is a reasonable alternative.
 
-Measured 2026-12-26T04:37:32+00:00 at commit `7c55447` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-compare embeddings`.
+Measured 2026-12-26T04:37:32+00:00 at commit `24e418c` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-compare embeddings`.
 
 ## Reranker
 
@@ -29,7 +29,7 @@ Rule: the best nDCG at 10 among those that score 50 candidates within 150 ms at 
 
 **In use: bge-reranker-v2-m3.** No candidate meets the limit of 150 ms on this computer, so the rule names no winner. The fastest one is used, and with 30 candidates instead of 50. The other two take more than three times as long, and their intervals overlap with it.
 
-Measured 2026-12-26T04:35:11+00:00 at commit `7c55447` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-compare rerankers`.
+Measured 2026-12-26T04:35:11+00:00 at commit `24e418c` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-compare rerankers`.
 
 ## Language model
 
@@ -43,7 +43,7 @@ Rule: the most questions handled correctly, among those whose first word arrives
 
 **In use with a graphics card: Qwen3.5 4B.** Qwen3.5 9B handles the most questions, but its first word comes too late. Gemma 4 E4B handles the same share as Qwen3.5 4B, so the rule ends in a tie. Gemma answers faster and is the better choice for a larger card. Free memory decided, which the rule did not foresee: on a card with 8 GB, Gemma leaves 0.8 GB and Qwen3.5 4B leaves 1.5 GB for the screen and for new documents.
 
-Measured 2026-12-26T04:37:52+00:00 at commit `7c55447` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-compare language`.
+Measured 2026-12-26T04:37:52+00:00 at commit `24e418c` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-compare language`.
 
 ## Speech recognition
 
@@ -58,7 +58,7 @@ Rule: the lowest word error rate at 20 times real time or faster. Measured on th
 
 **In use: Whisper large-v3-turbo on a graphics card, Whisper small on a processor.** On the processor, no model reaches 20 times real time, and the fastest one is used. Qwen3-ASR was not measured, so nothing here says how it compares.
 
-Measured 2026-12-26T07:37:51+00:00 at commit `2bfa5de` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-compare speech`.
+Measured 2026-12-26T07:37:51+00:00 at commit `9afed7b` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-compare speech`.
 
 ## Reading PDFs and scans
 
@@ -72,7 +72,7 @@ Rule: the fewest wrong words on PDFs and scans together, if every table row stay
 
 **In use: Docling.** PaddleOCR-VL makes the fewest mistakes, so the rule points to it. It is not used because it needs about 10 seconds per page and 2 GB of graphics memory that the language model needs. Scans are therefore read less accurately than they could be. MinerU was not measured.
 
-Measured 2026-12-26T01:12:03+00:00 at commit `b5cb72b` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-compare documents`.
+Measured 2026-12-26T01:12:03+00:00 at commit `f719cff` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-compare documents`.
 
 ## Server for the language model
 
@@ -85,7 +85,7 @@ Rule: Ollama stays, unless the llama.cpp server writes at least 20 percent faste
 
 **In use: Ollama.** Both run the same engine and write at practically the same speed. Ollama also downloads, loads and unloads the models. `ORGRAG_LLM_PROVIDER=openai` connects to a llama.cpp server.
 
-Measured 2026-12-26T04:34:15+00:00 at commit `7c55447` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-serving llama-server.exe`.
+Measured 2026-12-26T04:34:15+00:00 at commit `24e418c` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-serving llama-server.exe`.
 
 ## Evidence threshold
 
@@ -101,4 +101,4 @@ Rule: the most calibration questions handled correctly. When several are equal, 
 | 0.01                          |           10 of 20 |           20 of 20 |
 | 0.05                          |            7 of 20 |           20 of 20 |
 
-Measured 2026-12-26T04:19:34+00:00 at commit `634aae0` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-calibrate`.
+Measured 2026-12-26T04:19:34+00:00 at commit `62eb7e0` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-calibrate`.
