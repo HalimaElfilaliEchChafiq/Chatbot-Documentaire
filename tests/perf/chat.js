@@ -58,7 +58,9 @@ export default function (tokens) {
   const succeeded = check(response, { 'answer completed': () => documents.status === 200 && event !== null });
   failures.add(!succeeded);
   if (!succeeded) {
-    console.error(`library: ${documents.status} ${documents.error}, chat: ${response.status} ${response.error}`);
+    console.error(
+      `library: ${documents.status} ${documents.error}, chat: ${response.status} ${response.error}`,
+    );
   }
   if (event) {
     const { timings } = JSON.parse(event[1]);
