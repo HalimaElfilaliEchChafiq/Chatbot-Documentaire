@@ -48,7 +48,7 @@ The steps that shortened the wait:
 | Situation                                     |      Peak | Free of 8,151 MiB |
 | --------------------------------------------- | --------: | ----------------: |
 | Ten people ask at the same time               | 6,361 MiB |         1,790 MiB |
-| Files are processed while the browser records | 7,544 MiB |           607 MiB |
+| Files are processed while the browser records | 7,572 MiB |           579 MiB |
 
 The first row comes from the load test. The second is the highest of one `nvidia-smi` reading per second during `scripts/record_demo.ps1`. On a graphics card the worker keeps only one kind of reading model loaded, uses whole-number weights for speech, and frees everything after a minute without work. Processing files still leaves little room, because the models that answer questions stay loaded at the same time. On a card with less memory, set a smaller language model with `ORGRAG_GPU_LLM_MODEL`.
 
