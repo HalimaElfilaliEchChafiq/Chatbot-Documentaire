@@ -15,7 +15,7 @@
 
 ## Results at a glance
 
-Measured on synthetic company documents in English. The ranges are 95 percent confidence intervals.
+Measured on one laptop, with synthetic company documents in English. The ranges are 95 percent confidence intervals. OrgRAG was not tested in the cloud. The answer scores use the 4B language model of the graphics card setup. The default setup uses a smaller 2B model, whose answers were not scored. Other hardware or a larger model will give other speeds and scores, possibly better ones.
 
 | Question                                              | OrgRAG           | Compared with                                                   |
 | ----------------------------------------------------- | ---------------- | --------------------------------------------------------------- |
@@ -71,14 +71,14 @@ More: [architecture](docs/ARCHITECTURE.md), [security](docs/SECURITY.md), [perfo
 
 ## Quick start
 
-You need no API key, no account and no graphics card.
+OrgRAG runs on an ordinary laptop. You need no graphics card, no API key and no account.
 
 **1. Install the tools.**
 
 - [Git](https://git-scm.com/downloads)
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) for Windows or macOS, or [Docker Engine](https://docs.docker.com/engine/install/) with Compose 2.30 or later on Linux
 
-The computer needs 16 GB of memory, of which Docker may use 10 GB, and 30 GB of free disk space. The first start downloads about 11 GB: 5 GB of container images and 6 GB of models.
+Recommended: 16 GB of memory, with 10 GB available to Docker, and 30 GB of free disk space. The first start downloads about 11 GB: 5 GB of container images and 6 GB of models.
 
 **2. Get the code.** On Windows, use PowerShell.
 
@@ -123,7 +123,7 @@ The demo company is ready
 4. Sign in as Nora and open **Access**. Select Daniel to see his documents and the reason for each one.
 5. Click **View as Daniel**, look around, then open **Admin** to find your visit in the **Audit log**.
 
-Without a graphics card, an answer takes 3 to 11 seconds on the test laptop. The next section makes it faster.
+Without a graphics card, an answer takes 3 to 11 seconds on the test laptop. A graphics card is optional and makes it faster.
 
 **7. Stop or reset.**
 
@@ -133,9 +133,9 @@ docker compose down
 
 `docker compose down --volumes` also deletes the documents, accounts and downloaded models.
 
-## Use an NVIDIA graphics card
+## Optional: go faster with a graphics card
 
-You need a card with 8 GB of memory and a current [NVIDIA driver](https://www.nvidia.com/drivers). Docker Desktop on Windows needs its WSL 2 engine, which is the default. Linux needs the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html).
+Skip this section if you have no NVIDIA card: the application works without one. If you have one, install a current [NVIDIA driver](https://www.nvidia.com/drivers). The project was tested with an 8 GB card. Docker Desktop on Windows needs its WSL 2 engine, which is the default. Linux needs the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html).
 
 ```sh
 docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build --detach
@@ -164,7 +164,7 @@ The database, accounts and mail still run in Docker. You need [uv](https://docs.
 
 ## Reproduce the results
 
-You need an NVIDIA card with 8 GB of memory. Start the stack with `./scripts/dev.ps1 -Gpu -Dev`, install [Ollama](https://ollama.com/download) on the computer, then run:
+The published figures come from the test laptop with its NVIDIA card. To repeat them on similar hardware, start the stack with `./scripts/dev.ps1 -Gpu -Dev`, install [Ollama](https://ollama.com/download) on the computer, then run:
 
 ```powershell
 ./scripts/reproduce.ps1
@@ -214,8 +214,7 @@ scripts           Start, test, measure
 
 - The questions and documents are synthetic and in English. Results on real company documents will differ.
 - The small local language model can still state something its sources do not support: 4% of the test answers did. In 16% of the test questions, the answer was incomplete, wrong or an unnecessary refusal. Open the citation before you rely on an answer.
-- With 10 people asking at once, 95% of the answers begin within 4.20 s. One graphics card writes two answers at a time.
-- Processing files and answering questions at the same time leaves about 0.6 GB free on an 8 GB card.
+- With 10 people asking at once, 95% of the answers begin within 4.20 s. The test laptop writes two answers at a time.
 - One API process holds the rate limits in memory. Several processes would need a shared counter.
 - Files are not encrypted by the application. Use an encrypted disk for real documents.
 
