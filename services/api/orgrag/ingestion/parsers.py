@@ -1,5 +1,6 @@
 """Turns files into blocks: Docling for documents and images, faster-whisper for speech."""
 
+import csv
 import sys
 from collections.abc import Callable
 from functools import lru_cache
@@ -13,6 +14,7 @@ GPU_WHISPER = ("dropbox-dash/faster-whisper-large-v3-turbo", "0a363e9161cbc7ed14
 CPU_WHISPER = ("Systran/faster-whisper-small", "536b0662742c02347bc0e980a01041f333bce120")
 WHISPER_BATCH = 8
 SEGMENT_SECONDS = 25.0
+CSV_SAMPLE = 4096
 
 
 class UnreadableFileError(Exception):
@@ -79,10 +81,21 @@ def parse_document(path: Path, device: str) -> ParsedDocument:
     document = converter(device).convert(path).document
     parsed = ParsedDocument(page_count=len(document.pages) or None)
     trail: list[tuple[int, str]] = []
+    bare: Block | None = None  # the last heading, while nothing has followed it
+
+    def keep_bare(level: int) -> None:
+        # A heading without text below it is content of its own, such as a slide that only has a title.
+        if bare is not None and level <= trail[-1][0]:
+            parsed.blocks.append(bare)
+
     for item, _ in document.iterate_items():
         if isinstance(item, TitleItem | SectionHeaderItem):
             level = 0 if isinstance(item, TitleItem) else item.level
-            trail = [entry for entry in trail if entry[0] < level] + [(level, item.text.strip())]
+            keep_bare(level)
+            trail = [entry for entry in trail if entry[0] < level]
+            above = " / ".join(text for _, text in trail) or None
+            trail.append((level, item.text.strip()))
+            bare = Block(item.text.strip(), above, boxes=_boxes(item, document.pages)) if item.text.strip() else None
             continue
         section = " / ".join(text for _, text in trail) or None
         if isinstance(item, TableItem):
@@ -92,9 +105,11 @@ def parse_document(path: Path, device: str) -> ParsedDocument:
         else:
             continue
         if text:
+            bare = None
             parsed.blocks.append(
                 Block(text, section, keep_whole=isinstance(item, TableItem), boxes=_boxes(item, document.pages))
             )
+    keep_bare(0)
     return parsed
 
 
@@ -104,7 +119,24 @@ def parse_text(path: Path) -> ParsedDocument:
     return ParsedDocument([Block(text.strip()) for text in paragraphs if text.strip()])
 
 
-def _load_cuda_12() -> None:
+def parse_table(path: Path) -> ParsedDocument:
+    """Read a CSV file as one table, so that every passage repeats the column names."""
+    with path.open(encoding="utf-8-sig", errors="replace", newline="") as file:
+        sample = file.read(CSV_SAMPLE)
+        file.seek(0)
+        try:
+            dialect: Any = csv.Sniffer().sniff(sample, ",;\t|")
+        except csv.Error:
+            dialect = csv.excel
+        cleaned = ([" ".join(cell.split()).replace("|", "/") for cell in row] for row in csv.reader(file, dialect))
+        rows = [row for row in cleaned if any(row)]
+    if not rows:
+        return ParsedDocument([])
+    header, *body = [f"| {' | '.join(row)} |" for row in rows]
+    return ParsedDocument([Block("\n".join([header, f"|{' --- |' * len(rows[0])}", *body]), keep_whole=True)])
+
+
+def load_cuda_12() -> None:
     """Load the CUDA 12 library of the speech engine. It is found by name once it is in the process."""
     import ctypes
     from importlib.metadata import files
@@ -122,7 +154,7 @@ def _whisper(device: str, model: str) -> Any:
     if model:
         name, revision = model, None  # type: ignore[assignment]
     if device == "cuda":
-        _load_cuda_12()
+        load_cuda_12()
     compute = "float16" if device == "cuda" else "int8"
     return BatchedInferencePipeline(WhisperModel(name, device=device, compute_type=compute, revision=revision))
 
@@ -181,8 +213,8 @@ def parse(path: Path, media_type: str, device: str, whisper_model: str, progress
         parsed = parse_speech(path, device, whisper_model, progress)
         problem = "No speech was found in this recording."
     else:
-        plain = media_type in {"text/plain", "text/csv"}
-        parsed = parse_text(path) if plain else parse_document(path, device)
+        readers = {"text/plain": parse_text, "text/csv": parse_table}
+        parsed = readers[media_type](path) if media_type in readers else parse_document(path, device)
         problem = "No text was found in this file."
     if not parsed.blocks:
         raise UnreadableFileError(problem)

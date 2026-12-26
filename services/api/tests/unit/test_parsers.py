@@ -115,3 +115,31 @@ async def test_the_reranker_scores_pairs_and_skips_empty_lists(monkeypatch: pyte
     monkeypatch.setattr(reranker, "_model", Model())
     assert await reranker.score("grease", ["new grease", "salary"]) == [1.0, 0.0]
     assert await reranker.score("grease", []) == []
+
+
+def test_a_csv_file_becomes_one_table(tmp_path: Path) -> None:
+    file = tmp_path / "spares.csv"
+    file.write_text("\ufeffPart;Stock\nGripper | left;4\n;\nBelt;12\n", encoding="utf-8")
+    (table,) = parsers.parse_table(file).blocks
+    assert table.keep_whole
+    assert table.text == "| Part | Stock |\n| --- | --- |\n| Gripper / left | 4 |\n| Belt | 12 |"
+    file.write_text(" \n", encoding="utf-8")
+    assert parsers.parse_table(file).blocks == []
+
+
+def test_a_heading_without_text_is_kept(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    document = DoclingDocument(name="slides")
+    document.add_page(page_no=1, size=Size(width=1000, height=1000))
+    document.add_title("Safety week", prov=place(0))
+    document.add_heading("Wear gloves", level=1, prov=place(100))
+    document.add_heading("Report near misses", level=1, prov=place(200))
+    document.add_text(DocItemLabel.TEXT, "Use the yellow form.", prov=place(300))
+    document.add_heading("Thank you", level=1, prov=place(400))
+    converted = SimpleNamespace(convert=lambda _: SimpleNamespace(document=document))
+    monkeypatch.setattr(parsers, "converter", lambda _: converted)
+    blocks = parsers.parse_document(tmp_path / "slides.pptx", "cpu").blocks
+    assert [(block.section, block.text) for block in blocks] == [
+        ("Safety week", "Wear gloves"),
+        ("Safety week / Report near misses", "Use the yellow form."),
+        ("Safety week", "Thank you"),
+    ]

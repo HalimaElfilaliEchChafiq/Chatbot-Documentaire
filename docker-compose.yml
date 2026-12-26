@@ -173,9 +173,9 @@ services:
       - models:/models
       - { type: volume, source: secrets, target: /secrets, read_only: true, volume: { subpath: worker } }
     healthcheck:
-      # The loop touches this file at least every few minutes, even while a long recording is transcribed.
+      # The worker touches this file every half minute, also while a long recording is transcribed.
       test:
-        [CMD, python, -c, "import os,time; assert time.time()-os.path.getmtime('/tmp/worker-alive') < 1800"]
+        [CMD, python, -c, "import os,time; assert time.time()-os.path.getmtime('/tmp/worker-alive') < 180"]
       interval: 30s
       timeout: 5s
       start_period: 60s

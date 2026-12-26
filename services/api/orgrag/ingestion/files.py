@@ -18,6 +18,12 @@ OFFICE_PARTS = {
     "ppt/": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
 }
 
+STORED_SUFFIXES = {
+    "application/pdf": ".pdf", "text/markdown": ".md", "text/plain": ".txt", "text/csv": ".csv",
+    "image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp",
+    OFFICE_PARTS["word/"]: ".docx", OFFICE_PARTS["ppt/"]: ".pptx",
+}  # fmt: skip
+
 type Family = Literal["document", "image", "audio", "video"]
 
 
@@ -34,6 +40,11 @@ def clean_filename(name: str | None) -> str:
     base = PurePath((name or "").replace("\\", "/")).name
     printable = "".join(character for character in base if character.isprintable()).strip(" .")
     return printable[-MAX_FILENAME:] or "document"
+
+
+def stored_name(media_type: str) -> str:
+    """Return the name of an upload on disk. The reader's own file name is only kept in the database."""
+    return "original" + STORED_SUFFIXES.get(media_type, "")
 
 
 def _iso_media(head: bytes) -> FileType | None:

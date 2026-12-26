@@ -3,6 +3,8 @@
 import asyncio
 import signal
 import time
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 from typing import Any
 from uuid import UUID
@@ -14,6 +16,7 @@ from orgrag.core.config import Settings, get_settings
 from orgrag.core.db import Database, vector_literal
 from orgrag.core.logging import configure_logging
 from orgrag.ingestion.chunking import SPEECH_MAX_TOKENS, SPEECH_OVERLAP_TOKENS, Chunk, chunk_blocks
+from orgrag.ingestion.files import stored_name
 from orgrag.ingestion.parsers import UnreadableFileError, parse, release_models, resolve_device
 from orgrag.retrieval.embedding import Embedder
 
@@ -21,9 +24,15 @@ log = structlog.get_logger()
 
 POLL_SECONDS = 1.0
 MAX_ATTEMPTS = 3
-STALE_MINUTES = 30
+# Mail servers can be away for hours, so invitations are tried for about half a day.
+MAX_INVITE_ATTEMPTS = 8
+MAX_DELAY_SECONDS = 4 * 3600
+KEEP_ALIVE_SECONDS = 30
+# A running job renews its lock every half minute. An older lock belongs to a worker that has stopped.
+STALE_MINUTES = 5
 IDLE_RELEASE_SECONDS = 60
 PARSE_SHARE = 70
+ALREADY_REGISTERED = 422
 EMBED_BATCH = 16
 HEARTBEAT = Path("/tmp/worker-alive")  # noqa: S108 - a private file inside the container
 
@@ -37,11 +46,42 @@ where id = (
 )
 returning id, kind::text, payload, attempts
 """  # noqa: S608 - the only interpolated value is a constant
+# A job that stops the worker itself, for example by using all memory, never reports its own failure.
+ABANDONED = f"""
+select id, kind::text, payload, attempts from app.jobs
+where status = 'running' and locked_at < now() - interval '{STALE_MINUTES} minutes'
+  and attempts >= case when kind = 'invite' then {MAX_INVITE_ATTEMPTS} else {MAX_ATTEMPTS} end
+for update skip locked
+"""  # noqa: S608 - the only interpolated values are constants
+OUTDATED = """
+insert into app.jobs (kind, payload)
+select 'reindex', jsonb_build_object('document_id', c.document_id)
+from (select distinct document_id from app.chunks where embedding_model <> $1) c
+where not exists (
+  select 1 from app.jobs j
+  where j.kind = 'reindex' and j.status in ('queued', 'running') and j.payload ->> 'document_id' = c.document_id::text
+)
+"""
 INSERT_CHUNK = """
 insert into app.chunks (document_id, ordinal, content, search_text, section, page_start, page_end, t_start, t_end,
                         boxes, token_count, embedding, embedding_model)
 values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::text::extensions.halfvec, $13)
 """
+
+
+def max_attempts(kind: str) -> int:
+    """Return how often a kind of job is tried."""
+    return MAX_INVITE_ATTEMPTS if kind == "invite" else MAX_ATTEMPTS
+
+
+def retry_delay(attempts: int) -> int:
+    """Return the seconds to wait after a failed attempt: 10, 40, 160 and so on."""
+    return min(10 * 4 ** (attempts - 1), MAX_DELAY_SECONDS)
+
+
+def index_text(title: str, section: str | None, content: str) -> str:
+    """Return the text of a passage as it is searched: with its title and section."""
+    return "\n".join(part for part in (title, section, content) if part)
 
 
 def beat() -> None:
@@ -67,17 +107,31 @@ class Worker:
     async def run_once(self) -> bool:
         """Process one job. Returns whether there was one."""
         async with self._database.system() as connection:
+            abandoned = await connection.fetch(ABANDONED)
+        for lost in abandoned:
+            await self._fail(lost, "WorkerStopped", final=True)
+        async with self._database.system() as connection:
             job = await connection.fetchrow(CLAIM)
         if job is None:
             return False
-        handler = {"ingest": self._ingest, "invite": self._invite, "purge_file": self._purge}[job["kind"]]
+        handler = {
+            "ingest": self._ingest, "reindex": self._reindex, "invite": self._invite, "purge_file": self._purge,
+        }[job["kind"]]  # fmt: skip
         try:
-            await handler(job["payload"])
+            async with self._keep_alive(job["id"]):
+                await handler(job["payload"])
+        except asyncio.CancelledError:
+            # The worker is being stopped. Another one may take over at once, and the attempt does not count.
+            async with self._database.system() as connection:
+                await connection.execute(
+                    "update app.jobs set status = 'queued', attempts = attempts - 1 where id = $1", job["id"]
+                )
+            raise
         except PermanentError as error:
             await self._fail(job, str(error), final=True)
         except Exception as error:
             log.exception("job_failed", job_id=job["id"], kind=job["kind"])
-            await self._fail(job, type(error).__name__, final=job["attempts"] >= MAX_ATTEMPTS)
+            await self._fail(job, type(error).__name__, final=job["attempts"] >= max_attempts(job["kind"]))
         else:
             async with self._database.system() as connection:
                 await connection.execute(
@@ -86,12 +140,31 @@ class Worker:
                 )
         return True
 
+    @asynccontextmanager
+    async def _keep_alive(self, job_id: int) -> AsyncIterator[None]:
+        """Renew the lock of a job and the health signal while it runs."""
+
+        async def renew() -> None:
+            while True:
+                await asyncio.sleep(KEEP_ALIVE_SECONDS)
+                await asyncio.to_thread(beat)
+                async with self._database.system() as connection:
+                    await connection.execute("update app.jobs set locked_at = now() where id = $1", job_id)
+
+        task = asyncio.create_task(renew())
+        try:
+            yield
+        finally:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
+
     async def _fail(self, job: Any, message: str, *, final: bool) -> None:
         async with self._database.system() as connection:
             await connection.execute(
                 """update app.jobs set status = $2::text::app.job_status, error = $3,
-                   run_after = now() + attempts * interval '10 seconds' where id = $1""",
-                job["id"], "failed" if final else "queued", message,
+                   run_after = now() + $4 * interval '1 second' where id = $1""",
+                job["id"], "failed" if final else "queued", message, retry_delay(job["attempts"]),
             )  # fmt: skip
         if final and job["kind"] == "ingest":
             shown = message if " " in message else "Processing failed. Try again, or upload the file in another format."
@@ -117,7 +190,7 @@ class Worker:
         document_id = UUID(payload["document_id"])
         async with self._database.system() as connection:
             document = await connection.fetchrow(
-                "select title, media_type, filename from app.documents where id = $1", document_id
+                "select title, media_type from app.documents where id = $1", document_id
             )
         if document is None:
             return
@@ -137,7 +210,7 @@ class Worker:
 
             loop.call_soon_threadsafe(schedule)
 
-        path = self._settings.files_dir / str(document_id) / document["filename"]
+        path = self._settings.files_dir / str(document_id) / stored_name(document["media_type"])
         try:
             parsed = await asyncio.to_thread(
                 parse, path, document["media_type"], resolve_device(self._settings.device),
@@ -147,6 +220,8 @@ class Worker:
             raise PermanentError(str(error)) from error
         except FileNotFoundError as error:
             raise PermanentError("The uploaded file is missing. Upload it again.") from error
+        finally:
+            self._last_ingest = time.monotonic()
         if pending:
             await asyncio.wait(pending)
 
@@ -161,7 +236,6 @@ class Worker:
                 document_id, parsed.page_count, parsed.duration_s,
             )  # fmt: skip
         await self._progress(document_id, "Ready", 100, status="ready")
-        self._last_ingest = time.monotonic()
         log.info(
             "document_ready", document_id=str(document_id), chunks=len(chunks), pages=parsed.page_count,
             media_s=parsed.duration_s, seconds=round(time.perf_counter() - started, 2),
@@ -171,7 +245,7 @@ class Worker:
         rows = []
         for start in range(0, len(chunks), EMBED_BATCH):
             batch = chunks[start : start + EMBED_BATCH]
-            texts = ["\n".join(part for part in (title, chunk.section, chunk.content) if part) for chunk in batch]
+            texts = [index_text(title, chunk.section, chunk.content) for chunk in batch]
             for chunk, text, vector in zip(batch, texts, await self._embedder.passages(texts), strict=True):
                 rows.append((
                     document_id, chunk.ordinal, chunk.content, text, chunk.section, chunk.page_start, chunk.page_end,
@@ -184,14 +258,41 @@ class Worker:
             await connection.execute("delete from app.chunks where document_id = $1", document_id)
             await connection.executemany(INSERT_CHUNK, rows)
 
-    async def _invite(self, payload: dict[str, str]) -> None:
+    async def _reindex(self, payload: dict[str, str]) -> None:
+        """Index the stored passages again, after a new title or a change of the embedding model."""
+        document_id = UUID(payload["document_id"])
+        async with self._database.system() as connection:
+            title = await connection.fetchval("select title from app.documents where id = $1", document_id)
+            rows = await connection.fetch(
+                "select id, section, content from app.chunks where document_id = $1 order by ordinal", document_id
+            )
+        if not rows:
+            return
+        texts = [index_text(title, row["section"], row["content"]) for row in rows]
+        vectors = await self._embedder.passages(texts)
+        async with self._database.system() as connection:
+            await connection.executemany(
+                """update app.chunks set search_text = $2, embedding = $3::text::extensions.halfvec,
+                   embedding_model = $4 where id = $1""",
+                [
+                    (row["id"], text, vector_literal(vector), self._embedder.model_id)
+                    for row, text, vector in zip(rows, texts, vectors, strict=True)
+                ],
+            )
+
+    async def queue_outdated(self) -> None:
+        """Queue documents whose vectors come from another embedding model. Search would not find them."""
+        async with self._database.system() as connection:
+            await connection.execute(OUTDATED, self._embedder.model_id)
+
+    async def _invite(self, payload: dict[str, Any]) -> None:
         """Ask Supabase Auth to invite a person. The address comes from the approved record only."""
         person_id = UUID(payload["person_id"])
         async with self._database.system() as connection:
             person = await connection.fetchrow(
                 "select email, full_name, auth_user_id from app.people where id = $1 and is_active", person_id
             )
-        if person is None or person["auth_user_id"] is not None:
+        if person is None or (person["auth_user_id"] is not None and not payload.get("again")):
             return
         response = await self._http.post(
             f"{self._settings.auth_url}/invite",
@@ -199,6 +300,8 @@ class Worker:
             params={"redirect_to": f"{self._settings.site_url}/accept-invite"},
             headers={"Authorization": f"Bearer {self._settings.secret('service_token')}"},
         )
+        if response.status_code == ALREADY_REGISTERED and person["auth_user_id"] is not None:
+            return  # They have accepted an earlier invitation.
         response.raise_for_status()
         async with self._database.system() as connection:
             await connection.execute("select app.link_auth_user($1, $2)", person_id, UUID(response.json()["id"]))
@@ -215,10 +318,19 @@ class Worker:
         await asyncio.to_thread(remove)
 
     async def run(self, stop: asyncio.Event) -> None:
-        """Process jobs until asked to stop."""
+        """Process jobs until asked to stop. A job that is running then goes back to the queue."""
+        await self.queue_outdated()
+        stopping = asyncio.create_task(stop.wait())
         while not stop.is_set():
             await asyncio.to_thread(beat)
-            if await self.run_once():
+            job = asyncio.create_task(self.run_once())
+            await asyncio.wait({job, stopping}, return_when=asyncio.FIRST_COMPLETED)
+            if not job.done():
+                job.cancel()
+                with suppress(asyncio.CancelledError):
+                    await job
+                break
+            if job.result():
                 continue
             if self._last_ingest and time.monotonic() - self._last_ingest > IDLE_RELEASE_SECONDS:
                 release_models()
