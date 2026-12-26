@@ -150,6 +150,29 @@ On the test laptop (RTX 5060, 8 GB), the graphics card changes the speed as foll
 | Ranking passages    |         3.0 per second |       127.6 per second |
 | Writing answers     | 16.4 tokens per second | 66.5 tokens per second |
 
+## Optional: use another model or a cloud model
+
+The language model is a setting. Change it in `.env`, then run the start command again. With the graphics card setup, write `ORGRAG_GPU_LLM_MODEL` instead of `ORGRAG_LLM_MODEL`.
+
+**Another local model.** Take any chat model from the [Ollama library](https://ollama.com/library). The next start downloads it.
+
+```sh
+ORGRAG_LLM_MODEL=qwen3.5:9b
+```
+
+**A cloud model.** Use any service that offers the OpenAI chat completions protocol, including routers that give access to many models.
+
+```sh
+ORGRAG_LLM_PROVIDER=openai
+ORGRAG_OPENAI_BASE_URL=https://api.example.com/v1
+ORGRAG_OPENAI_API_KEY=your-key
+ORGRAG_LLM_MODEL=name-of-the-model
+```
+
+The access rules stay the same: an answer uses only passages that the person asking may open. With a cloud model, those passages leave your computer, and so does one passage of every team and corporate document, to suggest questions. Search still runs locally.
+
+**A service with another protocol.** Add a class with a `stream` method to [llm.py](services/api/orgrag/generation/llm.py) and select it in `create_model`.
+
 ## Develop without Docker for the application
 
 The database, accounts and mail still run in Docker. You need [uv](https://docs.astral.sh/uv/getting-started/installation/), [Node.js 24](https://nodejs.org/en/download) and [pnpm](https://pnpm.io/installation).
