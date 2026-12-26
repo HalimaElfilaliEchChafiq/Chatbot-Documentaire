@@ -44,7 +44,7 @@ where id = (
   select id from app.jobs
   where (status = 'queued' and run_after <= now())
      or (status = 'running' and locked_at < now() - interval '{STALE_MINUTES} minutes')
-  order by run_after, id for update skip locked limit 1
+  order by kind = 'suggest', run_after, id for update skip locked limit 1
 )
 returning id, kind::text, payload, attempts
 """  # noqa: S608 - the only interpolated value is a constant
@@ -63,6 +63,11 @@ where not exists (
   select 1 from app.jobs j
   where j.kind = 'reindex' and j.status in ('queued', 'running') and j.payload ->> 'document_id' = c.document_id::text
 )
+"""
+RICHEST_PASSAGE = """
+select d.title, c.content from app.documents d join app.chunks c on c.document_id = d.id
+where d.id = $1 and d.scope <> 'personal' and d.question is null
+order by c.token_count desc, c.ordinal limit 1
 """
 INSERT_CHUNK = """
 insert into app.chunks (document_id, ordinal, content, search_text, section, page_start, page_end, t_start, t_end,
@@ -119,6 +124,7 @@ class Worker:
             return False
         handler = {
             "ingest": self._ingest, "reindex": self._reindex, "invite": self._invite, "purge_file": self._purge,
+            "suggest": self._suggest,
         }[job["kind"]]  # fmt: skip
         try:
             async with self._keep_alive(job["id"]):
@@ -233,17 +239,29 @@ class Worker:
         else:
             chunks = chunk_blocks(parsed.blocks, SPEECH_MAX_TOKENS, SPEECH_OVERLAP_TOKENS)
         await self._store(document_id, document["title"], chunks)
-        question = await write_question(self._model, document["title"], chunks)
         async with self._database.system() as connection:
             await connection.execute(
-                "update app.documents set page_count = $2, duration_s = $3, question = $4 where id = $1",
-                document_id, parsed.page_count, parsed.duration_s, question,
+                "update app.documents set page_count = $2, duration_s = $3 where id = $1",
+                document_id, parsed.page_count, parsed.duration_s,
             )  # fmt: skip
         await self._progress(document_id, "Ready", 100, status="ready")
         log.info(
             "document_ready", document_id=str(document_id), chunks=len(chunks), pages=parsed.page_count,
             media_s=parsed.duration_s, seconds=round(time.perf_counter() - started, 2),
         )  # fmt: skip
+
+    async def _suggest(self, payload: dict[str, str]) -> None:
+        """Write the question that the first screen offers for a shared document."""
+        document_id = UUID(payload["document_id"])
+        async with self._database.system() as connection:
+            document = await connection.fetchrow(RICHEST_PASSAGE, document_id)
+        if document is None:
+            return
+        question = await write_question(self._model, document["title"], document["content"])
+        async with self._database.system() as connection:
+            await connection.execute(
+                "update app.documents set question = $2 where id = $1 and scope <> 'personal'", document_id, question
+            )
 
     async def _store(self, document_id: UUID, title: str, chunks: list[Chunk]) -> None:
         rows = []

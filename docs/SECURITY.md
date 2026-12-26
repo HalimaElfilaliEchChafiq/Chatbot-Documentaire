@@ -48,6 +48,7 @@ The web application, the API and the worker run as an unprivileged user. Every s
 - **The demo accounts share one published password.** They exist only when the demo data is loaded.
 - **One open advisory, CVE-2026-137940 in Pillow.** It crashes programs that run ImageMath on a crafted TIFF. OrgRAG uses no ImageMath and accepts no TIFF. The exception ends when a fixed release exists.
 - **The worker can read every document it processes.** It has no network port and runs no document code.
+- **A cloud model receives passages.** The default models are local. With `ORGRAG_LLM_PROVIDER=openai`, the provider receives the questions, the passages that answer them and one passage of every team or corporate document. Passages of a personal file are sent only to answer a question of its owner.
 
 ## History audit
 

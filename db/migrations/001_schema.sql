@@ -14,7 +14,7 @@ create type app.person_role as enum ('member', 'admin');
 create type app.document_scope as enum ('personal', 'team', 'corporate');
 create type app.document_status as enum ('queued', 'processing', 'ready', 'failed');
 create type app.request_status as enum ('pending', 'approved', 'rejected');
-create type app.job_kind as enum ('ingest', 'reindex', 'invite', 'purge_file');
+create type app.job_kind as enum ('ingest', 'reindex', 'invite', 'purge_file', 'suggest');
 create type app.job_status as enum ('queued', 'running', 'done', 'failed');
 
 create table app.people (

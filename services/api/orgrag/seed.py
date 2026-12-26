@@ -35,6 +35,8 @@ values ($1, $2, $3, $4, $5, $6, $7, '', $8::text::app.person_role)
 on conflict (id) do update set auth_user_id = excluded.auth_user_id
 """
 
+OPEN_SUGGESTIONS = "select count(*) from app.jobs where kind = 'suggest' and status in ('queued', 'running')"
+
 
 def person_id(key: str) -> UUID:
     """Return the stable id of a demo person."""
@@ -191,6 +193,16 @@ class Seeder:
                     return counts["failed"] == 0
                 await asyncio.sleep(POLL_SECONDS)
 
+    async def questions(self) -> None:
+        """Wait for the suggested questions, so that the first person who asks has the computer to themselves."""
+        connection = await self._administrator()
+        try:
+            while left := await connection.fetchval(OPEN_SUGGESTIONS):
+                say(f"{left} suggested questions to write")
+                await asyncio.sleep(POLL_SECONDS)
+        finally:
+            await connection.close()
+
 
 async def seed() -> bool:
     """Run every step."""
@@ -203,7 +215,11 @@ async def seed() -> bool:
         await seeder.documents()
         await seeder.requests()
         await seeder.retry_failed()
-        return await seeder.wait()
+        complete = await seeder.wait()
+        await seeder.questions()
+        if complete:
+            say("The demo company is ready")
+        return complete
 
 
 def main() -> None:

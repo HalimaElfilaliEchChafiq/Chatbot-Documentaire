@@ -202,6 +202,21 @@ create trigger documents_reindex after update of title on app.documents
   for each row when (old.title is distinct from new.title and new.status in ('processing', 'ready'))
   execute function app.enqueue_reindex();
 
+-- A question is written once a document can be searched, and never for a personal one.
+create function app.enqueue_suggestion() returns trigger
+language plpgsql security definer set search_path = app, extensions, pg_temp as $$
+begin
+  insert into app.jobs (kind, payload) values ('suggest', jsonb_build_object('document_id', new.id));
+  return new;
+end
+$$;
+create trigger documents_suggest after update of status, scope on app.documents
+  for each row when (
+    new.status = 'ready' and new.scope <> 'personal' and new.question is null
+    and (old.status is distinct from new.status or old.scope is distinct from new.scope)
+  )
+  execute function app.enqueue_suggestion();
+
 create function app.enqueue_file_purge() returns trigger
 language plpgsql security definer set search_path = app, extensions, pg_temp as $$
 begin

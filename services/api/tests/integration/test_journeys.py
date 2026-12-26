@@ -238,15 +238,30 @@ async def test_suggested_questions_come_from_documents_the_reader_can_open(
         assert question not in str(await suggested(outsider))
 
 
-async def test_personal_documents_are_never_suggested(
+async def test_a_personal_document_gets_a_question_only_after_it_is_shared(
     client: httpx.AsyncClient, worker: Worker, as_: Headers, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    asked: list[Sequence[Message]] = []
+
     class Writer:
         async def stream(self, messages: Sequence[Message], max_tokens: int) -> AsyncIterator[str]:
+            asked.append(messages)
             yield "Which raise does Ana propose for Ben?"
 
     monkeypatch.setattr(worker, "_model", Writer())
     document = await upload(client, as_("ada"), "personal")
     await drain(worker)
-    found = (await client.get("/v1/chat/suggestions", headers=as_("ada"))).json()
-    assert document not in {entry["document_id"] for entry in found}
+    path = f"/v1/documents/{document}"
+    assert (await client.get(path, headers=as_("ada"))).json()["status"] == "ready"
+    assert asked == [], "the model must not see a personal file that nobody asked about"
+
+    async def suggested() -> set[str]:
+        found = (await client.get("/v1/chat/suggestions", headers=as_("ada"))).json()
+        return {entry["document_id"] for entry in found}
+
+    assert document not in await suggested()
+    assert (await client.patch(path, headers=as_("ada"), json={"scope": "team"})).is_success
+    await drain(worker)
+    assert document in await suggested()
+    assert (await client.patch(path, headers=as_("ada"), json={"scope": "personal"})).is_success
+    assert document not in await suggested()

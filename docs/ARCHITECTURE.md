@@ -53,10 +53,11 @@ flowchart TB
 ## What happens to an upload
 
 1. The API identifies the file from its content, checks size and duplicates, and stores it. The document row and its job are created in one transaction.
-2. The worker claims the job and renews its lock while it works. If the worker stops, the job returns to the queue. After three failed attempts the owner sees why. Docling reads pages with their layout. Whisper transcribes recordings with word times. The language model then writes one question that the document answers. The first screen offers the questions of the newest shared documents.
+2. The worker claims the job and renews its lock while it works. If the worker stops, the job returns to the queue. After three failed attempts the owner sees why. Docling reads pages with their layout. Whisper transcribes recordings with word times.
 3. The text is split at headings and sentences, about 420 tokens at a time, and tables stay whole. Recordings are split about every 25 seconds, so a citation opens close to the cited words.
 4. Each passage is embedded with its title and section and stored with its page boxes or times.
-5. The library shows each step while it happens.
+5. The library shows each step while it happens. Once the last passage is stored, the document can be searched.
+6. For a team or corporate document, a job of low priority asks the language model for one question that the document answers. The first screen offers the questions of the newest shared documents. Personal documents are never sent to the model for this.
 
 ## The access rules
 
