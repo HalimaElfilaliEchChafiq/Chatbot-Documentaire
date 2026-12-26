@@ -36,7 +36,9 @@ export function SignInForm({ next }: { next?: string }) {
       <Button type="submit" variant="primary" disabled={pending}>
         {pending ? 'Signing in' : 'Sign in'}
       </Button>
-      <p className="text-sm text-ink-soft">No account? Ask your manager to request one for you.</p>
+      <p className="text-sm text-ink-soft">
+        No account? Ask your manager to request one. Forgot your password? Ask your administrator.
+      </p>
     </form>
   );
 }

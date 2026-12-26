@@ -11,9 +11,22 @@ import { EmptyState, ErrorState, SkeletonRows } from '~/components/ui/states';
 import { useNotify } from '~/components/ui/toast';
 import { type AccessRequest, api, messageOf } from '~/lib/api/client';
 import { formatMoment } from '~/lib/format';
-import { usePeople, useRequests } from '~/lib/hooks/queries';
+import { useAccess, usePeople, useRequests } from '~/lib/hooks/queries';
 
 import { RequestStatus } from './request-status';
+
+/** A new colleague starts with the corporate files of everyone above, so with those of the manager and upwards. */
+function FirstDocuments({ request }: { request: AccessRequest }) {
+  const { data } = useAccess(request.manager_id, true);
+  if (!data) return null;
+  const count = data.filter(({ scope, rule }) => scope === 'corporate' && rule !== 'reports_to_you').length;
+  return (
+    <p>
+      Will be able to open <span className="font-mono">{count}</span> corporate{' '}
+      {count === 1 ? 'document' : 'documents'}
+    </p>
+  );
+}
 
 export function RequestsTab() {
   const { data, error, isPending, refetch } = useRequests();
@@ -62,11 +75,14 @@ export function RequestsTab() {
   }
   return (
     <>
-      <ul className="divide-y border-b bg-surface">
+      <ul className="max-w-6xl divide-y border-b bg-surface min-[90rem]:mx-8 min-[90rem]:my-6 min-[90rem]:rounded-lg min-[90rem]:border">
         {data.map((request) => {
           const invited = personOf(request);
           return (
-            <li key={request.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3.5 md:px-8">
+            <li
+              key={request.id}
+              className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3.5 md:px-8 min-[90rem]:px-5"
+            >
               <div className="min-w-60 flex-1">
                 <p className="font-semibold">{request.full_name}</p>
                 <p className="text-ink-soft">
@@ -76,8 +92,13 @@ export function RequestsTab() {
               </div>
               <div className="min-w-52 flex-1 text-ink-soft">
                 <p>Reports to {request.manager_name}</p>
+                {request.status === 'pending' ? <FirstDocuments request={request} /> : null}
                 <p className="text-sm text-ink-faint">
-                  Requested by {request.requested_by_name}, <time>{formatMoment(request.created_at)}</time>
+                  Requested by{' '}
+                  {request.requested_by_name === request.manager_name
+                    ? 'the same manager'
+                    : request.requested_by_name}
+                  , <time dateTime={request.created_at}>{formatMoment(request.created_at)}</time>
                 </p>
                 {request.note ? <p className="text-sm text-ink-faint">Note: {request.note}</p> : null}
               </div>
@@ -89,7 +110,7 @@ export function RequestsTab() {
                     </Button>
                     <Button
                       size="sm"
-                      variant="primary"
+                      className="border-accent text-accent"
                       disabled={decide.isPending}
                       onClick={() => decide.mutate({ id: request.id, approve: true })}
                     >

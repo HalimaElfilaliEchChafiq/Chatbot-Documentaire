@@ -33,6 +33,13 @@ function connector(parent: TreeNode, child: TreeNode): string {
   return `M${startX} ${startY}H${middle}V${endY}H${to.x}`;
 }
 
+/** An arrowhead where the right arrives: at the person below for corporate files, above for team files. */
+function arrowhead(parent: TreeNode, child: TreeNode, tone: 'corporate' | 'team'): string {
+  const { x, y } = position(tone === 'corporate' ? child : parent);
+  const middle = y + NODE.height / 2;
+  return tone === 'corporate' ? `M${x} ${middle}l-8 -5v10z` : `M${x + NODE.width} ${middle}l8 -5v10z`;
+}
+
 /** A line is part of the path when rights flow through it to the selected person. */
 function lineTone(parent: Relation | undefined, child: Relation | undefined): 'corporate' | 'team' | 'none' {
   if (parent === 'above' && (child === 'above' || child === 'self')) return 'corporate';
@@ -40,6 +47,7 @@ function lineTone(parent: Relation | undefined, child: Relation | undefined): 'c
   return 'none';
 }
 
+const HEAD = { corporate: 'fill-corporate', team: 'fill-team' };
 const LINE = { corporate: 'stroke-corporate', team: 'stroke-team', none: 'stroke-line-strong/60' };
 const NODE_TONE: Record<Relation, string> = {
   self: 'border-ink bg-ink text-white',
@@ -143,11 +151,15 @@ export function OrgChart({ people, ...shared }: OrgChartProps) {
 
   const lines = tree.nodes
     .flatMap((node) =>
-      node.children.map((child) => ({
-        id: child.person.id,
-        path: connector(node, child),
-        tone: lineTone(relations.get(node.person.id), relations.get(child.person.id)),
-      })),
+      node.children.map((child) => {
+        const tone = lineTone(relations.get(node.person.id), relations.get(child.person.id));
+        return {
+          id: child.person.id,
+          path: connector(node, child),
+          tone,
+          head: tone === 'none' ? null : { path: arrowhead(node, child, tone), className: HEAD[tone] },
+        };
+      }),
     )
     // Highlighted lines are drawn last so they stay on top where lines share a segment.
     .sort((a, b) => Number(a.tone !== 'none') - Number(b.tone !== 'none'));
@@ -157,8 +169,8 @@ export function OrgChart({ people, ...shared }: OrgChartProps) {
       <div className="p-4 md:hidden">
         <Outline nodes={tree.roots} {...shared} />
       </div>
-      <div ref={canvas} className="h-full overflow-auto max-md:hidden">
-        <div className="relative" style={{ width, height }}>
+      <div ref={canvas} className="flex h-full overflow-auto max-md:hidden">
+        <div className="relative m-auto shrink-0" style={{ width, height }}>
           <svg width={width} height={height} className="absolute inset-0" aria-hidden>
             {lines.map(({ id, path, tone }) => (
               <path
@@ -169,6 +181,9 @@ export function OrgChart({ people, ...shared }: OrgChartProps) {
                 className={cn('transition-[stroke]', LINE[tone])}
               />
             ))}
+            {lines.map(({ id, head }) =>
+              head ? <path key={id} d={head.path} className={head.className} /> : null,
+            )}
           </svg>
           {tree.nodes.map((node) => {
             const { x, y } = position(node);

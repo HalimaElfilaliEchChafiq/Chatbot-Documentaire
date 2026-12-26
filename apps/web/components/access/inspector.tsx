@@ -22,18 +22,22 @@ type InspectorProps = {
 
 const RULES: Rule[] = ['shared_from_above', 'owner', 'reports_to_you'];
 
-function heading(rule: Rule, name: string): { title: string; why: string } {
+function heading(rule: Rule, name: string, isReader: boolean): { title: string; why: string } {
   if (rule === 'shared_from_above') {
     return {
       title: 'From the people above',
-      why: `Corporate files reach everyone below their owner, so also ${name}.`,
+      why: `Corporate files reach everyone below their owner, including ${isReader ? 'you' : name}.`,
     };
   }
-  if (rule === 'owner')
-    return { title: `Owned by ${name}`, why: 'The owner can always open their own files.' };
+  if (rule === 'owner') {
+    return {
+      title: isReader ? 'Owned by you' : `Owned by ${name}`,
+      why: 'The owner can always open their own files.',
+    };
+  }
   return {
     title: 'From the people below',
-    why: `Team files can be read by everyone above their owner, so also ${name}.`,
+    why: `Team files reach everyone above their owner, including ${isReader ? 'you' : name}.`,
   };
 }
 
@@ -72,6 +76,7 @@ export function Inspector({ person, me, access, explained }: InspectorProps) {
   const [pending, start] = useTransition();
   const mayViewAs =
     me.person.role === 'admin' && !me.viewing_as && person.id !== me.person.id && person.is_active;
+  const isReader = person.id === (me.viewing_as ?? me.person).id && !me.viewing_as;
   const firstName = person.full_name.split(' ')[0] ?? person.full_name;
   return (
     <aside
@@ -91,7 +96,8 @@ export function Inspector({ person, me, access, explained }: InspectorProps) {
         </div>
         {access.data ? (
           <p className="mt-4">
-            Can open <strong className="font-mono font-medium">{access.data.length}</strong>{' '}
+            {isReader ? 'You can open' : 'Can open'}{' '}
+            <strong className="font-mono font-medium">{access.data.length}</strong>{' '}
             {access.data.length === 1 ? 'document' : 'documents'}.
           </p>
         ) : null}
@@ -124,7 +130,7 @@ export function Inspector({ person, me, access, explained }: InspectorProps) {
           RULES.map((rule) => {
             const entries = access.data?.filter((entry) => entry.rule === rule) ?? [];
             if (entries.length === 0) return null;
-            const { title, why } = heading(rule, firstName);
+            const { title, why } = heading(rule, firstName, isReader);
             return (
               <section key={rule} className="border-b px-5 py-4 last:border-0">
                 <h3 className="flex items-baseline justify-between font-semibold">

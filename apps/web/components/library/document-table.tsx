@@ -9,12 +9,23 @@ import {
   tableFeatures,
   useTable,
 } from '@tanstack/react-table';
-import { ArrowDown, ArrowUp } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronsUpDown,
+  FileSpreadsheet,
+  FileText,
+  Film,
+  Image as ImageIcon,
+  type LucideIcon,
+  Mic,
+  Presentation,
+} from 'lucide-react';
 
 import { SCOPE_ICON, SCOPE_TEXT, ScopeBadge } from '~/components/ui/scope';
-import type { LibraryDocument, Scope } from '~/lib/api/client';
+import type { LibraryDocument } from '~/lib/api/client';
 import { cn } from '~/lib/cn';
-import { formatDate, mediaKind, SCOPE_LABEL } from '~/lib/format';
+import { formatDate, mediaKind, SCOPE_LABEL, shortRule } from '~/lib/format';
 
 import { Status } from './status';
 
@@ -27,24 +38,62 @@ const column = createColumnHelper<typeof features, LibraryDocument>();
 
 // Less important columns leave first when the preview or a narrow screen takes the space.
 const COLUMN_CLASS: Record<string, string> = {
-  title: 'w-auto',
-  scope: 'w-32 @max-lg:hidden',
-  owner_name: 'w-40 @max-3xl:hidden',
-  kind: 'w-24 @max-2xl:hidden',
-  created_at: 'w-32 @max-4xl:hidden',
-  status: 'w-52 pr-8 @max-md:w-24 @max-md:pr-4',
+  title: 'w-[36%] @max-3xl:w-auto',
+  scope: 'w-[11%] @max-3xl:w-32 @max-lg:hidden',
+  owner_name: 'w-[14%] @max-3xl:hidden',
+  kind: 'w-[10%] @max-4xl:hidden',
+  created_at: 'w-[11%] @max-4xl:hidden',
+  access: 'w-[18%] pr-8 @max-3xl:w-44 @max-md:hidden',
 };
+const KIND_ICON: Record<string, LucideIcon> = {
+  Audio: Mic,
+  Video: Film,
+  Image: ImageIcon,
+  Slides: Presentation,
+  CSV: FileSpreadsheet,
+};
+const waiting = ({ status }: LibraryDocument) => status !== 'ready';
 
-/** Carries the scope as an icon while its column is hidden. */
-function Title({ title, scope }: { title: string; scope: Scope }) {
+/** On narrow screens a second line carries what the hidden columns would say. */
+function Title({ document }: { document: LibraryDocument }) {
+  const { title, scope, owner_name: owner } = document;
   const Icon = SCOPE_ICON[scope];
   return (
-    <span className="flex items-center gap-2 font-medium">
-      <span className="hidden shrink-0 @max-lg:block">
-        <Icon className={cn('size-4', SCOPE_TEXT[scope])} aria-hidden />
-        <span className="sr-only">{SCOPE_LABEL[scope]}: </span>
+    <span className="block py-1.5">
+      <span className="block truncate font-medium">{title}</span>
+      <span className="hidden items-center gap-1.5 text-sm text-ink-soft @max-lg:flex">
+        <Icon className={cn('size-3.5 shrink-0', SCOPE_TEXT[scope])} aria-hidden />
+        <span className="truncate">
+          {SCOPE_LABEL[scope]}, {owner}, {mediaKind(document.media_type)}
+        </span>
       </span>
-      <span className="truncate">{title}</span>
+      {waiting(document) ? (
+        <span className="hidden pt-1 @max-md:block">
+          <Status document={document} />
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+function Kind({ mediaType }: { mediaType: string }) {
+  const name = mediaKind(mediaType);
+  const Icon = KIND_ICON[name] ?? FileText;
+  return (
+    <span className="flex items-center gap-2 text-ink-soft">
+      <Icon className="size-4 shrink-0 text-ink-faint" aria-hidden />
+      {name}
+    </span>
+  );
+}
+
+/** Why the reader can open the document. Until it is ready, how far the processing is. */
+function Access({ document }: { document: LibraryDocument }) {
+  if (waiting(document)) return <Status document={document} />;
+  return (
+    <span className="block truncate text-ink-soft">
+      {shortRule(document.access_reason, document.owner_name)}
+      <span className="sr-only">. Ready</span>
     </span>
   );
 }
@@ -53,7 +102,7 @@ const columns = column.columns([
   column.accessor('title', {
     header: 'Title',
     sortFn: 'text',
-    cell: ({ getValue, row }) => <Title title={getValue()} scope={row.original.scope} />,
+    cell: ({ row }) => <Title document={row.original} />,
   }),
   column.accessor('scope', {
     header: 'Scope',
@@ -69,17 +118,18 @@ const columns = column.columns([
     id: 'kind',
     header: 'Type',
     sortFn: 'text',
-    cell: ({ getValue }) => <span className="text-ink-soft">{getValue()}</span>,
+    cell: ({ row }) => <Kind mediaType={row.original.media_type} />,
   }),
   column.accessor('created_at', {
     header: 'Added',
     sortFn: 'alphanumeric',
     cell: ({ getValue }) => <time className="text-ink-soft">{formatDate(getValue())}</time>,
   }),
-  column.accessor('status', {
-    header: 'Status',
+  column.accessor(({ status, access_reason: reason }) => (status === 'ready' ? reason : status), {
+    id: 'access',
+    header: 'Why you can open it',
     sortFn: 'text',
-    cell: ({ row }) => <Status document={row.original} />,
+    cell: ({ row }) => <Access document={row.original} />,
   }),
 ]);
 
@@ -111,11 +161,17 @@ export function DocumentTable({ documents, selectedId, onSelect }: DocumentTable
                     <button
                       type="button"
                       onClick={header.column.getToggleSortingHandler()}
-                      className="flex h-7 items-center gap-1 text-sm font-medium text-ink-soft hover:text-ink"
+                      className="group flex h-7 items-center gap-1 text-sm font-medium text-ink-soft hover:text-ink"
                     >
                       <table.FlexRender header={header} />
                       {sorted === 'asc' ? <ArrowUp className="size-3.5" aria-hidden /> : null}
                       {sorted === 'desc' ? <ArrowDown className="size-3.5" aria-hidden /> : null}
+                      {sorted ? null : (
+                        <ChevronsUpDown
+                          className="size-3.5 opacity-40 transition-opacity group-hover:opacity-100"
+                          aria-hidden
+                        />
+                      )}
                     </button>
                   </th>
                 );
@@ -131,7 +187,7 @@ export function DocumentTable({ documents, selectedId, onSelect }: DocumentTable
               onClick={() => onSelect(row.id)}
               className={cn(
                 'h-11 cursor-pointer border-b bg-surface transition-colors hover:bg-sunken',
-                row.id === selectedId && 'bg-accent-soft hover:bg-accent-soft',
+                row.id === selectedId && 'chosen hover:bg-selected',
               )}
             >
               {row.getAllCells().map((cell) => (

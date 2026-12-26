@@ -45,11 +45,11 @@ export function ConversationList() {
                 href={`/ask/${id}`}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'block truncate rounded-md py-1.5 pr-8 pl-2.5 text-sm transition-colors',
+                  'block rounded-md py-1.5 pr-8 pl-2.5 text-sm transition-colors',
                   active ? 'bg-night-soft text-white' : 'text-night-ink hover:bg-night-soft',
                 )}
               >
-                {title}
+                <span className="line-clamp-2">{title}</span>
               </Link>
               <button
                 type="button"

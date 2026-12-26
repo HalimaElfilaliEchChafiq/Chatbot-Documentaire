@@ -70,3 +70,24 @@ Screens were captured at 1920×1080, 1440×900 and 390 px wide and checked again
 | All     | Panels let the page behind them scroll                                | Scrolling stays inside the panel                              |
 | All     | A transition animated the width of an element                         | Only opacity and transform are animated                       |
 | All     | Deleting a conversation gave no chance to stop                        | A dialog names the conversation and asks                      |
+
+### Second pass, after an independent review
+
+A reviewer who had seen only the screens and this brief graded them. These are the findings and what changed.
+
+| Screen     | Finding                                                             | Change                                                                      |
+| ---------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Ask        | The whole cited passage was marked, so the evidence was hard to see | Only the supporting sentence is marked and it is quoted in the source list  |
+| Ask        | A refusal repeated itself and led nowhere                           | It says what was searched and offers to rephrase or to open the library     |
+| Ask        | Suggested questions were generic                                    | They come from headings of the newest documents the reader can open         |
+| Ask        | Source numbers stood before the full stop                           | They follow the punctuation, as in print                                    |
+| Recordings | The browser's own player broke the visual language                  | A player with the product's controls and a mark at the cited moment         |
+| Recordings | Playing and cited text looked alike                                 | A pine bar for what is playing, yellow only for cited words                 |
+| Library    | The title column took most of the width, the status said "Ready"    | Balanced columns, and the reason of access instead of the status            |
+| Library    | On a phone the scope and the owner were missing                     | A second line under the title                                               |
+| Access     | Direction of rights and the numbers on people were not explained    | Arrowheads and a legend for both, plus the rule for personal files          |
+| Requests   | An administrator could not see what an approval gives               | Each request says how many documents the new colleague will be able to open |
+| Audit      | "Title not visible to you" said little                              | Scope and owner of the document. Titles are never written to the log        |
+| Evaluation | "100% to 100%" suggested certainty                                  | Wilson intervals, the number of questions beside each measure, plain labels |
+| Sign-in    | The caption was not aligned with the drawing, and yellow meant team | One left edge, and the pine of the Team scope                               |
+| All        | A selected row looked like the Team tint                            | A neutral ground with a pine edge                                           |

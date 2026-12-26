@@ -1,6 +1,6 @@
 'use client';
 
-import { UserPlus } from 'lucide-react';
+import { ArrowDownRight, ArrowUpLeft, Lock, UserPlus } from 'lucide-react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 
@@ -53,24 +53,38 @@ export function AccessScreen() {
     <div className="flex h-full flex-col max-lg:overflow-y-auto">
       <PageHeader
         title="Who can open what"
-        description="Select a person to see each document they can open and where that right comes from."
+        description={
+          isAdmin
+            ? 'Select a person to see each document they can open and where that right comes from.'
+            : 'You see your own reporting line. Select a person to see what they can open and why.'
+        }
         actions={
           team.length > 1 && !me.data?.viewing_as ? (
             <Button onClick={() => setRequesting(true)}>
               <UserPlus />
-              Request an account
+              Request account
             </Button>
           ) : null
         }
       />
       <div className="flex flex-wrap gap-x-6 gap-y-1 px-4 pb-3 text-sm text-ink-soft md:px-8">
         <span className="flex items-center gap-2">
-          <span className="h-0.5 w-6 bg-corporate" aria-hidden />
-          Corporate files travel down
+          <ArrowDownRight className="size-4 text-corporate" aria-hidden />
+          Corporate files reach everyone below
         </span>
         <span className="flex items-center gap-2">
-          <span className="h-0.5 w-6 bg-team" aria-hidden />
-          Team files travel up
+          <ArrowUpLeft className="size-4 text-team" aria-hidden />
+          Team files reach everyone above
+        </span>
+        <span className="flex items-center gap-2">
+          <Lock className="size-4 text-personal" aria-hidden />
+          Personal files stay with their owner
+        </span>
+        <span className="flex items-center gap-2">
+          <span className="rounded-sm bg-ink px-1.5 font-mono text-xs text-white" aria-hidden>
+            3
+          </span>
+          Files the selected person gets from a colleague
         </span>
       </div>
       <div className="flex min-h-0 flex-1 border-t max-lg:flex-none max-lg:flex-col">

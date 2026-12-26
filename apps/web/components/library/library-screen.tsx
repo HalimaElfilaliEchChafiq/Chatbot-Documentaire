@@ -11,7 +11,7 @@ import { Segmented } from '~/components/ui/segmented';
 import { EmptyState, ErrorState, SkeletonRows } from '~/components/ui/states';
 import { SourcePanel } from '~/components/viewer/source-panel';
 import type { Scope } from '~/lib/api/client';
-import { SCOPE_LABEL } from '~/lib/format';
+import { SCOPE_LABEL, SCOPES } from '~/lib/format';
 import { useDocuments, useMe } from '~/lib/hooks/queries';
 import { useStatusStream } from '~/lib/hooks/use-status-stream';
 
@@ -20,7 +20,7 @@ import { DocumentTable } from './document-table';
 import { UploadDialog } from './upload-dialog';
 
 type Filter = 'all' | Scope;
-const FILTERS: Filter[] = ['all', 'personal', 'team', 'corporate'];
+const FILTERS: Filter[] = ['all', ...SCOPES];
 
 /** Changes one part of the address, so that the filter and the open document can be shared and restored. */
 function setParameter(name: 'document' | 'scope', value: string | null) {
@@ -80,7 +80,7 @@ export function LibraryScreen() {
               count: value === 'all' ? all.length : all.filter((document) => document.scope === value).length,
             }))}
           />
-          <div className="relative min-w-52 flex-1 md:max-w-80">
+          <div className="relative min-w-52 flex-1 max-md:basis-full md:max-w-80">
             <Search className="absolute top-2.5 left-3 size-4 text-ink-faint" aria-hidden />
             <Input
               type="search"

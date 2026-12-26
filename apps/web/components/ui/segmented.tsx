@@ -23,7 +23,7 @@ export function Segmented<Value extends string>({ label, value, options, onChang
         <ToggleGroup.Item
           key={option.value}
           value={option.value}
-          className="flex h-full items-center gap-1.5 rounded-sm px-2.5 text-sm font-medium text-ink-soft transition-colors hover:text-ink data-[state=on]:bg-accent-soft data-[state=on]:text-accent-strong"
+          className="flex h-full items-center gap-1.5 rounded-sm px-2.5 text-sm font-medium text-ink-soft transition-colors hover:text-ink data-[state=on]:bg-ink data-[state=on]:text-white"
         >
           {option.label}
           {option.count === undefined ? null : (

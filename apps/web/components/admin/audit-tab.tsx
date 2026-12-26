@@ -6,9 +6,10 @@ import { useMemo, useState } from 'react';
 import { Button } from '~/components/ui/button';
 import { NativeSelect } from '~/components/ui/field';
 import { EmptyState, ErrorState, SkeletonRows } from '~/components/ui/states';
-import type { AuditEntry } from '~/lib/api/client';
-import { formatMoment } from '~/lib/format';
-import { useAudit, useDocuments, usePeople } from '~/lib/hooks/queries';
+import type { AuditEntry, Scope } from '~/lib/api/client';
+import { cn } from '~/lib/cn';
+import { formatMoment, SCOPE_LABEL } from '~/lib/format';
+import { useAudit, useDocuments, usePeople, useRequests } from '~/lib/hooks/queries';
 
 const ACTIONS: Record<string, string> = {
   'document.uploaded': 'Uploaded a document',
@@ -27,41 +28,50 @@ const ACTIONS: Record<string, string> = {
 };
 const OUTCOMES: Record<string, string> = {
   answered: 'Answered',
-  refused: 'No answer found',
+  refused: 'No answer',
   stopped: 'Stopped by the reader',
   failed: 'Failed',
 };
+// Entries that change who can see what, or that show the company through the eyes of somebody else.
+const SENSITIVE = /^(view_as|person|access\.(approved|rejected))/;
 const ALL = 'all';
+const counted = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`;
 
-function describe(entry: AuditEntry, titles: Map<string, string>): string {
-  const { detail, target_id: target, target_type: type } = entry;
+/** What an entry is about, in words. A title is shown only when the reader may open the document. */
+function describe({ detail, actor_name: actor, ...entry }: AuditEntry, names: Map<string, string>): string {
+  const target = entry.target_id ? names.get(entry.target_id) : undefined;
   if (typeof detail.outcome === 'string') {
-    const documents = Array.isArray(detail.documents) ? detail.documents.length : 0;
     const outcome = OUTCOMES[detail.outcome] ?? detail.outcome;
-    return documents > 0
-      ? `${outcome}, from ${documents} ${documents === 1 ? 'document' : 'documents'}`
-      : outcome;
+    const read = Array.isArray(detail.documents) ? detail.documents.length : 0;
+    if (read === 0) return `${outcome}.`;
+    const cited = typeof detail.cited === 'number' && detail.cited > 0 ? `, ${detail.cited} cited` : '';
+    return `${outcome}. ${counted(read, 'document')} read${cited}.`;
   }
-  if (type === 'document' || type === 'person') {
-    return (
-      (target && titles.get(target)) ?? (type === 'document' ? 'Title not visible to you' : 'Unknown person')
-    );
+  if (entry.target_type === 'document') {
+    if (target) return target;
+    const scope = SCOPE_LABEL[detail.scope as Scope] ?? 'A';
+    const owner = typeof detail.owner_id === 'string' ? names.get(detail.owner_id) : actor;
+    return owner ? `${scope} file of ${owner}` : `${scope} file`;
   }
-  return '';
+  return target ?? '';
 }
 
 export function AuditTab() {
   const audit = useAudit();
   const documents = useDocuments();
   const people = usePeople();
+  const requests = useRequests();
   const [action, setAction] = useState(ALL);
   const titles = useMemo(
     () =>
       new Map([
         ...(documents.data ?? []).map(({ id, title }) => [id, title] as const),
         ...(people.data ?? []).map((person) => [person.id, person.full_name] as const),
+        ...(requests.data ?? []).map(
+          (request) => [request.id, `${request.full_name}, reports to ${request.manager_name}`] as const,
+        ),
       ]),
-    [documents.data, people.data],
+    [documents.data, people.data, requests.data],
   );
   if (audit.error) return <ErrorState error={audit.error} onRetry={() => void audit.refetch()} />;
   if (audit.isPending) return <SkeletonRows label="Loading the audit log" />;
@@ -88,7 +98,9 @@ export function AuditTab() {
             </option>
           ))}
         </NativeSelect>
-        <span className="text-sm text-ink-faint">Entries cannot be edited or removed.</span>
+        <span className="text-sm text-ink-faint">
+          Titles appear only for documents that you can open yourself. Entries cannot be edited or removed.
+        </span>
       </div>
       <div className="overflow-x-auto border-t" tabIndex={0} role="region" aria-label="Activity">
         <table className="w-full min-w-176 border-collapse">
@@ -112,7 +124,16 @@ export function AuditTab() {
                     <span className="block text-xs text-warning">as {entry.viewing_as_name}</span>
                   ) : null}
                 </td>
-                <td className="p-2 py-1.5 font-medium">{ACTIONS[entry.action] ?? entry.action}</td>
+                <td className="p-2 py-1.5">
+                  <span
+                    className={cn(
+                      SENSITIVE.test(entry.action) &&
+                        '-ml-1.5 rounded-sm bg-warning-soft px-1.5 py-0.5 font-medium text-warning',
+                    )}
+                  >
+                    {ACTIONS[entry.action] ?? entry.action}
+                  </span>
+                </td>
                 <td className="p-2 py-1.5 text-ink-soft">{describe(entry, titles)}</td>
               </tr>
             ))}

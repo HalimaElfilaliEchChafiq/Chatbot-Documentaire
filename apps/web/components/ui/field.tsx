@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import { type ComponentProps, type ReactNode, useId } from 'react';
 
 import { cn } from '~/lib/cn';
@@ -31,5 +32,13 @@ export function Input({ className, ...props }: ComponentProps<'input'>) {
 }
 
 export function NativeSelect({ className, ...props }: ComponentProps<'select'>) {
-  return <select className={cn(controlClass, 'pr-8', className)} {...props} />;
+  return (
+    <span className={cn('relative block', className)}>
+      <select className={cn(controlClass, 'cursor-pointer appearance-none pr-9')} {...props} />
+      <ChevronDown
+        className="pointer-events-none absolute top-2.5 right-3 size-4 text-ink-soft"
+        aria-hidden
+      />
+    </span>
+  );
 }
