@@ -1,7 +1,8 @@
 # API and worker share one image. ACCELERATOR is cpu or gpu.
 FROM ghcr.io/astral-sh/uv:0.13.7-python3.12-trixie-slim AS build
 ARG ACCELERATOR=cpu
-ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_PROJECT_ENVIRONMENT=/app/.venv
+ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_PROJECT_ENVIRONMENT=/app/.venv \
+  UV_HTTP_TIMEOUT=300 UV_HTTP_RETRIES=10
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev --no-install-project --extra "$ACCELERATOR"
