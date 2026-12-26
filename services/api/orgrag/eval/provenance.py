@@ -27,9 +27,12 @@ def _run(*command: str, cwd: Path | None = None) -> str:
     return subprocess.run(command, check=True, capture_output=True, text=True, cwd=cwd).stdout  # noqa: S603
 
 
-def program_name(stem: str) -> str:
-    """Name the installed program, also for a module that was started by the name of its file."""
-    return stem if stem.startswith("orgrag-") else "orgrag-" + {"run": "evaluate"}.get(stem, stem)
+def program_name(command: str) -> str:
+    """Name the installed program in a command, also for a module that was started by the name of its file."""
+    program, *options = command.split(" ")
+    if not program.startswith("orgrag-"):
+        program = "orgrag-" + {"run": "evaluate"}.get(program, program)
+    return " ".join([program, *options])
 
 
 def hardware() -> str:

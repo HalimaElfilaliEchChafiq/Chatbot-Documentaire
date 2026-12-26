@@ -53,13 +53,14 @@ def test_recall_counts_every_required_passage() -> None:
 @given(st.lists(st.floats(0, 1), min_size=1, max_size=40))
 def test_an_interval_contains_its_mean(values: list[float]) -> None:
     result = estimate(values)
-    assert result["low"] - 0.05 <= result["value"] <= result["high"] + 0.05
+    assert 0 <= result["low"] <= result["value"] <= result["high"] <= 1
     assert result == estimate(values)
 
 
-def test_an_empty_sample_is_an_error() -> None:
-    with pytest.raises(ValueError, match="at least one"):
-        estimate([])
+def test_an_empty_sample_and_values_outside_the_range_are_errors() -> None:
+    for values in ([], [1.2], [-0.1, 0.5]):
+        with pytest.raises(ValueError, match="between 0 and 1"):
+            estimate(values)
 
 
 def test_percentile_takes_an_observed_value() -> None:

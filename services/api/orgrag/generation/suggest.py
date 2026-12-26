@@ -6,14 +6,18 @@ from uuid import UUID
 from orgrag.core.db import Connection
 
 MAX_SUGGESTIONS = 3
+RECENT_DOCUMENTS = 20
 MAX_TOPIC_LENGTH = 48
 MIN_TOPIC_WORDS = 2
 # "Three priorities" does not read well after "say about".
 COUNTED = re.compile(r"(\d|two|three|four|five|six|seven|eight|nine|ten)\b", re.IGNORECASE)
 SECTIONS = """
 select d.id, d.title, array_agg(c.section order by c.token_count desc, c.ordinal) as sections
-from app.accessible_documents d join app.chunks c on c.document_id = d.id
-where d.status = 'ready' and c.section is not null
+from (
+    select id, title, created_at from app.accessible_documents where status = 'ready'
+    order by created_at desc, id limit $1
+) d join app.chunks c on c.document_id = d.id
+where c.section is not null
 group by d.id, d.title, d.created_at
 order by d.created_at desc, d.id
 """
@@ -33,7 +37,7 @@ def topic(title: str, section: str) -> str | None:
 async def suggestions(connection: Connection) -> list[tuple[UUID, str]]:
     """Return a question for each of the newest documents that has a telling heading."""
     found: list[tuple[UUID, str]] = []
-    for row in await connection.fetch(SECTIONS):
+    for row in await connection.fetch(SECTIONS, RECENT_DOCUMENTS):
         topics = (topic(row["title"], section) for section in row["sections"])
         if about := next(filter(None, topics), None):
             found.append(

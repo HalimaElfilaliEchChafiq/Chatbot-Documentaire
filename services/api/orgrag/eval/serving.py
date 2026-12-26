@@ -7,6 +7,7 @@ downloads, loads and unloads models, which the llama.cpp server leaves to the op
 import argparse
 import json
 import re
+import socket
 import subprocess
 import time
 from collections.abc import Callable, Sequence
@@ -21,7 +22,6 @@ from orgrag.eval.provenance import provenance
 from orgrag.eval.speed import MIN_WORDS, PROMPT_WORDS, REPLY_TOKENS, ROUNDS, ollama
 from orgrag.eval.stats import percentile
 
-PORT = 18080
 START_SECONDS = 120
 NANOSECONDS = 1e9
 
@@ -34,6 +34,24 @@ def model_file(settings: Settings) -> Path:
     if not found or not Path(found[1]).is_file():
         raise RuntimeError(f"The file of {settings.llm_model} is not on this computer.")
     return Path(found[1])
+
+
+def excerpts(words: Sequence[str]) -> list[str]:
+    """Cut prompts of equal length that start at different places, spread over the text."""
+    if len(words) < PROMPT_WORDS + ROUNDS:
+        raise ValueError(f"The text has only {len(words)} words.")
+    step = (len(words) - PROMPT_WORDS) // (ROUNDS - 1)
+    return [
+        f"{' '.join(words[start * step :][:PROMPT_WORDS])}\n\nA detailed summary of the text above:"
+        for start in range(ROUNDS)
+    ]
+
+
+def free_port() -> int:
+    """Ask the system for a port that no other program uses."""
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return int(probe.getsockname()[1])
 
 
 def row(name: str, ask: Callable[[str], Timing], prompts: Sequence[str]) -> dict[str, Any]:
@@ -67,20 +85,21 @@ def with_ollama(settings: Settings, prompts: Sequence[str]) -> dict[str, Any]:
 
 def with_llama_server(settings: Settings, program: Path, prompts: Sequence[str]) -> dict[str, Any]:
     """Measure the llama.cpp server with the same file, context and reply length."""
-    url = f"http://127.0.0.1:{PORT}"
+    port = free_port()
+    url = f"http://127.0.0.1:{port}"
     command = [str(program), "-m", str(model_file(settings)), "-c", str(settings.llm_context), "-np", "1",
-               "--n-gpu-layers", "99", "--host", "127.0.0.1", "--port", str(PORT)]  # fmt: skip
+               "--n-gpu-layers", "99", "--host", "127.0.0.1", "--port", str(port)]  # fmt: skip
     server = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # noqa: S603
     try:
         deadline = time.monotonic() + START_SECONDS
         while True:
+            if server.poll() is not None or time.monotonic() > deadline:
+                raise RuntimeError("The llama.cpp server did not start.")
             try:
                 if httpx.get(f"{url}/health").is_success:
                     break
             except httpx.TransportError:
                 pass
-            if server.poll() is not None or time.monotonic() > deadline:
-                raise RuntimeError("The llama.cpp server did not start.")
             time.sleep(0.5)
 
         def ask(prompt: str) -> Timing:
@@ -108,10 +127,7 @@ def main() -> None:
         path.read_text(encoding="utf-8") for path in sorted((options.repository / "corpus" / "source").glob("*.md"))
     )
     words = " ".join(part for part in text.split("\n\n") if len(part.split()) > MIN_WORDS).split()
-    prompts = [
-        f"{' '.join(words[start * PROMPT_WORDS : (start + 1) * PROMPT_WORDS])}\n\nA detailed summary of the text above:"
-        for start in range(ROUNDS)
-    ]
+    prompts = excerpts(words)
     ollama(settings, "/api/generate", {"model": settings.embed_model, "keep_alive": 0})
     rows = [with_ollama(settings, prompts), with_llama_server(settings, options.llama_server, prompts)]
     say(json.dumps(rows))

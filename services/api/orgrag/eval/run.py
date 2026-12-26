@@ -49,7 +49,7 @@ def markdown(report: dict[str, Any]) -> str:
         f"Command: `{program_name(report['command'])}`. "
         f"Answers by `{report['answer_model']}`, judged by `{report['judge_model']}`.",
         f"The gold set has {report['questions']} questions over {report['passages']} passages. "
-        "Intervals are 95 percent: Wilson for shares, bootstrap for ranks.",
+        "Intervals are 95 percent Wilson score intervals.",
         "",
         "## Access leaks",
         "",
