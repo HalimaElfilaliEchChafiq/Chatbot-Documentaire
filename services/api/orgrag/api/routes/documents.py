@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 from orgrag.api.deps import IdentityDep, Services, ServicesDep, WriterDep
 from orgrag.api.schemas import Created, Document, DocumentUpdate, PassageText, Scope
 from orgrag.core.auth import Identity
-from orgrag.core.errors import AppError, not_found
+from orgrag.core.errors import AppError, no_account, not_found
 from orgrag.ingestion.antivirus import is_infected
 from orgrag.ingestion.files import (
     MEGABYTE,
@@ -23,6 +23,7 @@ from orgrag.ingestion.files import (
     clean_filename,
     detect_type,
     size_limit,
+    stored_name,
     unsupported,
 )
 
@@ -37,6 +38,7 @@ from app.accessible_documents d join app.people p on p.id = d.owner_id
 """
 STATUS_POLL_SECONDS = 0.7
 STATUS_STREAM_SECONDS = 600
+OPENING_RECORD_MINUTES = 10
 
 
 @router.get("")
@@ -121,13 +123,17 @@ async def upload_document(
 ) -> Created:
     """Store a file and queue it for processing."""
     services.upload_limit.check(str(identity.subject))
+    async with services.database.session(identity) as connection:
+        if await connection.fetchval("select app.signed_in_person()") is None:
+            raise no_account()
     document_id = uuid4()
     filename = clean_filename(file.filename)
     folder = services.settings.files_dir / str(document_id)
     folder.mkdir(parents=True)
-    path = folder / filename
+    path = folder / "incoming"
     try:
         file_type, size, checksum = await _receive(services, file, path)
+        path = path.rename(folder / stored_name(file_type.media_type))
         await _insert(services, identity, {
             "id": document_id, "title": title.strip() or PurePath(filename).stem.replace("_", " ")[:200],
             "filename": filename, "scope": scope, "media_type": file_type.media_type, "size": size,
@@ -140,11 +146,14 @@ async def upload_document(
     return Created(id=document_id)
 
 
-async def _load(services: Services, identity: Identity, document_id: UUID, *, action: str | None = None) -> Document:
+async def _load(services: Services, identity: Identity, document_id: UUID, *, opened: bool = False) -> Document:
     async with services.database.session(identity) as connection:
         row = await connection.fetchrow(f"{SELECT} where d.id = $1", document_id)
-        if row is not None and action:
-            await connection.execute("select app.record_audit($1, 'document', $2)", action, str(document_id))
+        if row is not None and opened:
+            await connection.execute(
+                "select app.record_audit_once('document.opened', 'document', $1, $2)",
+                str(document_id), OPENING_RECORD_MINUTES,
+            )  # fmt: skip
     if row is None:
         raise not_found("Document")
     return Document(**dict(row))
@@ -159,8 +168,8 @@ async def read_document(document_id: UUID, identity: IdentityDep, services: Serv
 @router.get("/{document_id}/file")
 async def read_file(document_id: UUID, identity: IdentityDep, services: ServicesDep) -> FileResponse:
     """Serve the original file, with range requests for media players."""
-    document = await _load(services, identity, document_id, action="document.opened")
-    path = services.settings.files_dir / str(document_id) / document.filename
+    document = await _load(services, identity, document_id, opened=True)
+    path = services.settings.files_dir / str(document_id) / stored_name(document.media_type)
     if not path.is_file():
         raise not_found("File")
     headers = {
@@ -177,7 +186,7 @@ async def read_file(document_id: UUID, identity: IdentityDep, services: Services
 @router.get("/{document_id}/passages")
 async def read_passages(document_id: UUID, identity: IdentityDep, services: ServicesDep) -> list[PassageText]:
     """Return the extracted text in reading order."""
-    await _load(services, identity, document_id)
+    await _load(services, identity, document_id, opened=True)
     async with services.database.session(identity) as connection:
         rows = await connection.fetch(
             """select id, ordinal, content, section, page_start as page, t_start, t_end

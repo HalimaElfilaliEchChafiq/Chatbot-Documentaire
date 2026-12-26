@@ -6,6 +6,8 @@ from contextlib import aclosing
 from typing import Any
 from uuid import UUID, uuid4
 
+import anyio
+import asyncpg
 import structlog
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
@@ -13,7 +15,8 @@ from fastapi.responses import StreamingResponse
 from orgrag.api.deps import IdentityDep, Services, ServicesDep
 from orgrag.api.schemas import ChatMessage, Conversation, Question
 from orgrag.core.auth import Identity
-from orgrag.core.errors import AppError, not_found
+from orgrag.core.db import Connection
+from orgrag.core.errors import no_account, not_found
 from orgrag.generation.answer import Answer
 from orgrag.generation.prompt import HISTORY_TURNS, Message
 
@@ -21,9 +24,11 @@ router = APIRouter(prefix="/v1", tags=["chat"])
 log = structlog.get_logger()
 
 TITLE_LENGTH = 80
+SAVE_SECONDS = 10
+WITHDRAWN = "This answer used a document you can no longer open."
 INSERT_MESSAGE = """
-insert into app.messages (conversation_id, role, content, outcome, citations, timings)
-values ($1, $2, $3, $4, $5, $6)
+insert into app.messages (conversation_id, role, content, outcome, citations, document_ids, timings)
+values ($1, $2, $3, $4, $5, $6, $7)
 """
 
 
@@ -32,11 +37,19 @@ def sse(event: str, data: dict[str, Any]) -> str:
     return f"event: {event}\ndata: {json.dumps(data)}\n\n"
 
 
+async def _withdrawn(connection: Connection, rows: Sequence[asyncpg.Record]) -> set[int]:
+    """Return the ids of answers written from a document the caller can no longer open."""
+    used = {document for row in rows for document in row["document_ids"]}
+    found = await connection.fetch("select id from app.documents where id = any($1::uuid[])", list(used))
+    lost = used - {row["id"] for row in found}
+    return {row["id"] for row in rows if lost.intersection(row["document_ids"])}
+
+
 async def _open_conversation(services: Services, identity: Identity, body: Question) -> tuple[UUID, list[Message]]:
     """Create or load the conversation and store the question."""
     async with services.database.session(identity) as connection:
         if await connection.fetchval("select app.signed_in_person()") is None:
-            raise AppError(403, "no_account", "Your account is not linked to the org chart. Ask an administrator.")
+            raise no_account()
         if body.conversation_id is None:
             conversation_id = uuid4()
             await connection.execute(
@@ -51,12 +64,15 @@ async def _open_conversation(services: Services, identity: Identity, body: Quest
             if touched is None:
                 raise not_found("Conversation")
         history = await connection.fetch(
-            """select role, content from app.messages where conversation_id = $1
+            """select id, role, content, document_ids from app.messages where conversation_id = $1
                and outcome is distinct from 'failed' order by id desc limit $2""",
             conversation_id, HISTORY_TURNS,
         )  # fmt: skip
-        await connection.execute(INSERT_MESSAGE, conversation_id, "user", body.question, None, [], {})
-    return conversation_id, [{"role": row["role"], "content": row["content"]} for row in reversed(history)]
+        await connection.execute(INSERT_MESSAGE, conversation_id, "user", body.question, None, [], [], {})
+        withdrawn = await _withdrawn(connection, history)
+    return conversation_id, [
+        {"role": row["role"], "content": row["content"]} for row in reversed(history) if row["id"] not in withdrawn
+    ]
 
 
 async def _save(
@@ -66,17 +82,19 @@ async def _save(
     *,
     text: str,
     outcome: str,
+    documents: Sequence[UUID],
     answer: Answer | None,
 ) -> None:
+    """Store the reply and record it. While viewing as another person only the audit entry is written."""
     async with services.database.session(identity) as connection:
-        await connection.execute(
-            INSERT_MESSAGE, conversation_id, "assistant", text, outcome,
-            answer.citations if answer else [], answer.timings if answer else {},
-        )  # fmt: skip
-        documents = sorted({cited["document_id"] for cited in answer.citations}) if answer else []
+        if identity.view_as is None:
+            await connection.execute(
+                INSERT_MESSAGE, conversation_id, "assistant", text, outcome,
+                answer.citations if answer else [], list(documents), answer.timings if answer else {},
+            )  # fmt: skip
         await connection.execute(
             "select app.record_audit('chat.answered', 'conversation', $1, $2)",
-            str(conversation_id), {"outcome": outcome, "documents": documents},
+            str(conversation_id), {"outcome": outcome, "documents": sorted(map(str, documents))},
         )  # fmt: skip
 
 
@@ -85,43 +103,43 @@ async def _reply(
 ) -> AsyncIterator[str]:
     yield sse("start", {"conversation_id": str(conversation_id)})
     shown = ""
+    documents: Sequence[UUID] = ()
     saved = False
+
+    async def save(text: str, outcome: str, answer: Answer | None = None) -> None:
+        nonlocal saved
+        saved = True
+        await _save(services, identity, conversation_id, text=text, outcome=outcome, documents=documents, answer=answer)
+
     try:
         async with aclosing(services.answerer.stream(identity, question, history)) as events:
             async for event in events:
                 if event.kind == "stage":
+                    documents = event.documents or documents
                     yield sse("stage", {"text": event.text})
                 elif event.kind == "token":
                     shown += event.text
                     yield sse("token", {"text": event.text})
+                elif event.kind == "replace":
+                    shown = event.text
+                    yield sse("replace", {"text": event.text})
                 elif event.answer is not None:
                     answer = event.answer
-                    if identity.view_as is None:
-                        await _save(
-                            services, identity, conversation_id, text=answer.text, outcome=answer.outcome, answer=answer
-                        )
-                    saved = True
+                    await save(answer.text, answer.outcome, answer)
                     yield sse(
                         "done",
                         {"outcome": answer.outcome, "citations": answer.citations, "timings": answer.timings},
                     )
     except Exception:
         log.exception("answer_failed", conversation_id=str(conversation_id))
-        saved = True
-        if identity.view_as is None:
-            await _save(
-                services,
-                identity,
-                conversation_id,
-                text=shown or "No answer was produced.",
-                outcome="failed",
-                answer=None,
-            )
+        await save(shown or "No answer was produced.", "failed")
         yield sse("error", {"message": "The answer could not be completed. Try again in a moment."})
     finally:
-        # The client disconnected or pressed stop: keep what was already shown.
-        if not saved and shown and identity.view_as is None:
-            await _save(services, identity, conversation_id, text=shown, outcome="stopped", answer=None)
+        # The reader left or pressed stop: keep what was already shown. The request is being cancelled at this
+        # point, so the save has to be shielded from that cancellation.
+        if not saved and shown:
+            with anyio.move_on_after(SAVE_SECONDS, shield=True):
+                await save(shown, "stopped")
 
 
 @router.post("/chat")
@@ -159,21 +177,17 @@ async def read_conversation(conversation_id: UUID, identity: IdentityDep, servic
         if not await connection.fetchval("select 1 from app.conversations where id = $1", conversation_id):
             raise not_found("Conversation")
         rows = await connection.fetch(
-            """select id, role, content, outcome, citations, timings, created_at
+            """select id, role, content, outcome, citations, document_ids, timings, created_at
                from app.messages where conversation_id = $1 order by id""",
             conversation_id,
         )
-        cited = {UUID(entry["document_id"]) for row in rows for entry in row["citations"]}
-        allowed = {
-            str(row["id"])
-            for row in await connection.fetch("select id from app.documents where id = any($1::uuid[])", list(cited))
-        }
+        withdrawn = await _withdrawn(connection, rows)
     messages = []
     for row in rows:
-        withdrawn = any(entry["document_id"] not in allowed for entry in row["citations"])
-        content = "This answer used a document you can no longer open." if withdrawn else row["content"]
-        citations = [] if withdrawn else row["citations"]
-        messages.append(ChatMessage(**{**dict(row), "content": content, "citations": citations}))
+        values = {name: value for name, value in row.items() if name != "document_ids"}
+        if row["id"] in withdrawn:
+            values |= {"content": WITHDRAWN, "citations": []}
+        messages.append(ChatMessage(**values))
     return messages
 
 

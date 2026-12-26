@@ -72,7 +72,7 @@ def vision_model_reader() -> Reader:
 
     def read_page(image: Any) -> str:
         content = [{"type": "image", "image": image.convert("RGB")}, {"type": "text", "text": "OCR:"}]
-        size = {"shortest_edge": processor.image_processor.min_pixels, "longest_edge": MAX_PIXELS}
+        size = {"shortest_edge": processor.image_processor.size["shortest_edge"], "longest_edge": MAX_PIXELS}
         inputs = processor.apply_chat_template(
             [{"role": "user", "content": content}], add_generation_prompt=True, tokenize=True, return_dict=True,
             return_tensors="pt", processor_kwargs={"images_kwargs": {"size": size}},

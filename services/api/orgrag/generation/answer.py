@@ -5,6 +5,7 @@ from collections.abc import AsyncGenerator, AsyncIterator, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Any, Literal
+from uuid import UUID
 
 from orgrag.core.auth import Identity
 from orgrag.core.config import Settings
@@ -33,8 +34,9 @@ class Answer:
 class Event:
     """One step of the stream sent to the client."""
 
-    kind: Literal["stage", "token", "done"]
+    kind: Literal["stage", "token", "replace", "done"]
     text: str = ""
+    documents: tuple[UUID, ...] = ()
     answer: Answer | None = None
 
 
@@ -94,7 +96,8 @@ class Answerer:
         best = max((passage.relevance for passage in answer.passages), default=0.0)
         evidence = answer.passages if best >= threshold else []
         if evidence:
-            yield Event("stage", f"Reading {len(evidence)} passages")
+            documents = tuple(dict.fromkeys(passage.document_id for passage in evidence))
+            yield Event("stage", f"Reading {len(evidence)} passages", documents=documents)
             citations = CitationStream(len(evidence))
             async for text in self._visible(
                 answer_messages(answer.search_question, evidence, self._today or date.today()), citations
@@ -106,12 +109,12 @@ class Answerer:
                 citation(number, evidence[position - 1])
                 for position, number in sorted(citations.cited.items(), key=lambda item: item[1])
             ]
-        # A reply without any citation is not grounded, so it never counts as an answer.
+        # A reply without any citation is not grounded, so it is taken back and never counts as an answer.
         if not answer.citations:
             answer.outcome = "refused"
-        if not answer.text.strip():
+            shown = bool(answer.text.strip())
             answer.text = REFUSAL
-            yield Event("token", REFUSAL)
+            yield Event("replace" if shown else "token", REFUSAL)
         answer.timings["total_s"] = elapsed()
         yield Event("done", answer=answer)
 

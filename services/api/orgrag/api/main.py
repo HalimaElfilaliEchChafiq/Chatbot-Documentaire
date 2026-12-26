@@ -1,21 +1,20 @@
 """Application factory."""
 
 import asyncio
-import time
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
-from uuid import uuid4
 
 import asyncpg
 import httpx
-import structlog
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from prometheus_client import CONTENT_TYPE_LATEST, Histogram, generate_latest
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
+from starlette.exceptions import HTTPException
 
 from orgrag import __doc__ as description
-from orgrag.api.deps import Services
+from orgrag.api.deps import Services, bearer_token
+from orgrag.api.middleware import GuardBody, Observe, error_response
 from orgrag.api.routes import admin, chat, documents, people
 from orgrag.api.schemas import ErrorBody
 from orgrag.core.auth import TokenVerifier
@@ -28,14 +27,6 @@ from orgrag.generation.llm import create_model
 from orgrag.retrieval.embedding import Embedder
 from orgrag.retrieval.rerank import Reranker
 from orgrag.retrieval.search import Retriever
-
-log = structlog.get_logger()
-LATENCY = Histogram("orgrag_request_seconds", "Time to first byte by route", ["method", "route", "status"])
-SERVER_ERROR = 500
-
-
-def _error(status: int, code: str, message: str) -> JSONResponse:
-    return JSONResponse(ErrorBody(code=code, message=message).model_dump(), status)
 
 
 def _lifespan(settings: Settings) -> Callable[[FastAPI], AbstractAsyncContextManager[None]]:
@@ -58,20 +49,30 @@ def _lifespan(settings: Settings) -> Callable[[FastAPI], AbstractAsyncContextMan
 def _register_errors(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def expected(_: Request, error: AppError) -> JSONResponse:
-        return _error(error.status, error.code, error.message)
+        return error_response(error.status, error.code, error.message)
 
     @app.exception_handler(RequestValidationError)
     async def invalid(_: Request, error: RequestValidationError) -> JSONResponse:
         fields = ", ".join(str(entry["loc"][-1]) for entry in error.errors())
-        return _error(422, "invalid", f"Check these fields: {fields}.")
+        return error_response(422, "invalid", f"Check these fields: {fields}.")
+
+    @app.exception_handler(HTTPException)
+    async def refused(_: Request, error: HTTPException) -> JSONResponse:
+        code = {404: "not_found", 405: "not_allowed", 413: "too_large"}.get(error.status_code, "invalid")
+        return error_response(error.status_code, code, str(error.detail))
+
+    @app.exception_handler(asyncpg.RaiseError)
+    async def explained(_: Request, error: asyncpg.RaiseError) -> JSONResponse:
+        # Functions in the database raise these with a sentence written for the reader.
+        return error_response(409, "conflict", error.message or "This change is not possible.")
 
     @app.exception_handler(asyncpg.InsufficientPrivilegeError)
     async def forbidden(_: Request, __: asyncpg.InsufficientPrivilegeError) -> JSONResponse:
-        return _error(403, "forbidden", "You do not have permission to do this.")
+        return error_response(403, "forbidden", "You do not have permission to do this.")
 
     @app.exception_handler(asyncpg.IntegrityConstraintViolationError)
     async def conflict(_: Request, __: asyncpg.IntegrityConstraintViolationError) -> JSONResponse:
-        return _error(409, "conflict", "This change conflicts with existing data.")
+        return error_response(409, "conflict", "This change conflicts with existing data.")
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -84,24 +85,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )  # fmt: skip
     _register_errors(app)
 
-    @app.middleware("http")
-    async def observe(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
-        request_id = str(uuid4())
-        structlog.contextvars.bind_contextvars(request_id=request_id)
-        started = time.perf_counter()
-        status = SERVER_ERROR
-        try:
-            response = await call_next(request)
-            status = response.status_code
-        except Exception:
-            log.exception("unhandled_error")
-            response = _error(SERVER_ERROR, "internal", "Something went wrong on our side. Try again.")
-        finally:
-            route = getattr(request.scope.get("route"), "path", "unmatched")
-            LATENCY.labels(request.method, route, status).observe(time.perf_counter() - started)
-            structlog.contextvars.clear_contextvars()
-        response.headers["X-Request-Id"] = request_id
-        return response
+    async def authenticate(authorization: str | None) -> None:
+        services: Services = app.state.services
+        await services.verifier.verify(bearer_token(authorization))
+
+    # The last one added runs first.
+    app.add_middleware(
+        GuardBody, authenticate=authenticate, upload_mb=max(settings.max_document_mb, settings.max_media_mb)
+    )
+    app.add_middleware(Observe)
 
     @app.get("/healthz", include_in_schema=False)
     async def health(request: Request) -> dict[str, str]:

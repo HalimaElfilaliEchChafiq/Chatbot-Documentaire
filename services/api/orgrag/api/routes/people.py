@@ -6,7 +6,7 @@ from fastapi import APIRouter
 
 from orgrag.api.deps import IdentityDep, ServicesDep, WriterDep
 from orgrag.api.schemas import AccessEntry, Me, Person, PersonUpdate
-from orgrag.core.errors import AppError, not_found
+from orgrag.core.errors import AppError, no_account, not_found
 
 router = APIRouter(prefix="/v1", tags=["people"])
 
@@ -23,9 +23,7 @@ async def read_me(identity: IdentityDep, services: ServicesDep) -> Me:
     async with services.database.session(identity) as connection:
         ids = await connection.fetchrow("select app.signed_in_person() as signed_in, app.current_person() as current")
         if ids is None or ids["signed_in"] is None:
-            raise AppError(403, "no_account", "Your account is not linked to the org chart. Ask an administrator.")
-        if identity.view_as is not None:
-            await connection.execute("select app.record_audit('view_as.opened', 'person', $1)", str(identity.view_as))
+            raise no_account()
         current = await connection.fetchrow(f"{PERSON} where id = $1", ids["current"])
     if identity.view_as is None:
         return Me(person=Person(**dict(current or {})), viewing_as=None)
@@ -68,3 +66,10 @@ async def update_person(person_id: UUID, body: PersonUpdate, identity: WriterDep
             await connection.execute("select app.set_person_role($1, $2::text::app.person_role)", person_id, body.role)
         if body.is_active is not None:
             await connection.execute("select app.set_person_active($1, $2)", person_id, body.is_active)
+
+
+@router.post("/people/{person_id}/invitation", status_code=204)
+async def resend_invitation(person_id: UUID, identity: WriterDep, services: ServicesDep) -> None:
+    """Send the invitation again. Administrators only, enforced by the database."""
+    async with services.database.session(identity) as connection:
+        await connection.execute("select app.resend_invitation($1)", person_id)

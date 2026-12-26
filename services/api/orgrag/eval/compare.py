@@ -221,8 +221,9 @@ def speech(corpus: Path) -> list[dict[str, Any]]:
     from faster_whisper import BatchedInferencePipeline, WhisperModel, decode_audio
     from transformers.models.whisper.english_normalizer import EnglishTextNormalizer
 
-    from orgrag.ingestion.parsers import CPU_WHISPER, GPU_WHISPER
+    from orgrag.ingestion.parsers import CPU_WHISPER, GPU_WHISPER, load_cuda_12
 
+    load_cuda_12()
     normal: Callable[[str], str] = EnglishTextNormalizer({})
     entries = json.loads((corpus / "manifest.json").read_text(encoding="utf-8"))
     clips = [
@@ -262,7 +263,7 @@ def speech(corpus: Path) -> list[dict[str, Any]]:
         seconds = time.perf_counter() - started
         rows.append({
             "name": name, "audio_s": round(duration, 1), "seconds": round(seconds, 2),
-            "times_real_time": round(duration / seconds, 1), "memory_mib": graphics_memory() - before,
+            "times_real_time": round(duration / seconds, 1), "memory_mib": max(graphics_memory() - before, 0),
             "word_error_rate": round(jiwer.wer([reference for _, reference in clips], texts), 4),
         })  # fmt: skip
         say(json.dumps(rows[-1]))

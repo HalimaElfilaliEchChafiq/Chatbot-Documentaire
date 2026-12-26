@@ -56,7 +56,8 @@ class Retriever:
         self, identity: Identity, question: str, limit: int, mode: SearchMode = "hybrid"
     ) -> list[Passage]:
         """Run the SQL search with the caller's rights."""
-        vector = vector_literal(await self._embedder.query(question))
+        # Keyword search needs no vector, so its measured time does not include one.
+        vector = None if mode == "lexical" else vector_literal(await self._embedder.query(question))
         async with self._database.session(identity) as connection:
             rows = await connection.fetch(SEARCH, question, vector, self._embedder.model_id, limit, mode)
         return [Passage(**{name: row[name] for name in FIELDS}, relevance=float(row["score"])) for row in rows]

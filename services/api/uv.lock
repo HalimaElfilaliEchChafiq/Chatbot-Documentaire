@@ -1807,6 +1807,7 @@ name = "orgrag"
 version = "1.0.0"
 source = { editable = "." }
 dependencies = [
+    { name = "anyio" },
     { name = "asyncpg" },
     { name = "email-validator" },
     { name = "fastapi" },
@@ -1865,6 +1866,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "anyio", specifier = ">=4.9" },
     { name = "asyncpg", specifier = ">=0.32,<0.33" },
     { name = "docling", marker = "extra == 'cpu'", specifier = ">=2.159,<3" },
     { name = "docling", marker = "extra == 'gpu'", specifier = ">=2.159,<3" },

@@ -14,6 +14,7 @@ from orgrag.core.config import Settings
 
 type Connection = asyncpg.pool.PoolConnectionProxy[asyncpg.Record]
 
+VIEW_AS_RECORD_MINUTES = 30
 ASSUME_IDENTITY = """
 select set_config('request.jwt.claims', $1, true),
        set_config('app.view_as', $2, true),
@@ -53,6 +54,11 @@ class Database:
         claims = json.dumps({"sub": str(identity.subject), "role": "authenticated"})
         async with self._pool.acquire() as connection, connection.transaction():
             await connection.execute(ASSUME_IDENTITY, claims, str(identity.view_as or ""))
+            if identity.view_as is not None:
+                await connection.execute(
+                    "select app.record_audit_once('view_as.used', 'person', $1, $2)",
+                    str(identity.view_as), VIEW_AS_RECORD_MINUTES,
+                )  # fmt: skip
             yield connection
 
     @asynccontextmanager

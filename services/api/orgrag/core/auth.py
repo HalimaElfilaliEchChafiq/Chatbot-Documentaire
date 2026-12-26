@@ -7,10 +7,12 @@ from uuid import UUID
 
 import httpx
 import jwt
+import structlog
 
 from orgrag.core.config import Settings
 from orgrag.core.errors import AppError
 
+log = structlog.get_logger()
 KEY_CACHE_SECONDS = 600
 KEY_REFRESH_COOLDOWN_SECONDS = 10
 
@@ -31,17 +33,30 @@ class TokenVerifier:
         self._http = http
         self._keys: dict[str, jwt.PyJWK] = {}
         self._fetched_at = float("-inf")
+        self._tried_at = float("-inf")
         self._lock = asyncio.Lock()
+
+    async def _refresh(self) -> None:
+        """Fetch the key set. While the account service is unreachable, known keys stay in use."""
+        self._tried_at = time.monotonic()
+        try:
+            response = await self._http.get(f"{self._settings.auth_url}/.well-known/jwks.json")
+            response.raise_for_status()
+            self._keys = {key["kid"]: jwt.PyJWK(key) for key in response.json()["keys"]}
+        except (httpx.HTTPError, ValueError, KeyError, jwt.PyJWTError) as error:
+            log.warning("signing_keys_unavailable", error=type(error).__name__)
+            if not self._keys:
+                self._tried_at = float("-inf")
+                raise AppError(503, "unavailable", "Sign-in is not available right now. Try again shortly.") from error
+        else:
+            self._fetched_at = self._tried_at
 
     async def _key(self, key_id: str) -> jwt.PyJWK:
         async with self._lock:
-            age = time.monotonic() - self._fetched_at
-            unknown = key_id not in self._keys and age > KEY_REFRESH_COOLDOWN_SECONDS
-            if unknown or age > KEY_CACHE_SECONDS:
-                response = await self._http.get(f"{self._settings.auth_url}/.well-known/jwks.json")
-                response.raise_for_status()
-                self._keys = {key["kid"]: jwt.PyJWK(key) for key in response.json()["keys"]}
-                self._fetched_at = time.monotonic()
+            now = time.monotonic()
+            outdated = key_id not in self._keys or now - self._fetched_at > KEY_CACHE_SECONDS
+            if outdated and now - self._tried_at > KEY_REFRESH_COOLDOWN_SECONDS:
+                await self._refresh()
         if key_id not in self._keys:
             raise jwt.InvalidKeyError("unknown signing key")
         return self._keys[key_id]

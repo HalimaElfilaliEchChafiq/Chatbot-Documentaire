@@ -34,16 +34,21 @@ def get_services(request: Request) -> Services:
 ServicesDep = Annotated[Services, Depends(get_services)]
 
 
+def bearer_token(authorization: str | None) -> str:
+    """Return the token of an Authorization header, or raise a 401 error."""
+    scheme, _, token = (authorization or "").partition(" ")
+    if scheme.lower() != "bearer" or not token:
+        raise AppError(401, "unauthenticated", "Sign in to continue.")
+    return token
+
+
 async def get_identity(
     services: ServicesDep,
     authorization: Annotated[str | None, Header()] = None,
     x_view_as: Annotated[UUID | None, Header()] = None,
 ) -> Identity:
     """Verify the bearer token. The database decides whether viewing as another person is allowed."""
-    scheme, _, token = (authorization or "").partition(" ")
-    if scheme.lower() != "bearer" or not token:
-        raise AppError(401, "unauthenticated", "Sign in to continue.")
-    return Identity(await services.verifier.verify(token), x_view_as)
+    return Identity(await services.verifier.verify(bearer_token(authorization)), x_view_as)
 
 
 IdentityDep = Annotated[Identity, Depends(get_identity)]

@@ -61,6 +61,10 @@ STOP_WORDS = frozenset(
 )
 
 
+class ModelError(Exception):
+    """The model server reported a problem or stopped before the reply was complete."""
+
+
 class LanguageModel(Protocol):
     """Anything that can stream a reply to a list of messages."""
 
@@ -94,8 +98,16 @@ class OllamaModel:
         async with self._http.stream("POST", url, json=payload, timeout=TIMEOUT) as response:
             response.raise_for_status()
             async for line in response.aiter_lines():
-                if line and (text := json.loads(line).get("message", {}).get("content")):
+                if not line:
+                    continue
+                part = json.loads(line)
+                if "error" in part:
+                    raise ModelError(str(part["error"]))
+                if text := part.get("message", {}).get("content"):
                     yield text
+                if part.get("done"):
+                    return
+        raise ModelError("the reply ended early")
 
 
 class OpenAICompatibleModel:
@@ -116,15 +128,24 @@ class OpenAICompatibleModel:
         }
         headers = {"Authorization": f"Bearer {self._settings.openai_api_key}"}
         url = f"{self._settings.openai_base_url}/chat/completions"
+        finished = False
         async with self._http.stream("POST", url, json=payload, headers=headers, timeout=TIMEOUT) as response:
             response.raise_for_status()
             async for line in response.aiter_lines():
-                data = line.removeprefix("data: ")
-                if data in {line, "[DONE]"}:
+                data = line.removeprefix("data:").strip()
+                if not line.startswith("data:"):
                     continue
-                choices = json.loads(data).get("choices") or [{}]
-                if text := choices[0].get("delta", {}).get("content"):
+                if data == "[DONE]":
+                    return
+                part = json.loads(data)
+                if part.get("error"):
+                    raise ModelError(str(part["error"]))
+                choice = (part.get("choices") or [{}])[0]
+                if text := choice.get("delta", {}).get("content"):
                     yield text
+                finished = finished or bool(choice.get("finish_reason"))
+        if not finished:
+            raise ModelError("the reply ended early")
 
 
 class ExtractiveModel:

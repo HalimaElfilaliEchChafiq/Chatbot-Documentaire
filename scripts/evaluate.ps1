@@ -8,6 +8,6 @@
 param([ValidateSet('gpu', 'cpu')][string]$Accelerator = 'gpu')
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot)
-. "$PSScriptRoot/environment.ps1"
+. "$PSScriptRoot/environment.ps1" -Accelerator $Accelerator
 uv sync --project services/api --locked --extra $Accelerator --quiet
 uv run --project services/api --no-sync orgrag-evaluate
