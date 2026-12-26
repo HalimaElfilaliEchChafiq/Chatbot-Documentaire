@@ -15,7 +15,7 @@ describe('format', () => {
   });
 
   it('explains each access rule', () => {
-    expect(explainRule('owner', 'Ada')).toBe('Your own document');
+    expect(explainRule('owner', 'Ada')).toBe('You own it');
     expect(explainRule('reports_to_you', 'Ada')).toContain('who reports to you');
     expect(explainRule('shared_from_above', 'Ada')).toContain('who is above you');
   });

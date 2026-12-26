@@ -1,11 +1,14 @@
 import type { LucideIcon } from 'lucide-react';
 import { ToggleGroup } from 'radix-ui';
 
+import { cn } from '~/lib/cn';
+
 export type SegmentOption<Value extends string> = {
   value: Value;
   label: string;
   count?: number;
   icon?: LucideIcon;
+  iconClass?: string;
 };
 
 type SegmentedProps<Value extends string> = {
@@ -29,9 +32,14 @@ export function Segmented<Value extends string>({ label, value, options, onChang
         <ToggleGroup.Item
           key={option.value}
           value={option.value}
-          className="flex h-full items-center gap-1.5 rounded-sm px-2.5 text-sm font-medium text-ink-soft transition-colors hover:text-ink data-[state=on]:bg-ink data-[state=on]:text-white"
+          className="group flex h-full items-center gap-1.5 rounded-sm px-2.5 text-sm font-medium text-ink-soft transition-colors hover:text-ink data-[state=on]:bg-ink data-[state=on]:text-white"
         >
-          {option.icon ? <option.icon className="size-3.5 max-md:hidden" aria-hidden /> : null}
+          {option.icon ? (
+            <option.icon
+              className={cn('size-3.5 group-data-[state=on]:text-white max-md:hidden', option.iconClass)}
+              aria-hidden
+            />
+          ) : null}
           {option.label}
           {option.count === undefined ? null : (
             <span className="font-mono text-xs opacity-80">{option.count}</span>

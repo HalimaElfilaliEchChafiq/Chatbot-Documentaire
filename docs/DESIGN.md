@@ -122,7 +122,10 @@ A reviewer who had seen only the screens and this brief graded them. These are t
 | Access     | A small team left the chart almost empty                              | Charts with few rows list the files of each person                          |
 | Requests   | An administrator approved a number, not a list                        | The documents are listed, and the reporting line is drawn as in the chart   |
 | Audit      | Hidden titles made different files look the same                      | A document number, a filter by day and an export                            |
-| Ask        | Topics such as "Where we are" mean nothing alone                      | Vague headings are left out; topic, scope and document stand in columns     |
+| Ask        | Topics such as "Where we are" mean nothing alone                      | Vague headings are left out and whole questions are shown                   |
 | Library    | On a phone the order could not be seen, and the file type was missing | A control for newest or oldest first, and an icon for the type              |
 | Shell      | "Ask" and the open question were both marked as selected              | "Ask" stands for a new question; a stored one is marked in its own list     |
 | Admin      | Pages stopped at two thirds of a wide screen                          | Lists use the full width, and the evaluation has two columns                |
+| Audit      | One column mixed titles, owners and outcomes                          | A subject with its number, and a result                                     |
+| Evaluation | Definitions took more room than results                               | One line for each measure, a legend and a labelled scale                    |
+| All        | "Own document", "you own it" and "owned by you" meant the same        | One wording, and scope colours in the filters as well                       |

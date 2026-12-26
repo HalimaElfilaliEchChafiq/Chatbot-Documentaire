@@ -63,7 +63,7 @@ const NODE_TONE: Record<Relation, string> = {
   self: 'border-ink bg-ink text-white',
   above: 'border-corporate bg-corporate-soft text-ink',
   below: 'border-team bg-team-soft text-ink',
-  unrelated: 'border-line bg-surface text-ink-soft hover:border-line-strong hover:text-ink',
+  unrelated: 'border-line bg-surface text-ink hover:border-line-strong',
 };
 
 function NodeButton({

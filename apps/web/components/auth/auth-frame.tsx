@@ -46,7 +46,7 @@ export function AuthFrame({ title, children }: { title: string; children: ReactN
   return (
     <main className="grid min-h-dvh lg:grid-cols-[minmax(28rem,2fr)_3fr]">
       <div className="flex flex-col bg-surface px-6 py-8 sm:px-12">
-        <div className="mx-auto w-full max-w-sm text-accent">
+        <div className="mx-auto w-full max-w-sm text-ink">
           <Logo />
         </div>
         <div className="mx-auto my-auto w-full max-w-sm py-10">

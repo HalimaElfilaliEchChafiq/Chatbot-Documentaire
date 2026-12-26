@@ -58,44 +58,46 @@ const REFERENCE_LENGTH = 8;
 const SYSTEM = 'System';
 const counted = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`;
 
-/** What an entry is about, in words. A title is shown only when the reader may open the document. */
-function describe({ detail, actor_name: actor, ...entry }: AuditEntry, names: Map<string, string>): string {
-  // The person column already names the colleague.
-  if (entry.action === 'view_as.used') return 'Read-only visit';
+/** Whom or what an entry is about. A title is shown only when the reader may open the document. */
+function subject({ detail, actor_name: actor, ...entry }: AuditEntry, names: Map<string, string>): string {
   const target = entry.target_id ? names.get(entry.target_id) : undefined;
-  if (typeof detail.outcome === 'string') {
-    const outcome = OUTCOMES[detail.outcome] ?? detail.outcome;
-    const read = Array.isArray(detail.documents) ? detail.documents.length : 0;
-    if (read === 0) return `${outcome}.`;
-    const cited = typeof detail.cited === 'number' && detail.cited > 0 ? `, ${detail.cited} cited` : '';
-    return `${outcome}. ${counted(read, 'document')} consulted${cited}.`;
-  }
-  if (entry.target_type === 'document') {
-    if (target) return target;
-    const scope = SCOPE_LABEL[detail.scope as Scope] ?? 'A';
-    const owner = typeof detail.owner_id === 'string' ? names.get(detail.owner_id) : actor;
-    return owner ? `${scope} file of ${owner}` : `${scope} file`;
-  }
-  return target ?? '';
+  if (target) return target;
+  if (entry.target_type !== 'document') return '';
+  const scope = SCOPE_LABEL[detail.scope as Scope] ?? 'A';
+  const owner = typeof detail.owner_id === 'string' ? names.get(detail.owner_id) : actor;
+  return owner ? `${scope} document of ${owner}` : `${scope} document`;
+}
+
+/** What came of a question. */
+function result({ detail, action }: AuditEntry): string {
+  // The person column already names the colleague.
+  if (action === 'view_as.used') return 'Read-only visit';
+  if (typeof detail.outcome !== 'string') return '';
+  const outcome = OUTCOMES[detail.outcome] ?? detail.outcome;
+  const read = Array.isArray(detail.documents) ? detail.documents.length : 0;
+  if (read === 0) return outcome;
+  const cited = typeof detail.cited === 'number' && detail.cited > 0 ? `, ${detail.cited} cited` : '';
+  return `${outcome}, ${counted(read, 'document')} consulted${cited}`;
 }
 
 /** The start of the document's number. It tells two files apart without showing a title. */
 const reference = ({ target_type: type, target_id: id }: AuditEntry) =>
   type === 'document' ? (id?.slice(0, REFERENCE_LENGTH) ?? '') : '';
 
-const HEADINGS = ['Time', 'Person', 'Viewing as', 'Activity', 'Detail', 'Document'];
+const HEADINGS = ['Time', 'Person', 'Viewing as', 'Activity', 'Subject', 'Document number', 'Result'];
 
-function toRows(entries: AuditEntry[], names: Map<string, string>): string[][] {
-  const rows = entries.map((entry) => [
+const toRows = (entries: AuditEntry[], names: Map<string, string>): string[][] => [
+  HEADINGS,
+  ...entries.map((entry) => [
     entry.at,
     entry.actor_name ?? SYSTEM,
     entry.viewing_as_name ?? '',
     labelOf(entry.action),
-    describe(entry, names),
+    subject(entry, names),
     entry.target_type === 'document' ? (entry.target_id ?? '') : '',
-  ]);
-  return [HEADINGS, ...rows];
-}
+    result(entry),
+  ]),
+];
 
 export function AuditTab() {
   const audit = useAudit();
@@ -183,10 +185,10 @@ export function AuditTab() {
           <thead>
             <tr className="border-b text-left text-sm text-ink-soft">
               <th className="w-32 py-2 pr-2 pl-4 font-medium md:pl-8">Time</th>
-              <th className="w-64 p-2 font-medium">Person</th>
+              <th className="w-52 p-2 font-medium">Person</th>
               <th className="w-72 p-2 font-medium">Activity</th>
-              <th className="p-2 font-medium">Detail</th>
-              <th className="w-36 py-2 pr-4 pl-2 font-medium md:pr-8">Document</th>
+              <th className="w-[34%] p-2 font-medium">Subject</th>
+              <th className="py-2 pr-4 pl-2 font-medium md:pr-8">Result</th>
             </tr>
           </thead>
           <tbody>
@@ -229,10 +231,11 @@ export function AuditTab() {
                         {labelOf(entry.action)}
                       </span>
                     </td>
-                    <td className="p-2 py-1.5 text-ink-soft">{describe(entry, titles)}</td>
-                    <td className="py-1.5 pr-4 pl-2 font-mono text-xs text-ink-faint md:pr-8">
-                      {reference(entry)}
+                    <td className="p-2 py-1.5">
+                      {subject(entry, titles)}
+                      <span className="ml-2 font-mono text-xs text-ink-faint">{reference(entry)}</span>
                     </td>
+                    <td className="py-1.5 pr-4 pl-2 text-ink-soft md:pr-8">{result(entry)}</td>
                   </tr>
                 </Fragment>
               );

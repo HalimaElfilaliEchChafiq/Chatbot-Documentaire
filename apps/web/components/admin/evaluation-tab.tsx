@@ -16,6 +16,16 @@ const TARGETS: Record<string, number> = {
   'Refuses when access is missing': 0.9,
 };
 
+/** The meaning of each measure in one line. The report holds the full definitions. */
+const IN_SHORT: Record<string, string> = {
+  Faithful: 'Cited passages support every statement.',
+  'Key facts stated': 'Every required number or name is given.',
+  Correct: 'The answer matches the reference.',
+  'Refuses when nothing is documented': 'No document holds the answer.',
+  'Refuses when access is missing': 'The person cannot open the source.',
+  'Never uses a protected document': 'The model saw permitted passages only.',
+};
+
 const percent = (value: number) => `${(value * 100).toFixed(0)}%`;
 
 type EstimateProps = { estimate: Estimate; muted?: boolean; target?: number };
@@ -85,13 +95,40 @@ function Interval({ estimate }: { estimate: Estimate }) {
   );
 }
 
+/** Whether a target was reached, beside the name of the measure. */
 function Target({ value, target }: { value: number; target?: number }) {
   if (!target) return null;
   const reached = value >= target;
   return (
-    <span className={cn('block text-sm font-medium', reached ? 'text-success' : 'text-warning')}>
-      Target {percent(target)}, {reached ? 'reached' : 'not reached'}
+    <span className={cn('text-sm font-medium whitespace-nowrap', reached ? 'text-success' : 'text-warning')}>
+      {reached ? 'Target reached' : 'Below target'}
     </span>
+  );
+}
+
+/** The ends of the scale and the meaning of its marks, once above all rows. */
+function Legend() {
+  return (
+    <div className="grid items-end gap-x-6 text-xs text-ink-soft md:grid-cols-[22rem_1fr]" aria-hidden>
+      <span className="flex items-center gap-4">
+        <span className="flex items-center gap-1.5">
+          <span className="size-2.5 rounded-full bg-accent" /> Result
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-2 w-5 rounded-sm bg-accent/35" /> 95% interval
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-3.5 w-0.5 bg-warning" /> Target
+        </span>
+      </span>
+      <span className="grid grid-cols-[3rem_1fr_6.5rem] gap-3">
+        <span className="col-start-2 flex justify-between">
+          <span>0%</span>
+          <span>50%</span>
+          <span>100%</span>
+        </span>
+      </span>
+    </div>
   );
 }
 
@@ -102,7 +139,9 @@ function Summary({ report }: { report: Evaluation }) {
   return (
     <p className="max-w-4xl text-lg text-pretty min-[1800px]:col-span-2">
       <strong className="font-semibold">
-        {report.leakage.leaks === 0 ? 'No protected passage was found.' : 'Protected passages were found.'}
+        {report.leakage.leaks === 0
+          ? 'No search returned a protected passage.'
+          : 'Searches returned protected passages.'}
       </strong>{' '}
       {measured.length - missed.length} of {measured.length} answer targets reached
       {missed.length > 0
@@ -139,16 +178,16 @@ export function EvaluationTab() {
           <h2 id="leakage" className="text-lg font-semibold">
             Access leaks
           </h2>
-          <p className="mt-1 mb-4 flex items-end gap-4">
+          <p className="mt-1 mb-4 flex items-baseline gap-2">
             <span
               className={cn(
-                'text-[4rem] leading-none font-semibold tracking-tight tabular-nums',
+                'text-2xl leading-none font-semibold',
                 leakage.leaks > 0 ? 'text-danger' : 'text-success',
               )}
             >
               {leakage.leaks}
             </span>
-            <span className="max-w-md pb-1 text-pretty text-ink-soft">
+            <span className="text-pretty text-ink-soft">
               of {leakage.queries.toLocaleString('en')} hostile searches returned a passage that the person
               may not read.
             </span>
@@ -167,9 +206,8 @@ export function EvaluationTab() {
             Finding the right passage
           </h2>
           <p className="mb-3 max-w-3xl text-pretty text-ink-soft">
-            How often the source of the answer is among the first five passages, over{' '}
-            {data.retrieval[0]?.recall_at_5.n} questions. Rank score is the mean reciprocal rank: 1 means that
-            the source always comes first.
+            The source of the answer is among the first five passages, over {data.retrieval[0]?.recall_at_5.n}{' '}
+            questions. Rank score is 1 when it always comes first.
           </p>
           <div className="overflow-x-auto" tabIndex={0} role="region" aria-labelledby="retrieval">
             <table className="w-full min-w-176 border-collapse whitespace-nowrap">
@@ -206,23 +244,32 @@ export function EvaluationTab() {
             </table>
           </div>
         </section>
+        <section aria-labelledby="method">
+          <h2 id="method" className="text-lg font-semibold">
+            How this was measured
+          </h2>
+          <p className="text-ink-soft">
+            Measured on {formatDate(data.generated_at)}. Answers by <Name>{data.answer_model}</Name>, judged
+            by <Name>{data.judge_model}</Name>, on {data.hardware}, commit <Name>{data.commit}</Name>.
+          </p>
+        </section>
       </div>
       <section aria-labelledby="answers">
         <h2 id="answers" className="text-lg font-semibold">
           Answer quality
         </h2>
-        <p className="text-ink-soft">
-          Each scale runs from 0% to 100%. The dot is the result, the band its 95% interval, the amber line a
-          target set before the measurement.
-        </p>
+        <div className="mt-3">
+          <Legend />
+        </div>
         <dl className="mt-3 divide-y">
           {data.answers.map(({ name, meaning, result }) => (
             <div key={name} className="grid items-center gap-x-6 gap-y-1 py-4 md:grid-cols-[22rem_1fr]">
               <dt>
                 <span className="font-medium">{name}</span>
                 <span className="ml-2 text-sm text-ink-faint">{result.n} questions</span>
-                <span className="block text-sm text-ink-soft">{meaning}</span>
-                <Target value={result.value} target={TARGETS[name]} />
+                <span className="block text-sm text-ink-soft">
+                  {IN_SHORT[name] ?? meaning} <Target value={result.value} target={TARGETS[name]} />
+                </span>
               </dt>
               <dd className="grid grid-cols-[3rem_1fr_6.5rem] items-center gap-3">
                 <span className="tabular-nums">{percent(result.value)}</span>
@@ -232,15 +279,6 @@ export function EvaluationTab() {
             </div>
           ))}
         </dl>
-      </section>
-      <section aria-labelledby="method">
-        <h2 id="method" className="text-lg font-semibold">
-          How this was measured
-        </h2>
-        <p className="text-ink-soft">
-          Measured on {formatDate(data.generated_at)}. Answers by <Name>{data.answer_model}</Name>, judged by{' '}
-          <Name>{data.judge_model}</Name>, on {data.hardware}, commit <Name>{data.commit}</Name>.
-        </p>
       </section>
     </div>
   );

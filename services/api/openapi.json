@@ -2665,17 +2665,6 @@
             "format": "uuid",
             "title": "Document Id"
           },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "scope": {
-            "$ref": "#/components/schemas/Scope"
-          },
-          "topic": {
-            "type": "string",
-            "title": "Topic"
-          },
           "question": {
             "type": "string",
             "title": "Question"
@@ -2684,9 +2673,6 @@
         "type": "object",
         "required": [
           "document_id",
-          "title",
-          "scope",
-          "topic",
           "question"
         ],
         "title": "Suggestion",

@@ -31,7 +31,7 @@ function heading(rule: Rule, name: string, isReader: boolean): { title: string; 
   }
   if (rule === 'owner') {
     return {
-      title: isReader ? 'Owned by you' : `Owned by ${name}`,
+      title: isReader ? 'You own' : `${name} owns`,
       why: isReader ? 'You can always open your own files.' : 'An owner can always open their own files.',
     };
   }

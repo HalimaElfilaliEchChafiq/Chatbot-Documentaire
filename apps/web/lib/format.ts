@@ -52,9 +52,9 @@ export const SCOPE_HELP: Record<Scope, string> = {
 };
 
 export function explainRule(rule: Rule, ownerName: string): string {
-  if (rule === 'owner') return 'Your own document';
-  if (rule === 'reports_to_you') return `Team file of ${ownerName}, who reports to you`;
-  return `Corporate file of ${ownerName}, who is above you`;
+  if (rule === 'owner') return 'You own it';
+  if (rule === 'reports_to_you') return `Team document of ${ownerName}, who reports to you`;
+  return `Corporate document of ${ownerName}, who is above you`;
 }
 
 /** The same reason in a few words. */
