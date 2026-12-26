@@ -12,7 +12,9 @@ from orgrag.ingestion.blocks import Block, Box, ParsedDocument
 type Progress = Callable[[float], None]
 GPU_WHISPER = ("dropbox-dash/faster-whisper-large-v3-turbo", "0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf")
 CPU_WHISPER = ("Systran/faster-whisper-small", "536b0662742c02347bc0e980a01041f333bce120")
-WHISPER_BATCH = 8
+# Whole numbers for the weights halve the graphics memory of the model and leave the text the same.
+GPU_COMPUTE = "int8_float16"
+WHISPER_BATCH = 2
 SEGMENT_SECONDS = 25.0
 CSV_SAMPLE = 4096
 
@@ -155,16 +157,21 @@ def _whisper(device: str, model: str) -> Any:
         name, revision = model, None  # type: ignore[assignment]
     if device == "cuda":
         load_cuda_12()
-    compute = "float16" if device == "cuda" else "int8"
+    compute = GPU_COMPUTE if device == "cuda" else "int8"
     return BatchedInferencePipeline(WhisperModel(name, device=device, compute_type=compute, revision=revision))
 
 
-def release_models() -> None:
-    """Free the layout and speech models, so that their video memory is available to the language model again."""
+def release_models(*, speech: bool = True, layout: bool = True) -> None:
+    """Free the speech and layout models, so that their video memory is available to others again."""
     import gc
 
-    _whisper.cache_clear()
-    converter.cache_clear()
+    loaded = (speech and _whisper.cache_info().currsize) or (layout and converter.cache_info().currsize)
+    if speech:
+        _whisper.cache_clear()
+    if layout:
+        converter.cache_clear()
+    if not loaded:
+        return
     gc.collect()
     release_video_memory()
 
@@ -209,11 +216,15 @@ def parse_speech(path: Path, device: str, model: str, progress: Progress) -> Par
 
 def parse(path: Path, media_type: str, device: str, whisper_model: str, progress: Progress) -> ParsedDocument:
     """Parse any supported file, or raise `UnreadableFileError`."""
+    # The card also holds the models that answer questions, so only one kind of reading model stays loaded.
     if media_type.startswith(("audio/", "video/")):
+        release_models(speech=False)
         parsed = parse_speech(path, device, whisper_model, progress)
         problem = "No speech was found in this recording."
     else:
         readers = {"text/plain": parse_text, "text/csv": parse_table}
+        if media_type not in readers:
+            release_models(layout=False)
         parsed = readers[media_type](path) if media_type in readers else parse_document(path, device)
         problem = "No text was found in this file."
     if not parsed.blocks:

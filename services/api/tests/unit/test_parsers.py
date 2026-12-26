@@ -11,6 +11,7 @@ from docling_core.types.doc.labels import DocItemLabel
 
 from orgrag.core.config import Settings
 from orgrag.ingestion import parsers
+from orgrag.ingestion.blocks import Block
 from orgrag.retrieval.rerank import Reranker
 
 
@@ -143,3 +144,16 @@ def test_a_heading_without_text_is_kept(monkeypatch: pytest.MonkeyPatch, tmp_pat
         ("Safety week / Report near misses", "Use the yellow form."),
         ("Safety week", "Thank you"),
     ]
+
+
+def test_only_one_kind_of_reading_model_stays_loaded(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    released: list[dict[str, bool]] = []
+    parsed = parsers.ParsedDocument([Block("Text")])
+    monkeypatch.setattr(parsers, "release_models", lambda **kinds: released.append(kinds))
+    monkeypatch.setattr(parsers, "parse_speech", lambda *_: parsed)
+    monkeypatch.setattr(parsers, "parse_document", lambda *_: parsed)
+
+    parsers.parse(tmp_path / "meeting.mp3", "audio/mpeg", "cuda", "", lambda _: None)
+    parsers.parse(tmp_path / "report.pdf", "application/pdf", "cuda", "", lambda _: None)
+
+    assert released == [{"speech": False}, {"layout": False}]

@@ -236,7 +236,7 @@ def speech(corpus: Path) -> list[dict[str, Any]]:
     from faster_whisper import BatchedInferencePipeline, WhisperModel, decode_audio
     from transformers.models.whisper.english_normalizer import EnglishTextNormalizer
 
-    from orgrag.ingestion.parsers import CPU_WHISPER, GPU_WHISPER, load_cuda_12
+    from orgrag.ingestion.parsers import CPU_WHISPER, GPU_COMPUTE, GPU_WHISPER, WHISPER_BATCH, load_cuda_12
 
     load_cuda_12()
     normal: Callable[[str], str] = EnglishTextNormalizer({})
@@ -254,7 +254,9 @@ def speech(corpus: Path) -> list[dict[str, Any]]:
         )
 
         def transcribe(audio: Any) -> str:
-            return " ".join(segment.text for segment in model.transcribe(audio, language="en", batch_size=8)[0])
+            return " ".join(
+                segment.text for segment in model.transcribe(audio, language="en", batch_size=WHISPER_BATCH)[0]
+            )
 
         return transcribe
 
@@ -263,7 +265,7 @@ def speech(corpus: Path) -> list[dict[str, Any]]:
         return lambda audio: " ".join(segment.text for segment in model.recognize(audio, sample_rate=16_000))
 
     recognisers: tuple[tuple[str, Callable[[], Callable[[Any], str]]], ...] = (
-        ("Whisper large-v3-turbo, GPU", lambda: whisper(GPU_WHISPER, "cuda", "float16")),
+        ("Whisper large-v3-turbo, GPU", lambda: whisper(GPU_WHISPER, "cuda", GPU_COMPUTE)),
         ("Whisper large-v3-turbo, CPU", lambda: whisper(GPU_WHISPER, "cpu", "int8")),
         ("Whisper small, CPU", lambda: whisper(CPU_WHISPER, "cpu", "int8")),
         ("Parakeet TDT 0.6B v3, CPU", parakeet),
