@@ -1,0 +1,117 @@
+"""Turning converted documents and transcripts into blocks. The heavy converters are replaced, their output is not."""
+
+import sys
+from pathlib import Path
+from types import ModuleType, SimpleNamespace
+
+import pytest
+from docling_core.types.doc.base import BoundingBox, CoordOrigin, Size
+from docling_core.types.doc.document import DoclingDocument, ProvenanceItem, TableCell, TableData
+from docling_core.types.doc.labels import DocItemLabel
+
+from orgrag.core.config import Settings
+from orgrag.ingestion import parsers
+from orgrag.retrieval.rerank import Reranker
+
+
+def place(top: float) -> ProvenanceItem:
+    box = BoundingBox(l=100, t=top, r=500, b=top + 50, coord_origin=CoordOrigin.TOPLEFT)
+    return ProvenanceItem(page_no=1, bbox=box, charspan=(0, 1))
+
+
+def cell(text: str, row: int, column: int) -> TableCell:
+    return TableCell(
+        text=text, start_row_offset_idx=row, end_row_offset_idx=row + 1, start_col_offset_idx=column,
+        end_col_offset_idx=column + 1, column_header=row == 0,
+    )  # fmt: skip
+
+
+def test_documents_keep_sections_tables_and_positions(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    document = DoclingDocument(name="policy")
+    document.add_page(page_no=1, size=Size(width=1000, height=1000))
+    document.add_title("Leave Policy")
+    document.add_text(DocItemLabel.PARAGRAPH, "Everyone gets 28 days.", prov=place(100))
+    document.add_heading("Carry over", level=1)
+    cells = [cell(text, row, column) for row, line in enumerate([["Year", "Days"], ["2027", "5"]])
+             for column, text in enumerate(line)]  # fmt: skip
+    document.add_table(TableData(table_cells=cells, num_rows=2, num_cols=2), prov=place(300))
+    document.add_heading("Sick leave", level=1)
+    document.add_text(DocItemLabel.PARAGRAPH, "Call your manager.")
+    converter = SimpleNamespace(convert=lambda _: SimpleNamespace(document=document))
+    monkeypatch.setattr(parsers, "_converter", lambda _: converter)
+
+    parsed = parsers.parse(tmp_path / "policy.pdf", "application/pdf", "cpu", "", lambda _: None)
+
+    assert parsed.page_count == 1
+    assert [block.section for block in parsed.blocks] == [
+        "Leave Policy", "Leave Policy / Carry over", "Leave Policy / Sick leave",
+    ]  # fmt: skip
+    first, table, last = parsed.blocks
+    assert [box.as_dict() for box in first.boxes] == [{"page": 1, "l": 0.1, "t": 0.1, "r": 0.5, "b": 0.15}]
+    assert table.keep_whole
+    assert "2027" in table.text
+    assert last.boxes == ()
+
+
+def test_speech_is_grouped_into_timed_sentences(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    def word(start: float, text: str) -> SimpleNamespace:
+        return SimpleNamespace(start=start, end=start + 0.5, word=text)
+
+    segments = [
+        SimpleNamespace(end=2.0, words=[word(0.0, " Good"), word(0.5, " morning.")]),
+        SimpleNamespace(end=4.0, words=[word(2.0, " Twelve"), word(2.5, " arms.")]),
+        SimpleNamespace(end=4.0, words=None),
+    ]
+
+    class Pipeline:
+        def __init__(self, model: object) -> None:
+            del model
+
+        def transcribe(self, *_: object, **options: object) -> tuple[list[SimpleNamespace], SimpleNamespace]:
+            assert options["word_timestamps"]
+            return segments, SimpleNamespace(duration=4.0)
+
+    module = ModuleType("faster_whisper")
+    module.BatchedInferencePipeline = Pipeline  # type: ignore[attr-defined]
+    module.WhisperModel = lambda *_, **__: None  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "faster_whisper", module)
+    parsers.release_models()
+    progress: list[float] = []
+
+    parsed = parsers.parse(tmp_path / "meeting.mp3", "audio/mpeg", "cpu", "", progress.append)
+    parsers.release_models()
+
+    assert [(block.text, block.t_start, block.t_end) for block in parsed.blocks] == [
+        ("Good morning.", 0.0, 1.0),
+        ("Twelve arms.", 2.0, 3.0),
+    ]
+    assert parsed.duration_s == 4.0
+    assert progress == [0.5, 1.0, 1.0]
+
+
+def test_long_sentences_are_cut_so_that_times_stay_useful() -> None:
+    words = [(float(second), second + 1.0, " word") for second in range(60)]
+    blocks = parsers.group_words(words, limit=25)
+    assert len(blocks) == 3
+    assert all((block.t_end or 0) - (block.t_start or 0) <= 25 for block in blocks)
+
+
+def test_silence_and_blank_files_are_explained(tmp_path: Path) -> None:
+    file = tmp_path / "empty.txt"
+    file.write_text("\n\n  \n", encoding="utf-8")
+    with pytest.raises(parsers.UnreadableFileError, match="No text was found"):
+        parsers.parse(file, "text/plain", "cpu", "", lambda _: None)
+
+
+async def test_the_reranker_scores_pairs_and_skips_empty_lists(monkeypatch: pytest.MonkeyPatch) -> None:
+    class Model:
+        def predict(self, pairs: list[tuple[str, str]], **_: object) -> list[float]:
+            return [float(question in passage) for question, passage in pairs]
+
+    torch = ModuleType("torch")
+    torch.nn = SimpleNamespace(Sigmoid=object)  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "torch", torch)
+    reranker = Reranker(Settings())
+    monkeypatch.setattr(reranker, "_model", Model())
+    assert await reranker.score("grease", ["new grease", "salary"]) == [1.0, 0.0]
+    assert await reranker.score("grease", []) == []

@@ -4,11 +4,12 @@ import json
 import uuid
 from collections.abc import Callable
 
+import asyncpg
 import httpx
 import pytest
 
 from orgrag.core.config import Settings
-from orgrag.worker import Worker
+from orgrag.worker import MAX_ATTEMPTS, Worker
 
 from .conftest import Headers, person
 from .test_authorization import upload
@@ -182,3 +183,31 @@ async def test_errors_never_reveal_internals(client: httpx.AsyncClient, as_: Hea
     del sign
     response = await client.post("/v1/chat", headers=as_("ada"), json={"question": "x", "user_id": "1"})
     assert response.json() == {"code": "invalid", "message": "Check these fields: question, user_id."}
+
+
+async def test_a_job_that_keeps_failing_is_given_up_with_a_plain_message(
+    client: httpx.AsyncClient,
+    worker: Worker,
+    as_: Headers,
+    admin_db: "asyncpg.Connection[asyncpg.Record]",
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def crash(*_: object) -> None:
+        raise RuntimeError("driver at 10.0.0.7 crashed")
+
+    monkeypatch.setattr("orgrag.worker.parse", crash)
+    document = await upload(client, as_("bob"), "personal", "The pump is checked every Monday morning.")
+    for _ in range(MAX_ATTEMPTS):
+        await admin_db.execute("update app.jobs set run_after = now() where status = 'queued'")
+        while await worker.run_once():
+            pass
+    shown = (await client.get(f"/v1/documents/{document}", headers=as_("bob"))).json()
+    assert shown["status"] == "failed"
+    assert "Try again" in shown["error"]
+    assert "10.0.0.7" not in shown["error"]
+
+
+async def test_health_and_metrics_carry_no_personal_data(client: httpx.AsyncClient) -> None:
+    assert (await client.get("/healthz")).json() == {"status": "ok"}
+    metrics = (await client.get("/metrics")).text
+    assert "example.test" not in metrics
