@@ -38,7 +38,7 @@ def test_documents_keep_sections_tables_and_positions(monkeypatch: pytest.Monkey
     document.add_heading("Sick leave", level=1)
     document.add_text(DocItemLabel.PARAGRAPH, "Call your manager.")
     converter = SimpleNamespace(convert=lambda _: SimpleNamespace(document=document))
-    monkeypatch.setattr(parsers, "_converter", lambda _: converter)
+    monkeypatch.setattr(parsers, "converter", lambda _: converter)
 
     parsed = parsers.parse(tmp_path / "policy.pdf", "application/pdf", "cpu", "", lambda _: None)
 

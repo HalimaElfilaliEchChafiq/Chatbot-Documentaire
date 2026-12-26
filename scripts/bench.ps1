@@ -13,7 +13,7 @@ function Invoke-Program {
 }
 uv sync --project services/api --locked --extra gpu --group corpus --quiet
 Invoke-Program orgrag-calibrate
-foreach ($part in 'embeddings', 'rerankers', 'language', 'speech') { Invoke-Program orgrag-compare $part }
+foreach ($part in 'embeddings', 'rerankers', 'language', 'speech', 'documents') { Invoke-Program orgrag-compare $part }
 Invoke-Program orgrag-speed
 Invoke-Program orgrag-load
 Invoke-Program orgrag-publish

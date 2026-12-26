@@ -68,6 +68,15 @@ def speech(rows: Sequence[Row]) -> list[str]:
     ])  # fmt: skip
 
 
+def documents(rows: Sequence[Row]) -> list[str]:
+    """Compare ways to read documents."""
+    return table(["Reader", "Wrong words, PDFs", "Wrong words, scans", "Table rows kept", "Pages per s", "Memory"], [
+        [row["name"], f"{row['word_error_rate_pdf']:.1%}", f"{row['word_error_rate_scan']:.1%}",
+         f"{row['table_rows_kept']} of {row['table_rows']}", row["pages_per_s"], f"{row['memory_mib']} MiB"]
+        for row in rows
+    ])  # fmt: skip
+
+
 SECTIONS: dict[str, tuple[str, str, Callable[[Sequence[Row]], list[str]]]] = {
     "embeddings": (
         "Embeddings",
@@ -93,6 +102,12 @@ SECTIONS: dict[str, tuple[str, str, Callable[[Sequence[Row]], list[str]]]] = {
         "Rule: the lowest word error rate at 20 times real time or faster. Measured on the recordings of the demo "
         "company, which are synthetic voices, so real meetings will show higher error rates.",
         speech,
+    ),
+    "documents": (
+        "Reading PDFs and scans",
+        "Rule: the fewest wrong words on PDFs and scans together, if every table row stays in one piece. The files are "
+        "compared with the text they were made from. Page numbers and footers are ignored.",
+        documents,
     ),
 }
 

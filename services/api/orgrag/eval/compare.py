@@ -6,6 +6,7 @@ The selection rules are fixed before anything is measured:
 - Reranker: the best nDCG at 10 among those that score 50 candidates within 150 ms at p95.
 - Language model: the most questions handled correctly (facts stated, or refused when it should), among those whose
   first word arrives within 1.5 s and whose answer is complete within 6 s at p95.
+- Documents: the fewest wrong words on PDFs and scans together, if every table row stays in one piece.
 - Speech: the lowest word error rate at 20 times real time or faster.
 """
 
@@ -30,6 +31,7 @@ from orgrag.core.db import Database
 from orgrag.eval import dataset, quality
 from orgrag.eval.dataset import Question, identity, supports
 from orgrag.eval.provenance import provenance
+from orgrag.eval.reading import reading
 from orgrag.eval.stats import estimate, percentile
 from orgrag.generation.answer import Answerer
 from orgrag.generation.llm import create_model
@@ -298,7 +300,7 @@ async def compare(settings: Settings, repository: Path, parts: Sequence[str]) ->
 def main() -> None:
     """Command-line entry point. Each part is stored with its own origin, so parts can be repeated alone."""
     parser = argparse.ArgumentParser(prog="orgrag-compare")
-    parser.add_argument("parts", nargs="+", choices=["embeddings", "rerankers", "language", "speech"])
+    parser.add_argument("parts", nargs="+", choices=["embeddings", "rerankers", "language", "speech", "documents"])
     parser.add_argument("--repository", type=Path, default=Path.cwd())
     options = parser.parse_args()
     origin = provenance(options.repository)
@@ -306,6 +308,8 @@ def main() -> None:
     result = asyncio.run(compare(settings, options.repository, options.parts))
     if "speech" in options.parts:
         result["speech"] = speech(options.repository / "corpus")
+    if "documents" in options.parts:
+        result["documents"] = reading(options.repository / "corpus", say, graphics_memory)
     path = options.repository / "reports" / "model_selection.json"
     report = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
     report |= {part: {"origin": origin, "rows": rows} for part, rows in result.items()}

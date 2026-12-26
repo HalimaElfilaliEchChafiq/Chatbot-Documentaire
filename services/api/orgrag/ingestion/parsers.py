@@ -29,7 +29,8 @@ def resolve_device(requested: str) -> Literal["cpu", "cuda"]:
 
 
 @lru_cache(maxsize=2)
-def _converter(device: str) -> Any:
+def converter(device: str) -> Any:
+    """Return the document converter for a device, created once."""
     from docling.datamodel.accelerator_options import AcceleratorOptions
     from docling.datamodel.base_models import InputFormat
     from docling.datamodel.pipeline_options import PdfPipelineOptions
@@ -56,7 +57,7 @@ def prepare_converter(device: str) -> None:
     from docling.datamodel.base_models import InputFormat
 
     for kind in (InputFormat.PDF, InputFormat.IMAGE):
-        _converter(device).initialize_pipeline(kind)
+        converter(device).initialize_pipeline(kind)
 
 
 def _boxes(item: Any, pages: Any) -> tuple[Box, ...]:
@@ -75,7 +76,7 @@ def parse_document(path: Path, device: str) -> ParsedDocument:
     """Parse a PDF, Office, Markdown or image file with its layout."""
     from docling_core.types.doc.document import SectionHeaderItem, TableItem, TextItem, TitleItem
 
-    document = _converter(device).convert(path).document
+    document = converter(device).convert(path).document
     parsed = ParsedDocument(page_count=len(document.pages) or None)
     trail: list[tuple[int, str]] = []
     for item, _ in document.iterate_items():
@@ -131,7 +132,7 @@ def release_models() -> None:
     import gc
 
     _whisper.cache_clear()
-    _converter.cache_clear()
+    converter.cache_clear()
     gc.collect()
     release_video_memory()
 
