@@ -1,6 +1,7 @@
 """Prompts for grounded answers and follow-up questions."""
 
 from collections.abc import Sequence
+from datetime import date
 
 from orgrag.retrieval.search import Passage
 
@@ -49,7 +50,7 @@ def timestamp(seconds: float) -> str:
     return f"{hours}:{minutes:02}:{rest:02}" if hours else f"{minutes:02}:{rest:02}"
 
 
-def answer_messages(question: str, passages: Sequence[Passage]) -> list[Message]:
+def answer_messages(question: str, passages: Sequence[Passage], today: date) -> list[Message]:
     """Build the prompt for a grounded answer."""
     sources = "\n\n".join(
         f"[{number}] {passage.title} ({location(passage)})\n"
@@ -59,7 +60,7 @@ def answer_messages(question: str, passages: Sequence[Passage]) -> list[Message]
     )
     return [
         {"role": "system", "content": SYSTEM},
-        {"role": "user", "content": f"Sources:\n\n{sources}\n\nQuestion: {question}"},
+        {"role": "user", "content": f"Today: {today:%d %B %Y}\n\nSources:\n\n{sources}\n\nQuestion: {question}"},
     ]
 
 

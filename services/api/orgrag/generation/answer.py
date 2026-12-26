@@ -3,6 +3,7 @@
 import time
 from collections.abc import AsyncGenerator, AsyncIterator, Sequence
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Any, Literal
 
 from orgrag.core.auth import Identity
@@ -59,10 +60,13 @@ def citation(number: int, passage: Passage) -> dict[str, Any]:
 class Answerer:
     """Produces grounded answers, or an explicit refusal when the evidence is too weak."""
 
-    def __init__(self, settings: Settings, retriever: Retriever, model: LanguageModel) -> None:
+    def __init__(
+        self, settings: Settings, retriever: Retriever, model: LanguageModel, today: date | None = None
+    ) -> None:
         self._settings = settings
         self._retriever = retriever
         self._model = model
+        self._today = today
 
     async def _standalone(self, question: str, history: Sequence[Message]) -> str:
         if not history:
@@ -92,7 +96,9 @@ class Answerer:
         if evidence:
             yield Event("stage", f"Reading {len(evidence)} passages")
             citations = CitationStream(len(evidence))
-            async for text in self._visible(answer_messages(answer.search_question, evidence), citations):
+            async for text in self._visible(
+                answer_messages(answer.search_question, evidence, self._today or date.today()), citations
+            ):
                 answer.timings.setdefault("first_token_s", elapsed())
                 answer.text += text
                 yield Event("token", text)

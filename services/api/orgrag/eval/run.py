@@ -114,7 +114,7 @@ async def evaluate(settings: Settings, repository: Path, judge_model: str) -> di
                 say(f"{row['name']}: recall@5 {share(row['recall_at_5'])}, missed {row['missed']}")
 
             replies = await quality.collect_replies(
-                Answerer(settings, retriever, create_model(settings, http)), questions
+                Answerer(settings, retriever, create_model(settings, http), dataset.TODAY), questions
             )
             # The judge needs the memory of everything that answered.
             del retriever, deep, reranker

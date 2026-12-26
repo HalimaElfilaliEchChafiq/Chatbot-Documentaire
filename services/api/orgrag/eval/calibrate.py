@@ -43,7 +43,7 @@ async def calibrate(settings: Settings, repository: Path) -> dict[str, Any]:
             for threshold in THRESHOLDS:
                 chosen = settings.model_copy(update={"min_relevance": threshold})
                 replies = await quality.collect_replies(
-                    Answerer(chosen, retriever, create_model(chosen, http)), questions
+                    Answerer(chosen, retriever, create_model(chosen, http), dataset.TODAY), questions
                 )
                 wrong = [reply.id for reply in replies if not quality.handled(reply)]
                 answerable = [reply for reply in replies if reply.reference]

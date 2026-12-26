@@ -6,6 +6,7 @@ import json
 import re
 import shutil
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from typing import Any, Literal
 from uuid import NAMESPACE_OID, UUID, uuid5
@@ -19,6 +20,8 @@ from orgrag.retrieval.search import Passage
 from orgrag.worker import Worker
 
 EVALUATION_DATABASE = "orgrag_eval"
+# The day on which the questions are asked. The documents of the demo company were written shortly before.
+TODAY = date(2026, 12, 18)
 SUFFIX = {"image": "png", "audio": "mp3", "video": "mp4"}
 
 type Kind = Literal["direct", "paraphrased", "combined", "unanswerable", "restricted"]
@@ -72,7 +75,8 @@ def states(answer: str, fact: str) -> bool:
     """Whether an answer contains one of the alternatives of a fact."""
 
     def normal(text: str) -> str:
-        words = plain(re.sub(r"(?<=\d),(?=\d{3})", "", text)).split()
+        text = re.sub(r"(?<=\d),(?=\d{3})|(?<=\d)(?:st|nd|rd|th)\b", "", text)
+        words = plain(text).split()
         return f" {' '.join(NUMBER_WORDS.get(word, word) for word in words)} "
 
     text = normal(answer)

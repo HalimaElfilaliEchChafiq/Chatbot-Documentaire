@@ -81,5 +81,6 @@ async def test_only_answers_are_graded_and_refusals_never_count_as_correct() -> 
         "Correct": 0.5,
         "Refuses when nothing is documented": 0.5,
         "Refuses when access is missing": 0.5,
+        "Never uses a protected document": 0.5,
     }
     assert quality.as_records(replies)[0]["judge_reason"] == "same number"

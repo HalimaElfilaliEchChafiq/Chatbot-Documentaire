@@ -183,7 +183,7 @@ class Comparison:
             before = graphics_memory()
             retriever = Retriever(settings, self._database, Embedder(settings, self._http), Reranker(settings))
             replies = await quality.collect_replies(
-                Answerer(settings, retriever, create_model(settings, self._http)), questions
+                Answerer(settings, retriever, create_model(settings, self._http), dataset.TODAY), questions
             )
             memory = graphics_memory()
             handled = [quality.handled(reply) for reply in replies]

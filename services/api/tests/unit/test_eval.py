@@ -35,6 +35,13 @@ def test_plain_text_never_matches_part_of_a_number() -> None:
     assert not supports(passage("log", "It took 113 hours"), ("log", "13 hours"))
 
 
+def test_facts_are_found_in_any_usual_spelling() -> None:
+    assert states("It closes on the 23rd of December.", "23")
+    assert states("That is 1,500 euros.", "1500")
+    assert states("Within one hour.", "1 hour")
+    assert not states("It takes 230 days.", "23")
+
+
 def test_recall_counts_every_required_passage() -> None:
     found = [passage("a", "alpha"), *[passage("x", "noise")] * 4, passage("b", "beta")]
     assert recall(found, question(("a", "alpha"), ("b", "beta"))) == 0.5
