@@ -77,7 +77,7 @@ jobs:
       - run: pnpm --filter web build-storybook
       - run: pnpm --filter e2e exec playwright install --with-deps chromium
       - name: Every component state is accessible
-        run: pnpm --filter e2e exec playwright test --project components
+        run: pnpm --filter e2e exec playwright test --project=components
 
   smoke:
     runs-on: ubuntu-24.04
@@ -101,7 +101,7 @@ jobs:
       - run: pnpm install --frozen-lockfile --filter e2e
       - run: pnpm --filter e2e exec playwright install --with-deps chromium
       - name: Browser journeys that need no language model
-        run: pnpm --filter e2e exec playwright test --project journeys access screens
+        run: pnpm --filter e2e exec playwright test --project=journeys access screens
       - if: failure()
         run: docker compose logs --tail 200
       - uses: actions/upload-artifact@v7
