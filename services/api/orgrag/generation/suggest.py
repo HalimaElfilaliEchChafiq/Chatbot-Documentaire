@@ -1,7 +1,7 @@
 """Questions to start from, built from the headings of documents the reader can open."""
 
 import re
-from uuid import UUID
+from typing import Any
 
 from orgrag.core.db import Connection
 
@@ -34,19 +34,17 @@ def topic(title: str, section: str) -> str | None:
     return heading.lower()
 
 
-async def suggestions(connection: Connection) -> list[tuple[UUID, str]]:
-    """Return a question for each of the newest documents that has a telling heading."""
-    found: list[tuple[UUID, str]] = []
+async def suggestions(connection: Connection) -> list[dict[str, Any]]:
+    """Return a topic with its question for each of the newest documents that has a telling heading."""
+    found: list[dict[str, Any]] = []
     for row in await connection.fetch(SECTIONS, RECENT_DOCUMENTS):
         topics = (topic(row["title"], section) for section in row["sections"])
         if about := next(filter(None, topics), None):
-            found.append(
-                (
-                    row["id"],
-                    f"What does \N{LEFT DOUBLE QUOTATION MARK}{row['title']}"
-                    f"\N{RIGHT DOUBLE QUOTATION MARK} say about {about}?",
-                )
-            )
+            title = f"\N{LEFT DOUBLE QUOTATION MARK}{row['title']}\N{RIGHT DOUBLE QUOTATION MARK}"
+            found.append({
+                "document_id": row["id"], "title": row["title"], "topic": about[0].upper() + about[1:],
+                "question": f"What does {title} say about {about}?",
+            })  # fmt: skip
         if len(found) == MAX_SUGGESTIONS:
             break
     return found

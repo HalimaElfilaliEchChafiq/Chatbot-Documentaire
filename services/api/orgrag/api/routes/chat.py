@@ -170,7 +170,7 @@ async def suggest_questions(identity: IdentityDep, services: ServicesDep) -> lis
     """Return a few questions about the newest documents the caller can open."""
     async with services.database.session(identity) as connection:
         found = await suggestions(connection)
-    return [Suggestion(document_id=document, question=question) for document, question in found]
+    return [Suggestion(**fields) for fields in found]
 
 
 @router.get("/conversations")

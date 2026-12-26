@@ -2665,6 +2665,14 @@
             "format": "uuid",
             "title": "Document Id"
           },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "topic": {
+            "type": "string",
+            "title": "Topic"
+          },
           "question": {
             "type": "string",
             "title": "Question"
@@ -2673,6 +2681,8 @@
         "type": "object",
         "required": [
           "document_id",
+          "title",
+          "topic",
           "question"
         ],
         "title": "Suggestion",

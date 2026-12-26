@@ -110,6 +110,8 @@ class Suggestion(BaseModel):
     """A question that one of the caller's documents answers."""
 
     document_id: UUID
+    title: str
+    topic: str
     question: str
 
 
