@@ -22,15 +22,18 @@ test('a citation opens a recording at the right moment', async ({ page }) => {
     'How many arms can the service team do in a week, according to the weekly meeting?',
   );
   await expect(answer).toContainText(/twelve|12/i);
-  await answer
-    .getByRole('button', { name: /^Source \d+: Motion/ })
-    .first()
-    .click();
+  const source = answer.getByRole('region', { name: 'Sources' }).getByRole('button', { name: /Motion/ });
+  const [, minutes = '0', seconds = '0'] = /(\d+):(\d+)/.exec(await source.first().innerText()) ?? [];
+  const cited = Number(minutes) * 60 + Number(seconds);
+  expect(cited).toBeGreaterThan(0);
+  await source.first().click();
   const player = page.locator('audio');
   await expect(player).toBeVisible();
   await expect
-    .poll(() => player.evaluate((element: HTMLAudioElement) => element.currentTime))
-    .toBeGreaterThan(0);
+    .poll(async () =>
+      Math.abs((await player.evaluate((element: HTMLAudioElement) => element.currentTime)) - cited),
+    )
+    .toBeLessThanOrEqual(1);
 });
 
 test('a conversation is kept, continued and deleted', async ({ page }) => {

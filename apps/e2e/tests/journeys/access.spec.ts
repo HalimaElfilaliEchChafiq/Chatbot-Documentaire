@@ -68,7 +68,7 @@ test('an administrator views the company as somebody else, read-only', async ({ 
   await page.getByRole('link', { name: 'Library' }).click();
   await expect(page.getByText('Depth camera evaluation')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Upload' })).toHaveCount(0);
-  await expect(page.getByRole('radio', { name: /Personal/ })).toContainText('0');
+  await expect(page.getByRole('radio', { name: /Personal/ })).toHaveText(/^Personal\s*0$/);
 
   await page.getByRole('button', { name: 'Stop viewing' }).click();
   await expect(page.getByRole('link', { name: 'Admin' })).toBeVisible();
@@ -76,12 +76,14 @@ test('an administrator views the company as somebody else, read-only', async ({ 
 
 test('visitors and members cannot reach what is not theirs', async ({ page, request }) => {
   expect((await request.get('/api/v1/documents')).status()).toBe(401);
-  await page.goto('/library');
-  await expect(page).toHaveURL(/sign-in\?next=%2Flibrary/);
+  await page.goto('/library?scope=team');
+  await expect(page).toHaveURL(/sign-in\?next=%2Flibrary%3Fscope%3Dteam/);
 
   await signIn(page, 'hannah.cole');
   await expect(page.getByRole('link', { name: 'Admin' })).toHaveCount(0);
   for (const path of ['/audit', '/evaluation']) {
     expect((await page.request.get(`/api/v1${path}`)).status()).toBe(403);
   }
+  await page.goto('/admin');
+  await expect(page.getByText('This page is reserved for administrators')).toBeVisible();
 });
