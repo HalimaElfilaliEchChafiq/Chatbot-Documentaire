@@ -22,10 +22,10 @@ import {
   Presentation,
 } from 'lucide-react';
 
-import { SCOPE_ICON, SCOPE_TEXT, ScopeBadge } from '~/components/ui/scope';
+import { ScopeText } from '~/components/ui/scope';
 import type { LibraryDocument } from '~/lib/api/client';
 import { cn } from '~/lib/cn';
-import { formatDate, mediaKind, SCOPE_LABEL, shortRule } from '~/lib/format';
+import { formatDate, mediaKind, OWNER_RULE, shortRule } from '~/lib/format';
 
 import { Status } from './status';
 
@@ -38,12 +38,12 @@ const column = createColumnHelper<typeof features, LibraryDocument>();
 
 // Less important columns leave first when the preview or a narrow screen takes the space.
 const COLUMN_CLASS: Record<string, string> = {
-  title: 'w-[36%] @max-3xl:w-auto',
+  title: 'w-[40%] @max-3xl:w-auto',
   scope: 'w-[11%] @max-3xl:w-32 @max-lg:hidden',
   owner_name: 'w-[14%] @max-3xl:hidden',
   kind: 'w-[10%] @max-4xl:hidden',
   created_at: 'w-[11%] @max-4xl:hidden',
-  access: 'w-[18%] pr-8 @max-3xl:w-44 @max-md:hidden',
+  access: 'w-[14%] pr-8 @max-3xl:w-44 @max-md:hidden',
 };
 const KIND_ICON: Record<string, LucideIcon> = {
   Audio: Mic,
@@ -57,15 +57,13 @@ const waiting = ({ status }: LibraryDocument) => status !== 'ready';
 /** On narrow screens a second line carries what the hidden columns would say. */
 function Title({ document }: { document: LibraryDocument }) {
   const { title, scope, owner_name: owner } = document;
-  const Icon = SCOPE_ICON[scope];
   return (
     <span className="block py-1.5">
       <span className="block truncate font-medium">{title}</span>
-      <span className="hidden items-center gap-1.5 text-sm text-ink-soft @max-lg:flex">
-        <Icon className={cn('size-3.5 shrink-0', SCOPE_TEXT[scope])} aria-hidden />
-        <span className="truncate">
-          {SCOPE_LABEL[scope]}, {owner}, {mediaKind(document.media_type)}
-        </span>
+      <span className="hidden items-center gap-2 text-sm text-ink-soft @max-lg:flex">
+        <ScopeText scope={scope} />
+        <span className="min-w-0 flex-1 truncate">{shortRule(document.access_reason, owner)}</span>
+        <time className="shrink-0">{formatDate(document.created_at)}</time>
       </span>
       {waiting(document) ? (
         <span className="hidden pt-1 @max-md:block">
@@ -92,7 +90,7 @@ function Access({ document }: { document: LibraryDocument }) {
   if (waiting(document)) return <Status document={document} />;
   return (
     <span className="block truncate text-ink-soft">
-      {shortRule(document.access_reason, document.owner_name)}
+      {OWNER_RULE[document.access_reason]}
       <span className="sr-only">. Ready</span>
     </span>
   );
@@ -107,7 +105,7 @@ const columns = column.columns([
   column.accessor('scope', {
     header: 'Scope',
     sortFn: 'text',
-    cell: ({ getValue }) => <ScopeBadge scope={getValue()} />,
+    cell: ({ getValue }) => <ScopeText scope={getValue()} />,
   }),
   column.accessor('owner_name', {
     header: 'Owner',
@@ -133,6 +131,8 @@ const columns = column.columns([
   }),
 ]);
 
+const NEWEST_FIRST = [{ id: 'created_at', desc: true }];
+
 type DocumentTableProps = {
   documents: LibraryDocument[];
   selectedId: string | null;
@@ -140,7 +140,13 @@ type DocumentTableProps = {
 };
 
 export function DocumentTable({ documents, selectedId, onSelect }: DocumentTableProps) {
-  const table = useTable({ features, columns, data: documents, getRowId: (document) => document.id });
+  const table = useTable({
+    features,
+    columns,
+    data: documents,
+    getRowId: (document) => document.id,
+    initialState: { sorting: NEWEST_FIRST },
+  });
   return (
     <div className="@container">
       <table className="w-full table-fixed border-collapse">
@@ -186,14 +192,17 @@ export function DocumentTable({ documents, selectedId, onSelect }: DocumentTable
               aria-selected={row.id === selectedId}
               onClick={() => onSelect(row.id)}
               className={cn(
-                'h-11 cursor-pointer border-b bg-surface transition-colors hover:bg-sunken',
+                'h-10 cursor-pointer border-b bg-surface transition-colors hover:bg-sunken',
                 row.id === selectedId && 'chosen hover:bg-selected',
               )}
             >
               {row.getAllCells().map((cell) => (
                 <td
                   key={cell.id}
-                  className={cn('px-2 first:pl-4 md:first:pl-8', COLUMN_CLASS[cell.column.id])}
+                  className={cn(
+                    'px-2 first:pl-4 md:first:pl-8 @max-md:first:pr-4',
+                    COLUMN_CLASS[cell.column.id],
+                  )}
                 >
                   {cell.column.id === 'title' ? (
                     <button type="button" className="block w-full text-left" onClick={() => onSelect(row.id)}>

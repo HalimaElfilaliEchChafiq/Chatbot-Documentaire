@@ -4,7 +4,8 @@ import type { ComponentProps } from 'react';
 import { cn } from '~/lib/cn';
 
 const VARIANTS = {
-  primary: 'bg-accent text-white hover:bg-accent-strong',
+  primary:
+    'bg-accent text-white hover:bg-accent-strong disabled:bg-sunken disabled:text-ink-faint disabled:opacity-100',
   secondary: 'border border-line-strong bg-surface text-ink hover:bg-sunken',
   quiet: 'text-ink-soft hover:bg-sunken hover:text-ink',
   danger: 'bg-danger text-white hover:brightness-90',

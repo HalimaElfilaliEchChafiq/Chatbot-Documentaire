@@ -20,13 +20,13 @@ type InspectorProps = {
   explained: boolean;
 };
 
-const RULES: Rule[] = ['shared_from_above', 'owner', 'reports_to_you'];
+const RULES: Rule[] = ['reports_to_you', 'shared_from_above', 'owner'];
 
 function heading(rule: Rule, name: string, isReader: boolean): { title: string; why: string } {
   if (rule === 'shared_from_above') {
     return {
-      title: 'From the people above',
-      why: `Corporate files reach everyone below their owner, including ${isReader ? 'you' : name}.`,
+      title: 'From managers',
+      why: `Corporate files reach everyone who reports to their owner, including ${isReader ? 'you' : name}.`,
     };
   }
   if (rule === 'owner') {
@@ -36,12 +36,27 @@ function heading(rule: Rule, name: string, isReader: boolean): { title: string; 
     };
   }
   return {
-    title: 'From the people below',
-    why: `Team files reach everyone above their owner, including ${isReader ? 'you' : name}.`,
+    title: 'From the team',
+    why: `Team files reach the managers of their owner, including ${isReader ? 'you' : name}.`,
   };
 }
 
-function Entries({ entries, showOwner }: { entries: AccessEntry[]; showOwner: boolean }) {
+/** Entries under the name of the colleague they come from. */
+function ByOwner({ entries }: { entries: AccessEntry[] }) {
+  const owners = new Map<string, AccessEntry[]>();
+  for (const entry of entries) owners.set(entry.granted_by, [...(owners.get(entry.granted_by) ?? []), entry]);
+  return [...owners].map(([owner, own]) => (
+    <div key={owner} className="mt-3">
+      <h4 className="flex justify-between text-sm font-medium text-ink-soft">
+        {own[0]?.granted_by_name}
+        <span className="font-normal tabular-nums">{own.length}</span>
+      </h4>
+      <Entries entries={own} />
+    </div>
+  ));
+}
+
+function Entries({ entries }: { entries: AccessEntry[] }) {
   const hidden = entries.filter((entry) => entry.title === null).length;
   return (
     <ul>
@@ -53,9 +68,7 @@ function Entries({ entries, showOwner }: { entries: AccessEntry[]; showOwner: bo
             <li key={entry.document_id} className="flex min-h-8 items-center gap-2.5 py-1">
               <Icon className={cn('size-3.5 shrink-0', SCOPE_TEXT[entry.scope])} aria-hidden />
               <span className="min-w-0 flex-1 truncate">{entry.title}</span>
-              <span className="shrink-0 text-xs text-ink-faint">
-                {showOwner ? entry.granted_by_name : mediaKind(entry.media_type)}
-              </span>
+              <span className="shrink-0 text-xs text-ink-faint">{mediaKind(entry.media_type)}</span>
             </li>
           );
         })}
@@ -102,19 +115,22 @@ export function Inspector({ person, me, access, explained }: InspectorProps) {
           </p>
         ) : null}
         {mayViewAs ? (
-          <Button
-            className="mt-3 w-full"
-            disabled={pending}
-            onClick={() =>
-              start(async () => {
-                await startViewingAs(person.id);
-                await queries.resetQueries();
-              })
-            }
-          >
-            <Eye />
-            View as {firstName}
-          </Button>
+          <>
+            <Button
+              className="mt-3 w-full"
+              disabled={pending}
+              onClick={() =>
+                start(async () => {
+                  await startViewingAs(person.id);
+                  await queries.resetQueries();
+                })
+              }
+            >
+              <Eye />
+              View as {firstName}
+            </Button>
+            <p className="mt-2 text-sm text-ink-soft">Read-only. Your visit is recorded in the audit log.</p>
+          </>
         ) : null}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -137,8 +153,8 @@ export function Inspector({ person, me, access, explained }: InspectorProps) {
                   {title}
                   <span className="font-mono text-sm font-normal text-ink-faint">{entries.length}</span>
                 </h3>
-                <p className="mb-2 text-sm text-ink-soft">{why}</p>
-                <Entries entries={entries} showOwner={rule !== 'owner'} />
+                <p className="mb-1 text-sm text-ink-soft">{why}</p>
+                {rule === 'owner' ? <Entries entries={entries} /> : <ByOwner entries={entries} />}
               </section>
             );
           })

@@ -29,7 +29,7 @@ export function Refusal({ searchable, onRephrase }: RefusalProps) {
                   <li key={scope} className="flex items-center gap-1.5">
                     <Icon className={cn('size-3.5', SCOPE_TEXT[scope])} aria-hidden />
                     <span className="text-ink-soft">{SCOPE_LABEL[scope]}</span>
-                    <span className="font-mono">{searchable[scope]}</span>
+                    <span className="font-medium tabular-nums">{searchable[scope]}</span>
                   </li>
                 );
               })}
@@ -39,12 +39,11 @@ export function Refusal({ searchable, onRephrase }: RefusalProps) {
       </div>
       <div className="border-t py-3 pr-4 pl-12">
         <p className="text-ink-soft">
-          Try other words, or ask your manager who keeps this information. A colleague can share a file with
-          you by changing its scope.
+          Try the words that the document itself would use, or ask your manager who holds this information.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           {onRephrase ? (
-            <Button size="sm" onClick={onRephrase}>
+            <Button size="sm" variant="primary" onClick={onRephrase}>
               <PencilLine />
               Rephrase the question
             </Button>

@@ -37,6 +37,7 @@ test('every screen is accessible at desktop and phone width', async ({ page }) =
 
 test('the command palette finds a document from the keyboard', async ({ page }) => {
   await signIn(page, 'nora.quinn');
+  await expect(page.getByLabel('Your question')).toBeFocused();
   await page.keyboard.press('Control+k');
   await page.keyboard.type('information sec');
   await expect(page.getByRole('option', { name: /Information Security/ })).toBeVisible();

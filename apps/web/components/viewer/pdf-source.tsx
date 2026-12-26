@@ -94,21 +94,19 @@ export default function PdfSource({ document, citation, sentence }: PdfSourcePro
   if (failure) return <ErrorState message="The PDF could not be opened." onRetry={() => setFailure(false)} />;
   return (
     <div ref={frame} className="min-h-full bg-sunken">
-      <div className="sticky top-0 z-10 flex h-11 items-center justify-center gap-2 border-b bg-surface">
-        {pages > 1 ? (
+      {pages > 1 ? (
+        <div className="sticky top-0 z-10 flex h-11 items-center justify-center gap-2 border-b bg-surface">
           <IconButton label="Previous page" disabled={page <= 1} onClick={() => turnTo(page - 1)}>
             <ChevronLeft />
           </IconButton>
-        ) : null}
-        <span className="font-mono text-sm">
-          Page {page} of {pages || '-'}
-        </span>
-        {pages > 1 ? (
+          <span className="font-mono text-sm">
+            Page {page} of {pages}
+          </span>
           <IconButton label="Next page" disabled={page >= pages} onClick={() => turnTo(page + 1)}>
             <ChevronRight />
           </IconButton>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
       {width > 0 ? (
         <Document
           file={fileUrl(document.id)}

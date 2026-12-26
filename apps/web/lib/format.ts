@@ -2,6 +2,7 @@ import type { Citation, Rule, Scope } from './api/client';
 
 const UNITS = ['B', 'KB', 'MB', 'GB'];
 const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const clock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 const moment = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',
   month: 'short',
@@ -10,6 +11,7 @@ const moment = new Intl.DateTimeFormat('en-GB', {
 });
 
 export const formatDate = (iso: string) => day.format(new Date(iso));
+export const formatClock = (iso: string) => clock.format(new Date(iso));
 export const formatMoment = (iso: string) => moment.format(new Date(iso));
 
 export function formatBytes(bytes: number): string {
@@ -49,10 +51,17 @@ export const SCOPE_HELP: Record<Scope, string> = {
 export function explainRule(rule: Rule, ownerName: string): string {
   if (rule === 'owner') return 'Your own document';
   if (rule === 'reports_to_you') return `Team file of ${ownerName}, who reports to you`;
-  return `Shared by ${ownerName} with everyone below`;
+  return `Corporate file of ${ownerName}, who is above you`;
 }
 
-/** The same reason in a few words, for a table. */
+/** The same reason next to a column that names the owner. */
+export const OWNER_RULE: Record<Rule, string> = {
+  owner: 'You own it',
+  reports_to_you: 'Owner reports to you',
+  shared_from_above: 'Owner is above you',
+};
+
+/** The same reason in a few words. */
 export function shortRule(rule: Rule, ownerName: string): string {
   if (rule === 'owner') return 'You own it';
   if (rule === 'reports_to_you') return `${ownerName} reports to you`;

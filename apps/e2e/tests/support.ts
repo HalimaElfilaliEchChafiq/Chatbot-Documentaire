@@ -46,6 +46,8 @@ export async function ask(page: Page, question: string) {
   await page.getByLabel('Your question').fill(question);
   await page.getByRole('button', { name: 'Ask', exact: true }).click();
   const answer = page.getByRole('article').last();
-  await expect(answer.getByRole('button', { name: 'Ask again' })).toBeVisible({ timeout: 180_000 });
+  await expect(answer.getByRole('button', { name: /^(Ask again|Rephrase the question)$/ })).toBeVisible({
+    timeout: 180_000,
+  });
   return answer;
 }

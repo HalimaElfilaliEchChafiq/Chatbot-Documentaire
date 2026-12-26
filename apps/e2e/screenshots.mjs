@@ -28,7 +28,7 @@ async function ask(page, question) {
   await page
     .getByRole('article')
     .last()
-    .getByRole('button', { name: 'Ask again' })
+    .getByRole('button', { name: /^(Ask again|Rephrase the question)$/ })
     .waitFor({ timeout: 180_000 });
 }
 

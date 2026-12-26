@@ -7,9 +7,9 @@ import type { Person } from '~/lib/api/client';
 import { cn } from '~/lib/cn';
 import { layoutTree, type Relation, type TreeNode } from '~/lib/org-tree';
 
-const NODE = { width: 232, height: 48 };
-const COLUMN = 288;
-const ROW = 62;
+const NODE = { width: 248, height: 52 };
+const COLUMN = 312;
+const ROW = 68;
 const MARGIN = 24;
 
 type OrgChartProps = {
@@ -97,12 +97,12 @@ function NodeButton({
           {person.title}
         </span>
       </span>
-      {count > 0 ? (
+      {count > 0 && !selected ? (
         <span
           title={`${count} documents`}
           className={cn(
-            'rounded-sm px-1.5 font-mono text-xs font-medium text-white',
-            relation === 'above' ? 'bg-corporate' : relation === 'below' ? 'bg-team' : 'bg-white/20',
+            'rounded-sm px-1.5 text-xs font-medium text-white tabular-nums',
+            relation === 'above' ? 'bg-corporate' : 'bg-team',
           )}
         >
           {count}
@@ -111,6 +111,14 @@ function NodeButton({
     </button>
   );
 }
+
+// The outline shows with its side line what the chart shows with connectors.
+const BRANCH: Record<Relation, string> = {
+  above: 'border-l-2 border-corporate',
+  self: 'border-l-2 border-team',
+  below: 'border-l-2 border-team',
+  unrelated: 'border-l',
+};
 
 function Outline({ nodes, ...shared }: { nodes: TreeNode[] } & Omit<OrgChartProps, 'people'>) {
   return (
@@ -126,7 +134,7 @@ function Outline({ nodes, ...shared }: { nodes: TreeNode[] } & Omit<OrgChartProp
             className="h-11 min-w-0"
           />
           {node.children.length > 0 ? (
-            <div className="ml-4 border-l pl-3">
+            <div className={cn('ml-4 pl-3', BRANCH[shared.relations.get(node.person.id) ?? 'unrelated'])}>
               <Outline nodes={node.children} {...shared} />
             </div>
           ) : null}

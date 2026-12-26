@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowDownRight, ArrowUpLeft, Lock, UserPlus } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Lock, UserPlus } from 'lucide-react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 
@@ -14,6 +14,32 @@ import { type Relation, relationsTo } from '~/lib/org-tree';
 import { Inspector } from './inspector';
 import { OrgChart } from './org-chart';
 import { RequestDialog } from './request-dialog';
+
+/** The chart runs from left to right, so the arrows do as well. */
+function Rules() {
+  return (
+    <>
+      <li className="flex items-center gap-2">
+        <ArrowRight className="size-4 shrink-0 text-corporate" aria-hidden />
+        Corporate files reach everyone who reports to the owner
+      </li>
+      <li className="flex items-center gap-2">
+        <ArrowLeft className="size-4 shrink-0 text-team" aria-hidden />
+        Team files reach the managers of the owner
+      </li>
+      <li className="flex items-center gap-2">
+        <Lock className="size-4 shrink-0 text-personal" aria-hidden />
+        Personal files stay with their owner
+      </li>
+      <li className="flex items-center gap-2">
+        <span className="rounded-sm bg-corporate px-1.5 text-xs font-medium text-white" aria-hidden>
+          3
+        </span>
+        Files that the selected person gets from this colleague
+      </li>
+    </>
+  );
+}
 
 export function AccessScreen() {
   const people = usePeople();
@@ -67,26 +93,15 @@ export function AccessScreen() {
           ) : null
         }
       />
-      <div className="flex flex-wrap gap-x-6 gap-y-1 px-4 pb-3 text-sm text-ink-soft md:px-8">
-        <span className="flex items-center gap-2">
-          <ArrowDownRight className="size-4 text-corporate" aria-hidden />
-          Corporate files reach everyone below
-        </span>
-        <span className="flex items-center gap-2">
-          <ArrowUpLeft className="size-4 text-team" aria-hidden />
-          Team files reach everyone above
-        </span>
-        <span className="flex items-center gap-2">
-          <Lock className="size-4 text-personal" aria-hidden />
-          Personal files stay with their owner
-        </span>
-        <span className="flex items-center gap-2">
-          <span className="rounded-sm bg-ink px-1.5 font-mono text-xs text-white" aria-hidden>
-            3
-          </span>
-          Files the selected person gets from a colleague
-        </span>
-      </div>
+      <ul className="flex flex-wrap gap-x-6 gap-y-1 px-8 pb-3 text-sm text-ink-soft max-md:hidden">
+        <Rules />
+      </ul>
+      <details className="px-4 pb-3 text-sm text-ink-soft md:hidden">
+        <summary className="cursor-pointer py-1 font-medium text-ink">How access works</summary>
+        <ul className="mt-1 grid gap-1">
+          <Rules />
+        </ul>
+      </details>
       <div className="flex min-h-0 flex-1 border-t max-lg:flex-none max-lg:flex-col">
         <section aria-label="Organisation chart" className="min-w-0 flex-1 md:px-2">
           {people.data && selected ? (

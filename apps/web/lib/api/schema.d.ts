@@ -774,6 +774,10 @@ export interface components {
              * Format: uuid
              */
             document_id: string;
+            /** Title */
+            title: string;
+            /** Topic */
+            topic: string;
             /** Question */
             question: string;
         };

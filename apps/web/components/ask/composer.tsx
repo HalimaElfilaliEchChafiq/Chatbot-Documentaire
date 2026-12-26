@@ -46,7 +46,7 @@ export function Composer({ busy, followUp, text, onText, ref, onAsk, onStop }: C
         maxLength={MAX_QUESTION}
         rows={1}
         autoFocus
-        placeholder={followUp ? 'Ask a follow-up question…' : 'Ask about a policy, a runbook, a meeting…'}
+        placeholder={followUp ? 'Ask a follow-up question…' : 'Ask a question…'}
         onChange={(event) => onText(event.target.value)}
         onKeyDown={onKeyDown}
         className="field-sizing-content max-h-40 min-h-9 flex-1 resize-none bg-transparent px-2 py-1.5 text-lg outline-none placeholder:text-ink-faint"

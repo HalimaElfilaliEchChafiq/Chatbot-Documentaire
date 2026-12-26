@@ -9,6 +9,7 @@ import { ErrorState, Skeleton } from '~/components/ui/states';
 import { SourcePanel } from '~/components/viewer/source-panel';
 import type { Citation } from '~/lib/api/client';
 import { evidenceOf } from '~/lib/evidence';
+import { explainRule } from '~/lib/format';
 import { downloadText, toMarkdown } from '~/lib/export';
 import { useConversation, useDocuments, useMe } from '~/lib/hooks/queries';
 import { toTurns, type Turn, useChat } from '~/lib/hooks/use-chat';
@@ -23,6 +24,17 @@ type Selection = { turn: string; citation: Citation; sentence: string | null; vi
 const FOLLOW_PX = 120;
 
 /** Answers belong to the person they were written for, so changing that person starts an empty page. */
+/** Why the reader may open the source. */
+function Reason({ documentId }: { documentId: string }) {
+  const source = useDocuments().data?.find(({ id }) => id === documentId);
+  if (!source) return null;
+  return (
+    <p className="border-b px-4 py-2 text-sm text-ink-soft">
+      {explainRule(source.access_reason, source.owner_name)}
+    </p>
+  );
+}
+
 export function AskScreen() {
   const me = useMe();
   return <AskSession key={me.data?.viewing_as?.id ?? 'self'} />;
@@ -209,7 +221,9 @@ function ConversationView({
           sentence={selection.sentence}
           visit={selection.visit}
           onClose={() => setSelection(null)}
-        />
+        >
+          <Reason documentId={selection.citation.document_id} />
+        </SourcePanel>
       ) : null}
     </div>
   );

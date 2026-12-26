@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { MailCheck } from 'lucide-react';
+import { Building2, ChevronRight, MailCheck } from 'lucide-react';
 import { useState } from 'react';
 
 import { Button } from '~/components/ui/button';
@@ -9,7 +9,7 @@ import { Dialog } from '~/components/ui/dialog';
 import { Field, Input } from '~/components/ui/field';
 import { EmptyState, ErrorState, SkeletonRows } from '~/components/ui/states';
 import { useNotify } from '~/components/ui/toast';
-import { type AccessRequest, api, messageOf } from '~/lib/api/client';
+import { type AccessRequest, api, messageOf, type Person } from '~/lib/api/client';
 import { formatMoment } from '~/lib/format';
 import { useAccess, usePeople, useRequests } from '~/lib/hooks/queries';
 
@@ -21,9 +21,33 @@ function FirstDocuments({ request }: { request: AccessRequest }) {
   if (!data) return null;
   const count = data.filter(({ scope, rule }) => scope === 'corporate' && rule !== 'reports_to_you').length;
   return (
-    <p>
-      Will be able to open <span className="font-mono">{count}</span> corporate{' '}
-      {count === 1 ? 'document' : 'documents'}
+    <p className="mt-1 flex items-center gap-1.5 font-medium text-corporate">
+      <Building2 className="size-3.5" aria-hidden />
+      Will be able to open {count} corporate {count === 1 ? 'document' : 'documents'}
+    </p>
+  );
+}
+
+/** The reporting line from the top of the company to the new colleague. */
+function Line({ people, managerId, name }: { people: Person[]; managerId: string; name: string }) {
+  const above: Person[] = [];
+  for (let next: string | null = managerId; next;) {
+    const person = people.find(({ id }) => id === next);
+    if (person) above.unshift(person);
+    next = person?.manager_id ?? null;
+  }
+  return (
+    <p
+      aria-label={`Reports to ${above.at(-1)?.full_name ?? 'nobody'}`}
+      className="flex flex-wrap items-center gap-1"
+    >
+      {above.map(({ id, full_name: manager }) => (
+        <span key={id} className="flex items-center gap-1">
+          {manager}
+          <ChevronRight className="size-3.5 text-ink-faint" aria-hidden />
+        </span>
+      ))}
+      <span className="font-medium text-ink">{name}</span>
     </p>
   );
 }
@@ -74,43 +98,42 @@ export function RequestsTab() {
     );
   }
   return (
-    <>
-      <ul className="max-w-6xl divide-y border-b bg-surface min-[90rem]:mx-8 min-[90rem]:my-6 min-[90rem]:rounded-lg min-[90rem]:border">
+    <div className="max-w-6xl px-4 py-6 md:px-8">
+      <ul className="divide-y rounded-lg border bg-surface">
         {data.map((request) => {
           const invited = personOf(request);
           return (
-            <li
-              key={request.id}
-              className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3.5 md:px-8 min-[90rem]:px-5"
-            >
+            <li key={request.id} className="flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
               <div className="min-w-60 flex-1">
-                <p className="font-semibold">{request.full_name}</p>
+                <p className="text-lg font-semibold">{request.full_name}</p>
                 <p className="text-ink-soft">
                   {request.title}, {request.department}
                 </p>
                 <p className="font-mono text-xs text-ink-faint">{request.email}</p>
               </div>
-              <div className="min-w-52 flex-1 text-ink-soft">
-                <p>Reports to {request.manager_name}</p>
+              <div className="min-w-72 flex-2 text-ink-soft">
+                <Line people={people.data ?? []} managerId={request.manager_id} name={request.full_name} />
                 {request.status === 'pending' ? <FirstDocuments request={request} /> : null}
                 <p className="text-sm text-ink-faint">
-                  Requested by{' '}
-                  {request.requested_by_name === request.manager_name
-                    ? 'the same manager'
-                    : request.requested_by_name}
-                  , <time dateTime={request.created_at}>{formatMoment(request.created_at)}</time>
+                  Requested by {request.requested_by_name},{' '}
+                  <time dateTime={request.created_at}>{formatMoment(request.created_at)}</time>
                 </p>
                 {request.note ? <p className="text-sm text-ink-faint">Note: {request.note}</p> : null}
               </div>
               <div className="flex w-52 justify-end gap-2">
                 {request.status === 'pending' ? (
                   <>
-                    <Button size="sm" disabled={decide.isPending} onClick={() => startDeclining(request)}>
+                    <Button
+                      size="sm"
+                      variant="quiet"
+                      disabled={decide.isPending}
+                      onClick={() => startDeclining(request)}
+                    >
                       Decline
                     </Button>
                     <Button
                       size="sm"
-                      className="border-accent text-accent"
+                      variant="primary"
                       disabled={decide.isPending}
                       onClick={() => decide.mutate({ id: request.id, approve: true })}
                     >
@@ -164,6 +187,6 @@ export function RequestsTab() {
           </div>
         </form>
       </Dialog>
-    </>
+    </div>
   );
 }

@@ -26,7 +26,7 @@ to its source, and every document says why the reader can open it.
 
 ## Principles
 
-1. **The answer is the page.** Navigation is a narrow rail. The source opens next to the sentence it supports.
+1. **The answer is the page.** Navigation stays in a dark sidebar. The source opens next to the sentence it supports.
 2. **Access is always named.** Personal, Team and Corporate have one word, one icon and one colour everywhere.
 3. **Lines carry meaning.** The thin connecting line is the visual signature: in the org chart, in the access path
    and on the sign-in page it always means "this right comes from there".
@@ -91,3 +91,22 @@ A reviewer who had seen only the screens and this brief graded them. These are t
 | Evaluation | "100% to 100%" suggested certainty                                  | Wilson intervals, the number of questions beside each measure, plain labels |
 | Sign-in    | The caption was not aligned with the drawing, and yellow meant team | One left edge, and the pine of the Team scope                               |
 | All        | A selected row looked like the Team tint                            | A neutral ground with a pine edge                                           |
+
+### Third pass, after a second independent review
+
+| Screen     | Finding                                                            | Change                                                                |
+| ---------- | ------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| Ask        | The advice after a refusal promised more than the product can know | It suggests other words or a manager; rephrasing is the main action   |
+| Ask        | Suggested topics did not say which document they come from         | Each topic stands beside the title of its document                    |
+| Ask        | A suggestion's spoken name differed from its visible words (axe)   | The visible words are the name                                        |
+| Ask        | A disabled "Ask" button looked like a pale primary action          | A neutral ground until there is a question                            |
+| Sources    | The panel did not say why the reader may open the document         | One line under the title gives the reason                             |
+| Recordings | The mark of the cited moment hid under the playhead                | It stands above the track                                             |
+| Library    | The order looked arbitrary and scope badges were too loud          | Newest first; scope is an icon and a word                             |
+| Access     | The list of documents repeated the same reason on every line       | Documents are grouped by owner, with one sentence for each rule       |
+| Access     | Visiting as a colleague did not say that it is recorded            | A note under the button says so                                       |
+| Requests   | The place in the organisation was missing                          | The whole reporting line is shown                                     |
+| Audit      | A long list of identical lines was hard to scan                    | Groups by day, an icon for each activity, a filter by person          |
+| Evaluation | The most important result had the same weight as the others        | The number of leaks is large and compared with the rules switched off |
+| Evaluation | Bars did not show targets or uncertainty together                  | A mark for the target and an error bar for the 95% interval           |
+| Sign-in    | The drawing had no labels                                          | Owner, manager and director are named, and arrows show the direction  |

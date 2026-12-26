@@ -60,7 +60,7 @@ test('an administrator views the company as somebody else, read-only', async ({ 
   await signIn(page, 'nora.quinn');
   await page.getByRole('link', { name: 'Access' }).click();
   await page.getByRole('button', { name: /Sofia Lindgren/ }).click();
-  await expect(page.getByRole('heading', { name: 'From the people above' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'From managers' })).toBeVisible();
   await page.getByRole('button', { name: 'View as Sofia' }).click();
   await expect(page.getByText('Viewing as Sofia Lindgren')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Admin' })).toHaveCount(0);

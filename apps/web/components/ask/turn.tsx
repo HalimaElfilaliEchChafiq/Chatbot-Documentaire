@@ -155,7 +155,8 @@ export const TurnView = memo(function TurnView({
               {copied ? 'Copied' : 'Copy answer'}
             </Button>
           ) : null}
-          {onAskAgain ? (
+          {/* The same words would find the same nothing. */}
+          {onAskAgain && turn.outcome !== 'refused' ? (
             <Button
               variant="quiet"
               size="sm"

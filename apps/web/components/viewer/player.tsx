@@ -98,7 +98,7 @@ export function Player({ ref, kind, src, title, citedAt, time, onTime }: PlayerP
             {citedAt !== null && duration > 0 ? (
               <span
                 aria-hidden
-                className="absolute h-4 w-1 -translate-x-1/2 rounded-sm bg-highlight"
+                className="absolute -top-0.5 h-1.5 w-1 -translate-x-1/2 rounded-sm bg-highlight"
                 style={{ left: `${(citedAt / duration) * 100}%` }}
               />
             ) : null}

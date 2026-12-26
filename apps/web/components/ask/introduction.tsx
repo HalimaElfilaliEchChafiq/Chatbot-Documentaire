@@ -1,4 +1,4 @@
-import { CornerDownRight } from 'lucide-react';
+import { ArrowRight, CornerDownRight } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
@@ -28,17 +28,21 @@ export function Introduction({ searchable, onAsk, children }: IntroductionProps)
       <div className="mt-6">{children}</div>
       {suggestions.length > 0 ? (
         <div className="mt-6">
-          <h2 className="text-sm font-medium text-ink-soft">For example</h2>
+          <h2 className="text-sm font-medium text-ink-soft">Topics in your newest documents</h2>
           <ul className="mt-1 -ml-2.5">
-            {suggestions.map(({ document_id: id, question }) => (
+            {suggestions.map(({ document_id: id, question, topic, title }) => (
               <li key={id}>
                 <button
                   type="button"
                   onClick={() => onAsk(question)}
-                  className="flex min-h-10 w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left transition-colors hover:bg-sunken"
+                  title={question}
+                  className="flex min-h-10 w-full items-start gap-2.5 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-sunken"
                 >
-                  <CornerDownRight className="size-4 shrink-0 text-ink-faint" aria-hidden />
-                  {question}
+                  <CornerDownRight className="mt-0.5 size-4 shrink-0 text-ink-faint" aria-hidden />
+                  <span className="flex min-w-0 flex-wrap gap-x-3">
+                    <span className="font-medium">{topic}</span>
+                    <span className="text-ink-soft">{title}</span>
+                  </span>
                 </button>
               </li>
             ))}
@@ -60,7 +64,10 @@ export function Introduction({ searchable, onAsk, children }: IntroductionProps)
                   {SCOPE_LABEL[scope]}
                 </span>
                 {searchable ? (
-                  <span className="font-mono text-xl">{searchable[scope]}</span>
+                  <span className="flex items-center justify-between text-xl tabular-nums">
+                    {searchable[scope]}
+                    <ArrowRight className="size-4 text-ink-faint" aria-hidden />
+                  </span>
                 ) : (
                   <Skeleton className="h-7 w-10" />
                 )}
