@@ -3,3 +3,4 @@
 !migrations
 !tests
 !migrate.sh
+!gosu.sh
