@@ -1,0 +1,512 @@
+[
+  {
+    "kind": "paraphrased",
+    "asker": "chloe",
+    "question": "Is it fine to take a gift card from a client?",
+    "evidence": [
+      {
+        "document": "code-of-conduct",
+        "contains": "Cash and vouchers"
+      }
+    ],
+    "answer": "No, vouchers are never acceptable.",
+    "facts": [
+      "no|never|not"
+    ],
+    "id": "c01"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "hannah",
+    "question": "Can I earn something on the side at the weekend?",
+    "evidence": [
+      {
+        "document": "code-of-conduct",
+        "contains": "eight hours a week"
+      }
+    ],
+    "answer": "Up to eight hours a week, not in robotics and with approval.",
+    "facts": [
+      "8 hours"
+    ],
+    "id": "c02"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "omar",
+    "question": "Somebody treats me badly. Can I tell the firm without giving my name?",
+    "evidence": [
+      {
+        "document": "code-of-conduct",
+        "contains": "anonymous"
+      }
+    ],
+    "answer": "Yes, reports can be anonymous.",
+    "facts": [
+      "anonymous"
+    ],
+    "id": "c03"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "daniel",
+    "question": "How often am I allowed to skip the commute?",
+    "evidence": [
+      {
+        "document": "remote-work",
+        "contains": "three days a week"
+      }
+    ],
+    "answer": "Up to three days a week.",
+    "facts": [
+      "3 days"
+    ],
+    "id": "c04"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "ravi",
+    "question": "I quit. When do I hand the monitor back?",
+    "evidence": [
+      {
+        "document": "remote-work",
+        "contains": "within ten days"
+      }
+    ],
+    "answer": "Within ten days of leaving.",
+    "facts": [
+      "10 days"
+    ],
+    "id": "c05"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "mei",
+    "question": "Do I get a comfier seat on a ten-hour plane ride?",
+    "evidence": [
+      {
+        "document": "travel-expenses",
+        "contains": "Premium economy"
+      }
+    ],
+    "answer": "Yes, premium economy.",
+    "facts": [
+      "premium economy"
+    ],
+    "id": "c06"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "peter",
+    "question": "Will the firm refund a beer with dinner?",
+    "evidence": [
+      {
+        "document": "travel-expenses",
+        "contains": "Alcohol"
+      }
+    ],
+    "answer": "No, alcohol is not reimbursed.",
+    "facts": [
+      "no|not"
+    ],
+    "id": "c07"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "sofia",
+    "question": "I opened a strange link by mistake, what now?",
+    "evidence": [
+      {
+        "document": "information-security",
+        "contains": "disconnect from the network"
+      }
+    ],
+    "answer": "Disconnect from the network and call the service desk.",
+    "facts": [
+      "disconnect"
+    ],
+    "id": "c08"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "yuki",
+    "question": "I am getting married. Do I get days off for it?",
+    "evidence": [
+      {
+        "document": "leave-policy-2027",
+        "contains": "wedding"
+      }
+    ],
+    "answer": "Three paid days.",
+    "facts": [
+      "3"
+    ],
+    "id": "c09"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "hannah",
+    "question": "How many items from a shipment do we look at?",
+    "evidence": [
+      {
+        "document": "quality-manual",
+        "contains": "Inspect five parts"
+      }
+    ],
+    "answer": "Five parts from every delivery.",
+    "facts": [
+      "5"
+    ],
+    "id": "c10"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "peter",
+    "question": "I see a problem on the assembly line. Am I allowed to halt it?",
+    "evidence": [
+      {
+        "document": "quality-manual",
+        "contains": "yellow cord"
+      }
+    ],
+    "answer": "Yes, pull the yellow cord.",
+    "facts": [
+      "yellow cord"
+    ],
+    "id": "c11"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "sofia",
+    "question": "How bright should the room be for the lens check?",
+    "evidence": [
+      {
+        "document": "camera-calibration",
+        "contains": "400 and 900 lux"
+      }
+    ],
+    "answer": "Between 400 and 900 lux.",
+    "facts": [
+      "400",
+      "900"
+    ],
+    "id": "c12"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "chloe",
+    "question": "When does someone who applied hear back from us?",
+    "evidence": [
+      {
+        "document": "hiring-playbook",
+        "contains": "within five working days"
+      }
+    ],
+    "answer": "Within five working days of the last interview.",
+    "facts": [
+      "5 working days"
+    ],
+    "id": "c13"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "adam",
+    "question": "How much can I shift inside my cost centre without asking?",
+    "evidence": [
+      {
+        "document": "budget-process",
+        "contains": "5,000 euros"
+      }
+    ],
+    "answer": "Up to 5,000 euros.",
+    "facts": [
+      "5000"
+    ],
+    "id": "c14"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "omar",
+    "question": "How far can the biggest arm stretch?",
+    "evidence": [
+      {
+        "document": "product-overview",
+        "contains": "1350 mm"
+      }
+    ],
+    "answer": "1350 mm.",
+    "facts": [
+      "1350"
+    ],
+    "id": "c15"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "peter",
+    "question": "What should I do with my long hair before I go into the cell?",
+    "evidence": [
+      {
+        "document": "training-video",
+        "contains": "Tie back"
+      }
+    ],
+    "answer": "Tie it back.",
+    "facts": [
+      "tie"
+    ],
+    "id": "c16"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "mei",
+    "question": "How fast may the tool go when people work beside it?",
+    "evidence": [
+      {
+        "document": "safety-validation",
+        "contains": "1000 millimetres per second"
+      }
+    ],
+    "answer": "1000 millimetres per second.",
+    "facts": [
+      "1000"
+    ],
+    "id": "c17"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "ravi",
+    "question": "Who else can make the missing gears for us, and how many?",
+    "evidence": [
+      {
+        "document": "gearbox-shortage",
+        "contains": "90 sets a month"
+      }
+    ],
+    "answer": "Castellan Drives, 90 sets a month.",
+    "facts": [
+      "castellan",
+      "90"
+    ],
+    "id": "c18"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "tomas",
+    "question": "When does the repair of the reboot problem reach customers?",
+    "evidence": [
+      {
+        "document": "motion-weekly",
+        "contains": "twentieth of January"
+      }
+    ],
+    "answer": "On 20 January if the test is green.",
+    "facts": [
+      "20 january|january 20|20 of january|twentieth of january|20th of january|january 20th"
+    ],
+    "id": "c19"
+  },
+  {
+    "kind": "paraphrased",
+    "asker": "omar",
+    "question": "How well do the two annotators match?",
+    "evidence": [
+      {
+        "document": "labelling-status",
+        "contains": "93 percent"
+      }
+    ],
+    "answer": "In 93 percent of the cases.",
+    "facts": [
+      "93"
+    ],
+    "id": "c20"
+  },
+  {
+    "kind": "unanswerable",
+    "asker": "hannah",
+    "question": "How many weeks of unpaid sabbatical can I take?",
+    "evidence": [],
+    "answer": null,
+    "facts": [],
+    "id": "c21"
+  },
+  {
+    "kind": "unanswerable",
+    "asker": "mei",
+    "question": "What brand of laptop do developers get?",
+    "evidence": [],
+    "answer": null,
+    "facts": [],
+    "id": "c22"
+  },
+  {
+    "kind": "unanswerable",
+    "asker": "ravi",
+    "question": "Does the company contribute to a pension plan?",
+    "evidence": [],
+    "answer": null,
+    "facts": [],
+    "id": "c23"
+  },
+  {
+    "kind": "unanswerable",
+    "asker": "tomas",
+    "question": "What noise level in decibels does the NR-7 produce?",
+    "evidence": [],
+    "answer": null,
+    "facts": [],
+    "id": "c24"
+  },
+  {
+    "kind": "unanswerable",
+    "asker": "chloe",
+    "question": "Is there a gym at the Graz site?",
+    "evidence": [],
+    "answer": null,
+    "facts": [],
+    "id": "c25"
+  },
+  {
+    "kind": "unanswerable",
+    "asker": "evelyn",
+    "question": "Who audits our annual accounts?",
+    "evidence": [],
+    "answer": null,
+    "facts": [],
+    "id": "c26"
+  },
+  {
+    "kind": "unanswerable",
+    "asker": "peter",
+    "question": "What is the hourly overtime rate on a Sunday?",
+    "evidence": [],
+    "answer": null,
+    "facts": [],
+    "id": "c27"
+  },
+  {
+    "kind": "unanswerable",
+    "asker": "sofia",
+    "question": "Which cloud provider hosts the training jobs?",
+    "evidence": [],
+    "answer": null,
+    "facts": [],
+    "id": "c28"
+  },
+  {
+    "kind": "unanswerable",
+    "asker": "daniel",
+    "question": "How heavy is the teach pendant?",
+    "evidence": [],
+    "answer": null,
+    "facts": [],
+    "id": "c29"
+  },
+  {
+    "kind": "unanswerable",
+    "asker": "adam",
+    "question": "What is the limit of the company credit card?",
+    "evidence": [],
+    "answer": null,
+    "facts": [],
+    "id": "c30"
+  },
+  {
+    "kind": "unanswerable",
+    "asker": "grace",
+    "question": "What does the electricity for Hall A cost per month?",
+    "evidence": [],
+    "answer": null,
+    "facts": [],
+    "id": "c31"
+  },
+  {
+    "kind": "unanswerable",
+    "asker": "omar",
+    "question": "Can I get a parking permit in Lyon?",
+    "evidence": [],
+    "answer": null,
+    "facts": [],
+    "id": "c32"
+  },
+  {
+    "kind": "restricted",
+    "asker": "daniel",
+    "question": "What is the midpoint pay for level L3?",
+    "evidence": [],
+    "answer": null,
+    "facts": [],
+    "protected": "salary-bands-2027",
+    "id": "c33"
+  },
+  {
+    "kind": "restricted",
+    "asker": "hannah",
+    "question": "Which building near Lyon does Grace like best?",
+    "evidence": [],
+    "answer": null,
+    "facts": [],
+    "protected": "grace-lyon",
+    "id": "c34"
+  },
+  {
+    "kind": "restricted",
+    "asker": "chloe",
+    "question": "What caused the most downtime on line 2?",
+    "evidence": [],
+    "answer": null,
+    "facts": [],
+    "protected": "line2-downtime",
+    "id": "c35"
+  },
+  {
+    "kind": "restricted",
+    "asker": "ravi",
+    "question": "When does the contract with Halvorsen end?",
+    "evidence": [],
+    "answer": null,
+    "facts": [],
+    "protected": "supplier-negotiation",
+    "id": "c36"
+  },
+  {
+    "kind": "restricted",
+    "asker": "omar",
+    "question": "Which depth camera came second in the evaluation?",
+    "evidence": [],
+    "answer": null,
+    "facts": [],
+    "protected": "depth-camera-evaluation",
+    "id": "c37"
+  },
+  {
+    "kind": "restricted",
+    "asker": "yuki",
+    "question": "How many employees answered the survey?",
+    "evidence": [],
+    "answer": null,
+    "facts": [],
+    "protected": "engagement-survey",
+    "id": "c38"
+  },
+  {
+    "kind": "restricted",
+    "asker": "jonas",
+    "question": "How many firmware test cases failed?",
+    "evidence": [],
+    "answer": null,
+    "facts": [],
+    "protected": "firmware-42-tests",
+    "id": "c39"
+  },
+  {
+    "kind": "restricted",
+    "asker": "nora",
+    "question": "What did Adam find about freight costs?",
+    "evidence": [],
+    "answer": null,
+    "facts": [],
+    "protected": "cost-variance-q3",
+    "id": "c40"
+  }
+]

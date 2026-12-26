@@ -42,7 +42,7 @@ class Settings(BaseSettings):
     rerank_enabled: bool = True
     rerank_candidates: int = 30
     context_chunks: int = 6
-    min_relevance: float = 0.05
+    min_relevance: float = 0.0001
 
     device: Literal["auto", "cpu", "cuda"] = "auto"
     whisper_model: str = ""

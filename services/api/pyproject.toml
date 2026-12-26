@@ -46,6 +46,7 @@ orgrag-worker = "orgrag.worker:main"
 orgrag-seed = "orgrag.seed:main"
 orgrag-evaluate = "orgrag.eval.run:main"
 orgrag-compare = "orgrag.eval.compare:main"
+orgrag-calibrate = "orgrag.eval.calibrate:main"
 orgrag-speed = "orgrag.eval.speed:main"
 orgrag-load = "orgrag.eval.load:main"
 orgrag-publish = "orgrag.eval.publish:main"
@@ -113,7 +114,7 @@ branch = true
 source = ["orgrag"]
 # Command-line programs that need models and a running stack. The smoke job runs the seed, and the published reports
 # are the output of the others.
-omit = ["orgrag/seed.py", "orgrag/eval/run.py", "orgrag/eval/compare.py", "orgrag/eval/speed.py", "orgrag/eval/load.py", "orgrag/eval/publish.py"]
+omit = ["orgrag/seed.py", "orgrag/eval/run.py", "orgrag/eval/compare.py", "orgrag/eval/calibrate.py", "orgrag/eval/speed.py", "orgrag/eval/load.py", "orgrag/eval/publish.py"]
 
 [tool.coverage.report]
 exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError"]

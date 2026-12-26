@@ -97,12 +97,29 @@ SECTIONS: dict[str, tuple[str, str, Callable[[Sequence[Row]], list[str]]]] = {
 }
 
 
-def model_selection(report: Row) -> str:
+def threshold(report: Row) -> list[str]:
+    """Write how the evidence threshold was chosen."""
+    lines = [
+        "## Evidence threshold", "",
+        "Rule: the most calibration questions handled correctly. When several are equal, the highest threshold wins. "
+        "These questions ask for other facts than the published measurement, so nothing is fitted to its figures.", "",
+    ]  # fmt: skip
+    lines += table(["Relevance of the best passage", "Answered correctly", "Declined correctly"], [
+        [f"{row['threshold']:g}" + (", in use" if row["threshold"] == report["chosen"] else ""),
+         f"{row['answered_correctly']} of {row['answerable']}", f"{row['declined_correctly']} of {row['others']}"]
+        for row in report["rows"]
+    ])  # fmt: skip
+    return [*lines, origin(report["origin"]), ""]
+
+
+def model_selection(report: Row, calibration: Row | None) -> str:
     """Write the comparison of candidate models."""
     lines = ["# Model selection", "", "Each rule was fixed before the measurement. Intervals are 95 percent.", ""]
     for key, (title, rule, render) in SECTIONS.items():
         if key in report:
             lines += [f"## {title}", "", rule, "", *render(report[key]["rows"]), origin(report[key]["origin"]), ""]
+    if calibration:
+        lines += threshold(calibration)
     return "\n".join(lines)
 
 
@@ -144,7 +161,8 @@ def main() -> None:
         return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
 
     if selection := read("model_selection.json"):
-        (reports / "model_selection.md").write_text(model_selection(selection), encoding="utf-8", newline="\n")
+        text = model_selection(selection, read("calibration.json"))
+        (reports / "model_selection.md").write_text(text, encoding="utf-8", newline="\n")
     if stages := read("performance.json"):
         text = performance(stages, read("load_test.json"))
         (reports / "performance.md").write_text(text, encoding="utf-8", newline="\n")

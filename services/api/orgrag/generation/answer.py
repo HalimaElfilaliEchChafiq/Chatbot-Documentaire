@@ -85,7 +85,10 @@ class Answerer:
         answer.timings["retrieval_s"] = elapsed()
 
         threshold = self._settings.min_relevance if self._settings.rerank_enabled else 0.0
-        evidence = [passage for passage in answer.passages if passage.relevance >= threshold]
+        # The best passage decides whether there is evidence. The others stay, because the scores rank passages well but
+        # are low for questions in everyday words, and a second fact often sits in a passage with a low score.
+        best = max((passage.relevance for passage in answer.passages), default=0.0)
+        evidence = answer.passages if best >= threshold else []
         if evidence:
             yield Event("stage", f"Reading {len(evidence)} passages")
             citations = CitationStream(len(evidence))

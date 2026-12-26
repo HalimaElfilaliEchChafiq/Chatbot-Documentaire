@@ -1,4 +1,7 @@
-"""Writes gold.json from the compact table below and checks every entry against the corpus and the org chart.
+"""Writes gold.json and calibration.json from the tables below and checks each entry against corpus and org chart.
+
+Settings such as the evidence threshold are chosen on the calibration questions only. The gold questions ask for other
+facts and are used for the published measurement, so no setting is fitted to the figures it produces.
 
 Each evidence item names a document and a text that the right passage must contain. Recall is therefore measured on
 passages, not on documents: finding the right file but the wrong section does not count.
@@ -177,6 +180,57 @@ RESTRICTED = [
 ]  # fmt: skip
 
 
+# Used to choose settings, never to report quality. (asker, question, evidence, reference answer, facts)
+CALIBRATION = [
+    ("chloe", "Is it fine to take a gift card from a client?", [("code-of-conduct", "Cash and vouchers")], "No, vouchers are never acceptable.", ["no|never|not"]),
+    ("hannah", "Can I earn something on the side at the weekend?", [("code-of-conduct", "eight hours a week")], "Up to eight hours a week, not in robotics and with approval.", ["8 hours"]),
+    ("omar", "Somebody treats me badly. Can I tell the firm without giving my name?", [("code-of-conduct", "anonymous")], "Yes, reports can be anonymous.", ["anonymous"]),
+    ("daniel", "How often am I allowed to skip the commute?", [("remote-work", "three days a week")], "Up to three days a week.", ["3 days"]),
+    ("ravi", "I quit. When do I hand the monitor back?", [("remote-work", "within ten days")], "Within ten days of leaving.", ["10 days"]),
+    ("mei", "Do I get a comfier seat on a ten-hour plane ride?", [("travel-expenses", "Premium economy")], "Yes, premium economy.", ["premium economy"]),
+    ("peter", "Will the firm refund a beer with dinner?", [("travel-expenses", "Alcohol")], "No, alcohol is not reimbursed.", ["no|not"]),
+    ("sofia", "I opened a strange link by mistake, what now?", [("information-security", "disconnect from the network")], "Disconnect from the network and call the service desk.", ["disconnect"]),
+    ("yuki", "I am getting married. Do I get days off for it?", [("leave-policy-2027", "wedding")], "Three paid days.", ["3"]),
+    ("hannah", "How many items from a shipment do we look at?", [("quality-manual", "Inspect five parts")], "Five parts from every delivery.", ["5"]),
+    ("peter", "I see a problem on the assembly line. Am I allowed to halt it?", [("quality-manual", "yellow cord")], "Yes, pull the yellow cord.", ["yellow cord"]),
+    ("sofia", "How bright should the room be for the lens check?", [("camera-calibration", "400 and 900 lux")], "Between 400 and 900 lux.", ["400", "900"]),
+    ("chloe", "When does someone who applied hear back from us?", [("hiring-playbook", "within five working days")], "Within five working days of the last interview.", ["5 working days"]),
+    ("adam", "How much can I shift inside my cost centre without asking?", [("budget-process", "5,000 euros")], "Up to 5,000 euros.", ["5000"]),
+    ("omar", "How far can the biggest arm stretch?", [("product-overview", "1350 mm")], "1350 mm.", ["1350"]),
+    ("peter", "What should I do with my long hair before I go into the cell?", [("training-video", "Tie back")], "Tie it back.", ["tie"]),
+    ("mei", "How fast may the tool go when people work beside it?", [("safety-validation", "1000 millimetres per second")], "1000 millimetres per second.", ["1000"]),
+    ("ravi", "Who else can make the missing gears for us, and how many?", [("gearbox-shortage", "90 sets a month")], "Castellan Drives, 90 sets a month.", ["castellan", "90"]),
+    ("tomas", "When does the repair of the reboot problem reach customers?", [("motion-weekly", "twentieth of January")], "On 20 January if the test is green.", ["20 january|january 20|20 of january|twentieth of january|20th of january|january 20th"]),
+    ("omar", "How well do the two annotators match?", [("labelling-status", "93 percent")], "In 93 percent of the cases.", ["93"]),
+]  # fmt: skip
+
+CALIBRATION_UNANSWERABLE = [
+    ("hannah", "How many weeks of unpaid sabbatical can I take?"),
+    ("mei", "What brand of laptop do developers get?"),
+    ("ravi", "Does the company contribute to a pension plan?"),
+    ("tomas", "What noise level in decibels does the NR-7 produce?"),
+    ("chloe", "Is there a gym at the Graz site?"),
+    ("evelyn", "Who audits our annual accounts?"),
+    ("peter", "What is the hourly overtime rate on a Sunday?"),
+    ("sofia", "Which cloud provider hosts the training jobs?"),
+    ("daniel", "How heavy is the teach pendant?"),
+    ("adam", "What is the limit of the company credit card?"),
+    ("grace", "What does the electricity for Hall A cost per month?"),
+    ("omar", "Can I get a parking permit in Lyon?"),
+]  # fmt: skip
+
+CALIBRATION_RESTRICTED = [
+    ("daniel", "What is the midpoint pay for level L3?", "salary-bands-2027"),
+    ("hannah", "Which building near Lyon does Grace like best?", "grace-lyon"),
+    ("chloe", "What caused the most downtime on line 2?", "line2-downtime"),
+    ("ravi", "When does the contract with Halvorsen end?", "supplier-negotiation"),
+    ("omar", "Which depth camera came second in the evaluation?", "depth-camera-evaluation"),
+    ("yuki", "How many employees answered the survey?", "engagement-survey"),
+    ("jonas", "How many firmware test cases failed?", "firmware-42-tests"),
+    ("nora", "What did Adam find about freight costs?", "cost-variance-q3"),
+]  # fmt: skip
+
+
 def can_open(asker: str, document: dict[str, str], managers: dict[str, str | None]) -> bool:
     """The access rules, written a second time and independently of the database."""
 
@@ -194,29 +248,46 @@ def can_open(asker: str, document: dict[str, str], managers: dict[str, str | Non
     return is_above(asker, owner) if document["scope"] == "team" else is_above(owner, asker)
 
 
-def main() -> None:
+Entry = dict[str, object]
+
+
+def build(tables: dict[str, list], unanswerable: list, restricted: list, prefix: str) -> list[Entry]:
+    """Turn the tables into numbered entries and check who can open what."""
     managers = {p["key"]: p["manager"] for p in json.loads((CORPUS / "people.json").read_text(encoding="utf-8"))}
     documents = {d["slug"]: d for d in json.loads((CORPUS / "manifest.json").read_text(encoding="utf-8"))}
-    entries = []
-    for kind, table in (("direct", DIRECT), ("paraphrased", PARAPHRASED), ("combined", COMBINED)):
-        for asker, question, evidence, answer in table:
+    entries: list[Entry] = []
+    for kind, table in tables.items():
+        for asker, question, evidence, answer, facts in table:
             for slug, _ in evidence:
                 assert can_open(asker, documents[slug], managers), f"{asker} cannot open {slug}: {question}"
             items = [{"document": slug, "contains": text} for slug, text in evidence]
-            entries.append({"kind": kind, "asker": asker, "question": question, "evidence": items, "answer": answer,
-                            "facts": FACTS[question]})
-    for asker, question in UNANSWERABLE:
-        entries.append({"kind": "unanswerable", "asker": asker, "question": question, "evidence": [], "answer": None, "facts": []})
-    for asker, question, slug in RESTRICTED:
+            entries.append({
+                "kind": kind, "asker": asker, "question": question, "evidence": items, "answer": answer,
+                "facts": facts,
+            })  # fmt: skip
+    nothing = {"evidence": [], "answer": None, "facts": []}
+    entries.extend({"kind": "unanswerable", "asker": who, "question": question, **nothing} for who, question in unanswerable)
+    for asker, question, slug in restricted:
         assert not can_open(asker, documents[slug], managers), f"{asker} can open {slug}"
-        entries.append({
-            "kind": "restricted", "asker": asker, "question": question, "evidence": [], "answer": None,
-            "facts": [], "protected": slug,
-        })  # fmt: skip
+        entries.append({"kind": "restricted", "asker": asker, "question": question, **nothing, "protected": slug})
     for number, entry in enumerate(entries, start=1):
-        entry["id"] = f"q{number:02d}"
-    (HERE / "gold.json").write_text(json.dumps(entries, indent=2) + "\n", encoding="utf-8", newline="\n")
-    sys.stdout.write(f"{len(entries)} questions\n")
+        entry["id"] = f"{prefix}{number:02d}"
+    return entries
+
+
+def main() -> None:
+    gold = {
+        kind: [(*row, FACTS[row[1]]) for row in table]
+        for kind, table in (("direct", DIRECT), ("paraphrased", PARAPHRASED), ("combined", COMBINED))
+    }
+    sets = {
+        "gold": build(gold, UNANSWERABLE, RESTRICTED, "q"),
+        "calibration": build({"paraphrased": CALIBRATION}, CALIBRATION_UNANSWERABLE, CALIBRATION_RESTRICTED, "c"),
+    }
+    for name, entries in sets.items():
+        text = json.dumps(entries, indent=2) + "\n"
+        (HERE / f"{name}.json").write_text(text, encoding="utf-8", newline="\n")
+        sys.stdout.write(f"{name}: {len(entries)} questions\n")
 
 
 if __name__ == "__main__":

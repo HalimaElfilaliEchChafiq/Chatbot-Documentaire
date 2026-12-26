@@ -6,12 +6,17 @@ a number never changes once it has been shown.
 
 import re
 
+from orgrag.generation.prompt import NO_ANSWER
+
 MARKER = re.compile(r"\[\s*(\d{1,2}(?:\s*[,;]\s*\d{1,2})*)\s*\]")
 POSSIBLE_MARKER = re.compile(r"\[[\d\s,;]{0,24}$")
+# Models sometimes add the signal to a sentence that already says that something is missing.
+SIGNAL = re.compile(rf"\[?{NO_ANSWER}\]?")
+POSSIBLE_SIGNAL = re.compile(rf"\[?(?:{'|'.join(NO_ANSWER[:length] for length in range(len(NO_ANSWER), 0, -1))})$|\[$")
 
 
 class CitationStream:
-    """Renumbers markers as text arrives, holding back only an unfinished marker."""
+    """Renumbers markers and removes the no-answer signal, holding back only what is unfinished."""
 
     def __init__(self, source_count: int) -> None:
         self._source_count = source_count
@@ -35,12 +40,15 @@ class CitationStream:
     def feed(self, text: str) -> str:
         """Add model output and return the text that is safe to show."""
         self._pending += text
-        unfinished = POSSIBLE_MARKER.search(self._pending)
-        cut = unfinished.start() if unfinished else len(self._pending)
+        unfinished = [pattern.search(self._pending) for pattern in (POSSIBLE_MARKER, POSSIBLE_SIGNAL)]
+        cut = min((match.start() for match in unfinished if match), default=len(self._pending))
         ready, self._pending = self._pending[:cut], self._pending[cut:]
-        return MARKER.sub(self._renumber, ready)
+        return self._shown(ready)
+
+    def _shown(self, text: str) -> str:
+        return MARKER.sub(self._renumber, SIGNAL.sub("", text))
 
     def finish(self) -> str:
         """Return whatever was still held back."""
         rest, self._pending = self._pending, ""
-        return MARKER.sub(self._renumber, rest)
+        return self._shown(rest)

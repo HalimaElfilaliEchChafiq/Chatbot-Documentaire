@@ -42,7 +42,15 @@ def test_an_unfinished_marker_is_held_back_then_released() -> None:
     assert stream.finish() == "[3"
 
 
-text = st.lists(st.sampled_from(["word ", "[1]", "[2]", "[3, 4]", "[7]", ". ", "[x]", "["]), max_size=20).map("".join)
+def test_the_no_answer_signal_never_reaches_the_reader() -> None:
+    assert "".join(run(["The sources do not say. [NO_", "ANSWER]"])[0]) == "The sources do not say. "
+    assert "".join(run(["Not stated. NO_ANSWER"])[0]) == "Not stated. "
+    assert "".join(run(["N", "O doubt [1]"])[0]) == "NO doubt [1]"
+
+
+text = st.lists(
+    st.sampled_from(["word ", "[1]", "[2]", "[3, 4]", "[7]", ". ", "[x]", "[", "NO", "NO_ANSWER"]), max_size=20
+).map("".join)
 
 
 @given(text, st.data())

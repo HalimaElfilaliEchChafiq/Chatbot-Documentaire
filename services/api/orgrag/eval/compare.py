@@ -186,10 +186,7 @@ class Comparison:
                 Answerer(settings, retriever, create_model(settings, self._http)), questions
             )
             memory = graphics_memory()
-            handled = [
-                bool(reply.facts_stated) if reply.facts_stated is not None else reply.outcome == "refused"
-                for reply in replies
-            ]
+            handled = [quality.handled(reply) for reply in replies]
             answerable = [bool(reply.facts_stated) for reply in replies if reply.facts_stated is not None]
             refusals = [reply.outcome == "refused" for reply in replies if reply.facts_stated is None]
             first = [reply.first_token_s for reply in replies if reply.first_token_s is not None]

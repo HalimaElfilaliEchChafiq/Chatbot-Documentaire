@@ -11,7 +11,7 @@ import httpx
 from orgrag.core.config import Settings
 from orgrag.eval.dataset import Question, document_id, identity, states, supports
 from orgrag.eval.stats import Estimate, estimate, percentile
-from orgrag.generation.answer import Answerer
+from orgrag.generation.answer import Answer, Answerer
 from orgrag.retrieval.search import Passage, Retriever, SearchMode, limit_per_document
 
 RECALL_DEPTH = 5
@@ -108,6 +108,20 @@ class Reply:
     judge_reason: str = ""
 
 
+def stated(question: Question, answer: Answer) -> bool | None:
+    """Whether an answer holds every key fact, or None when there is nothing to state. A refusal states nothing."""
+    if not question.facts:
+        return None
+    return answer.outcome == "answered" and all(states(answer.text, fact) for fact in question.facts)
+
+
+def handled(reply: Reply) -> bool:
+    """Whether the key facts are stated, or the assistant declined a question it cannot answer."""
+    if reply.facts_stated is None:
+        return reply.outcome == "refused"
+    return reply.facts_stated
+
+
 async def collect_replies(answerer: Answerer, questions: Sequence[Question]) -> list[Reply]:
     """Ask every question through the same code path as the product."""
     async for _ in answerer.stream(identity(questions[0].asker), questions[0].question, []):
@@ -124,7 +138,7 @@ async def collect_replies(answerer: Answerer, questions: Sequence[Question]) -> 
                 outcome=answer.outcome, text=answer.text,
                 sources=[f"{cited['title']}: {cited['quote']}" for cited in answer.citations],
                 protected_seen=any(passage.document_id == hidden for passage in answer.passages),
-                facts_stated=all(states(answer.text, fact) for fact in question.facts) if question.facts else None,
+                facts_stated=stated(question, answer),
                 first_token_s=answer.timings.get("first_token_s"), total_s=answer.timings["total_s"],
             ))  # fmt: skip
     return replies
