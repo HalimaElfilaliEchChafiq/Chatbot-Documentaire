@@ -7,7 +7,7 @@ function Invoke-Step([string]$Name, [scriptblock]$Command) {
   if ($LASTEXITCODE) { throw "$Name failed" }
 }
 Invoke-Step 'Guards' {
-  foreach ($check in 'no_emoji', 'copy', 'tokens', 'contrast') {
+  foreach ($check in 'no_emoji', 'copy', 'private_files', 'tokens', 'contrast') {
     python "scripts/check_$check.py"
     if ($LASTEXITCODE) { break }
   }

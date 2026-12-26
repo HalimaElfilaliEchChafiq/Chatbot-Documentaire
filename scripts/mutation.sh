@@ -4,6 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export MSYS_NO_PATHCONV=1
+mkdir -p reports
 docker run --rm -v "$(pwd -W 2>/dev/null || pwd):/repository:ro" -v orgrag_uv_cache:/root/.cache/uv \
   -e UV_LINK_MODE=copy -e UV_PROJECT_ENVIRONMENT=/tmp/venv ghcr.io/astral-sh/uv:0.13.7-python3.12-trixie bash -c '
     set -e

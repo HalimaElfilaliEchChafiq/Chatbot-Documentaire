@@ -1,6 +1,6 @@
 # Models
 
-Every model runs on your own computer. All models in use have licences that allow commercial use. The licences were read on the model cards on 26 December 2026. How each model was chosen is in the [model selection report](../reports/model_selection.md).
+Every model runs on your own computer. All models in use have licences that allow commercial use. The licences were read on the model cards on 26 December 2026. How each model was chosen is in the [model selection report](MODEL_SELECTION.md).
 
 ## In use
 

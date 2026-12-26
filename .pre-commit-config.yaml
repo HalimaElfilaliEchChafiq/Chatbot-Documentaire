@@ -5,7 +5,7 @@ repos:
     hooks:
       - id: check-added-large-files
         args: [--maxkb=1024]
-        exclude: ^(corpus/files|docs/demo|docs/screenshots)/
+        exclude: ^(corpus/files|docs/images|docs/screenshots)/
       - id: end-of-file-fixer
         exclude: \.(svg|json)$
       - id: trailing-whitespace
@@ -32,6 +32,13 @@ repos:
           id: copy,
           name: product copy,
           entry: python scripts/check_copy.py,
+          language: system,
+          pass_filenames: false,
+        }
+      - {
+          id: private-files,
+          name: private files,
+          entry: python scripts/check_private_files.py,
           language: system,
           pass_filenames: false,
         }

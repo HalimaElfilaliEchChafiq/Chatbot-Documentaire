@@ -50,11 +50,11 @@ The steps that shortened the wait:
 | Ten people ask at the same time               | 6,361 MiB |         1,790 MiB |
 | Files are processed while the browser records | 7,572 MiB |           579 MiB |
 
-The first row comes from the load test. The second is the highest of one `nvidia-smi` reading per second during `scripts/record_demo.ps1`. On a graphics card the worker keeps only one kind of reading model loaded, uses whole-number weights for speech, and frees everything after a minute without work. Processing files still leaves little room, because the models that answer questions stay loaded at the same time. On a card with less memory, set a smaller language model with `ORGRAG_GPU_LLM_MODEL`.
+The first row comes from the load test. The second is the highest of one `nvidia-smi` reading per second while a browser was recorded. On a graphics card the worker keeps only one kind of reading model loaded, uses whole-number weights for speech, and frees everything after a minute without work. Processing files still leaves little room, because the models that answer questions stay loaded at the same time. On a card with less memory, set a smaller language model with `ORGRAG_GPU_LLM_MODEL`.
 
 ## Web pages
 
-Lighthouse, desktop settings, median of three runs, signed in. Report: [lighthouse.json](../reports/lighthouse.json).
+Lighthouse, desktop settings, median of three runs, signed in.
 
 | Page       | Performance | Accessibility | Best practices | Largest paint | Layout shift |
 | ---------- | ----------: | ------------: | -------------: | ------------: | -----------: |
@@ -86,14 +86,12 @@ A sampling profiler (py-spy, 100 samples per second for 25 seconds) watched the 
 - Checking tokens, database queries and calls to the model server take less than 3% each.
 - The language model runs in its own container and does not appear here.
 
-The reranker is therefore the first place to look for more speed. It stays because it raises the rank score from 0.75 to 0.93 ([rag_eval.md](../reports/rag_eval.md)).
-
-![Flame graph of the API under load](../reports/api-flame.svg)
+The reranker is therefore the first place to look for more speed. It stays because it raises the rank score from 0.75 to 0.93 ([results](RESULTS.md)).
 
 ## Measure again
 
 ```powershell
 ./scripts/reproduce.ps1
-./scripts/profile.ps1
+./scripts/profile.ps1   # writes reports/api-flame.svg
 node apps/e2e/lighthouse.mjs
 ```

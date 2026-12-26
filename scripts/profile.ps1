@@ -1,6 +1,7 @@
 # Records where the API spends its time while ten people ask questions. Needs the running stack.
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
+New-Item -ItemType Directory -Force reports | Out-Null
 $password = 'northwind-demo'
 if (Test-Path .env) {
   $line = Select-String -Path .env -Pattern '^ORGRAG_DEMO_PASSWORD=(.+)$'

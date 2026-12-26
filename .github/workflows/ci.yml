@@ -24,6 +24,7 @@ jobs:
         with: { fetch-depth: 0 }
       - run: python3 scripts/check_no_emoji.py
       - run: python3 scripts/check_copy.py
+      - run: python3 scripts/check_private_files.py
       - run: python3 scripts/check_tokens.py
       - run: python3 scripts/check_contrast.py
       # Always the whole range since the last commit that was audited by hand, so that a cancelled run skips nothing.

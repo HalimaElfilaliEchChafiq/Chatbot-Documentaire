@@ -8,7 +8,7 @@ Citations need page positions, tables must stay whole, and recordings need word 
 
 ## Options
 
-Docling, MinerU and PaddleOCR-VL for documents. Whisper large-v3-turbo, Parakeet TDT and Qwen3-ASR for speech. [The model comparison](../../reports/model_selection.md) shows which of them were measured, and names the two that were not.
+Docling, MinerU and PaddleOCR-VL for documents. Whisper large-v3-turbo, Parakeet TDT and Qwen3-ASR for speech. [The model comparison](../MODEL_SELECTION.md) shows which of them were measured, and names the two that were not.
 
 ## Decision
 

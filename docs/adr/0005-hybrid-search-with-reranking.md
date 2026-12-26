@@ -14,7 +14,7 @@ People ask in their own words and also search for exact codes such as `NCR-2291`
 
 SQL takes the best candidates of both searches, fuses them with reciprocal rank fusion (k = 60) and returns 30. A cross-encoder scores each candidate against the question. The best six reach the language model. The best score also decides whether there is any evidence to answer from.
 
-The [evaluation report](../../reports/rag_eval.md) compares all four methods on the same questions.
+The [evaluation report](../RESULTS.md) compares the methods on the same questions.
 
 ## Consequences
 

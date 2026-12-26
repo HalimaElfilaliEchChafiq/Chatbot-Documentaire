@@ -189,6 +189,12 @@ def performance(stages: Row, load: Row | None) -> str:
     return "\n".join(lines)
 
 
+TUNING = (
+    "The wording of the answer rules was adjusted after reading wrong answers to these questions and to the separate "
+    "calibration questions, so answers to new questions may score lower."
+)
+
+
 def results(reports: dict[str, Row | None]) -> str:
     """List every published number with the baseline it is compared with and the run it comes from."""
     lines = [
@@ -212,22 +218,34 @@ def results(reports: dict[str, Row | None]) -> str:
             *([f"{row['name']}: {row['meaning'][0].lower()}{row['meaning'][1:].rstrip('.')}", share(row["result"]),
                f"{row['result']['n']} questions"] for row in quality["answers"]),
         ])  # fmt: skip
-        lines += [origin(quality), "Report: [rag_eval.md](../reports/rag_eval.md).", ""]
+        lines += [origin(quality), "", TUNING, ""]
     if load := reports["load_test"]:
-        lines += ["## Speed under load", ""]
-        lines += table(["Measure", "Median", "p95"], [
-            ["Time to first word", f"{load['first_token_s']['med']:.2f} s", f"{load['first_token_s']['p(95)']:.2f} s"],
-            ["Complete answer", f"{load['answer_s']['med']:.2f} s", f"{load['answer_s']['p(95)']:.2f} s"],
+        lines += ["## Answer speed", ""]
+        alone = quality["latency"] if (quality := reports["rag_eval"]) else None
+        lines += table(["Measure", "People asking", "Median", "p95"], [
+            *([
+                [name, 1, f"{alone[f'{key}_p50_s']:.2f} s", f"{alone[f'{key}_p95_s']:.2f} s"]
+                for name, key in (("Time to first word", "first_token"), ("Complete answer", "total"))
+            ] if alone else []),
+            *([
+                [name, load["users"], f"{load[key]['med']:.2f} s", f"{load[key]['p(95)']:.2f} s"]
+                for name, key in (("Time to first word", "first_token_s"), ("Complete answer", "answer_s"))
+            ]),
         ])  # fmt: skip
         lines += [
-            f"{load['users']} people asked questions at the same time. {origin(load['origin'])}",
-            "Report: [performance.md](../reports/performance.md).", "",
+            f"{load['users']} people asked questions at the same time. {origin(load['origin'])} "
+            "The figures for one person come from the evaluation above.", "",
         ]  # fmt: skip
     if stages := reports["performance"]:
-        lines += ["## Processor against graphics card", "", *stage_table(stages), origin(stages["origin"]),
-                  "Report: [performance.md](../reports/performance.md).", ""]  # fmt: skip
+        lines += ["## Processor against graphics card", ""]
+        lines += [*stage_table(stages), origin(stages["origin"]), ""]
     if selection := reports["model_selection"]:
-        lines += ["## Model comparisons", "", "Report: [model_selection.md](../reports/model_selection.md).", ""]
+        lines += [
+            "## Model comparisons",
+            "",
+            "The candidates and rules are in [the model selection](MODEL_SELECTION.md).",
+            "",
+        ]
         lines += [f"- **{SECTIONS[key][0]}.** {origin(value['origin'])}" for key, value in selection.items()]
         lines += [""]
     return "\n".join(lines)
@@ -245,7 +263,7 @@ def main() -> None:
 
     if selection := read("model_selection.json"):
         text = model_selection(selection, read("calibration.json"))
-        (reports / "model_selection.md").write_text(text, encoding="utf-8", newline="\n")
+        (reports.parent / "docs" / "MODEL_SELECTION.md").write_text(text, encoding="utf-8", newline="\n")
     if stages := read("performance.json"):
         text = performance(stages, read("load_test.json"))
         (reports / "performance.md").write_text(text, encoding="utf-8", newline="\n")

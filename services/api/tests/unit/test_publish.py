@@ -185,13 +185,14 @@ def test_the_command_writes_every_page_from_the_reports(tmp_path: Path, monkeypa
     assert "| 0 of 760 | 759 of 760 without the access rules |" in results
     assert "Command: `orgrag-evaluate --judge gemma4:e4b`." in results
     assert "| Faithful: every statement is supported | 82% (69% to 90%) | 50 questions |" in results
-    assert "| Time to first word | 1.50 s | 3.00 s |" in results
+    assert "| Time to first word | 10 | 1.50 s | 3.00 s |" in results
+    assert "| Time to first word | 1 | " in results
     report = (tmp_path / "reports" / "rag_eval.md").read_text(encoding="utf-8")
     assert "| Hybrid with reranker, in use | 84% (71% to 92%) | 0.600 | 200 ms |" in report
     speed = (tmp_path / "reports" / "performance.md").read_text(encoding="utf-8")
     assert "| Library request | 20 ms | 40 ms | 60 ms |" in speed
     assert "120 answers in 2m, 0.0% failed. Peak graphics memory: 6200 MiB." in speed
-    assert (tmp_path / "reports" / "model_selection.md").is_file()
+    assert (tmp_path / "docs" / "MODEL_SELECTION.md").is_file()
 
 
 def test_commands_carry_the_name_of_the_installed_program() -> None:

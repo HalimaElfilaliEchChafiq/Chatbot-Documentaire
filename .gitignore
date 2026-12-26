@@ -65,5 +65,13 @@ CLAUDE.md
 AGENTS.md
 .claude/
 .mission/
-scripts/demo/cards.data.js
+
+# Demo video, its sources and raw measurements. docs/RESULTS.md holds the published figures.
+/reports/*
+!/reports/.gitkeep
+/docs/demo/
+/scripts/demo/
+*.mp4.part
+*.webm
+*.gif
 apps/web/public/pdfjs/
