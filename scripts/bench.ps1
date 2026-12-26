@@ -1,0 +1,19 @@
+<#
+.SYNOPSIS
+  Compares the candidate models, times every stage on the processor and the graphics card, and runs the load test.
+  Needs an NVIDIA card, the stack started with scripts/dev.ps1 -Gpu -Dev, Ollama on this computer, and a finished
+  scripts/evaluate.ps1, which fills the evaluation database.
+#>
+$ErrorActionPreference = 'Stop'
+Set-Location (Split-Path $PSScriptRoot)
+. "$PSScriptRoot/environment.ps1"
+function Invoke-Program {
+  uv run --project services/api --no-sync @args
+  if ($LASTEXITCODE) { throw "Failed: $args" }
+}
+uv sync --project services/api --locked --extra gpu --group corpus --quiet
+Invoke-Program orgrag-calibrate
+foreach ($part in 'embeddings', 'rerankers', 'language', 'speech') { Invoke-Program orgrag-compare $part }
+Invoke-Program orgrag-speed
+Invoke-Program orgrag-load
+Invoke-Program orgrag-publish
