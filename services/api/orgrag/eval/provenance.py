@@ -1,6 +1,7 @@
 """Records where a published number comes from."""
 
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -26,6 +27,11 @@ def _run(*command: str, cwd: Path | None = None) -> str:
     return subprocess.run(command, check=True, capture_output=True, text=True, cwd=cwd).stdout  # noqa: S603
 
 
+def program_name(stem: str) -> str:
+    """Name the installed program, also for a module that was started by the name of its file."""
+    return stem if stem.startswith("orgrag-") else "orgrag-" + {"run": "evaluate"}.get(stem, stem)
+
+
 def hardware() -> str:
     """Name the processor and, when there is one, the graphics card."""
     parts = [platform.processor() or platform.machine()]
@@ -48,6 +54,9 @@ def provenance(repository: Path) -> Provenance:
         generated_at=datetime.now(UTC).isoformat(timespec="seconds"),
         commit=_run("git", "rev-parse", "--short", "HEAD", cwd=repository).strip(),
         uncommitted_changes=bool(changed),
-        command=" ".join([Path(sys.argv[0]).stem, *sys.argv[1:]]),
+        # Names only: the folders of a computer say nothing about the measurement.
+        command=" ".join(
+            [program_name(Path(sys.argv[0]).stem), *(re.split(r"[\\/]", item)[-1] for item in sys.argv[1:])]
+        ),
         hardware=hardware(),
     )

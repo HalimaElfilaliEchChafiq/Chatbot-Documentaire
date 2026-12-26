@@ -16,7 +16,7 @@ import httpx
 from orgrag.core.config import Settings, get_settings
 from orgrag.core.db import Database
 from orgrag.eval import dataset, leakage, quality
-from orgrag.eval.provenance import provenance
+from orgrag.eval.provenance import program_name, provenance
 from orgrag.eval.stats import Estimate, percentile
 from orgrag.generation.answer import Answerer
 from orgrag.generation.llm import create_model
@@ -46,7 +46,8 @@ def markdown(report: dict[str, Any]) -> str:
         "",
         f"Measured {report['generated_at']} at commit `{report['commit']}` "
         f"(uncommitted changes: {'yes' if report['uncommitted_changes'] else 'no'}) on {report['hardware']}.",
-        f"Command: `{report['command']}`. Answers by `{report['answer_model']}`, judged by `{report['judge_model']}`.",
+        f"Command: `{program_name(report['command'])}`. "
+        f"Answers by `{report['answer_model']}`, judged by `{report['judge_model']}`.",
         f"The gold set has {report['questions']} questions over {report['passages']} passages. "
         "Intervals are 95 percent bootstrap intervals.",
         "",

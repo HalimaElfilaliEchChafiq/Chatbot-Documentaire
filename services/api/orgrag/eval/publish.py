@@ -6,7 +6,8 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
-from orgrag.eval.run import share
+from orgrag.eval.provenance import program_name
+from orgrag.eval.run import markdown, share
 
 type Row = dict[str, Any]
 
@@ -26,7 +27,7 @@ def origin(value: Row) -> str:
     changed = ", with uncommitted changes" if value["uncommitted_changes"] else ""
     return (
         f"Measured {value['generated_at']} at commit `{value['commit']}`{changed} on {value['hardware']}. "
-        f"Command: `{value['command']}`."
+        f"Command: `{program_name(value['command'])}`."
     )
 
 
@@ -266,6 +267,8 @@ def main() -> None:
     if stages := read("performance.json"):
         text = performance(stages, read("load_test.json"))
         (reports / "performance.md").write_text(text, encoding="utf-8", newline="\n")
+    if quality := read("rag_eval.json"):
+        (reports / "rag_eval.md").write_text(markdown(quality), encoding="utf-8", newline="\n")
     raw = {name: read(f"{name}.json") for name in ("rag_eval", "load_test", "performance", "model_selection")}
     (reports.parent / "docs" / "RESULTS.md").write_text(results(raw), encoding="utf-8", newline="\n")
 
