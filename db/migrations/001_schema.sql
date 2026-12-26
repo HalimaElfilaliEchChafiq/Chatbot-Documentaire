@@ -52,6 +52,8 @@ create table app.documents (
   error text,
   page_count integer,
   duration_s real,
+  -- A question that this document answers, shown to people who can open it.
+  question text check (length(question) between 1 and 200),
   created_at timestamptz not null default now(),
   ready_at timestamptz
 );

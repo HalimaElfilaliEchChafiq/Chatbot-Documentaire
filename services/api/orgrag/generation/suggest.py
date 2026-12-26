@@ -1,49 +1,56 @@
-"""Questions to start from, built from the headings of documents the reader can open."""
+"""One question for each document, written when the document is processed and offered on the first screen."""
 
+import asyncio
 import re
+from collections.abc import Sequence
 from typing import Any
 
+import structlog
+
 from orgrag.core.db import Connection
+from orgrag.generation.llm import LanguageModel
+from orgrag.generation.prompt import opening_messages
+from orgrag.ingestion.chunking import Chunk
+
+log = structlog.get_logger()
 
 MAX_SUGGESTIONS = 3
-RECENT_DOCUMENTS = 20
-MAX_TOPIC_LENGTH = 48
-MIN_TOPIC_WORDS = 2
-# "Three priorities" does not read well after "say about".
-COUNTED = re.compile(r"(\d|two|three|four|five|six|seven|eight|nine|ten)\b", re.IGNORECASE)
-# "Where we are" says nothing without its document.
-VAGUE = {"we", "us", "our", "you", "your", "it", "this", "that", "these", "here"}
-SECTIONS = """
-select d.id, d.title, array_agg(c.section order by c.token_count desc, c.ordinal) as sections
-from (
-    select id, title, created_at from app.accessible_documents where status = 'ready'
-    order by created_at desc, id limit $1
-) d join app.chunks c on c.document_id = d.id
-where c.section is not null
-group by d.id, d.title, d.created_at
-order by d.created_at desc, d.id
+MIN_WORDS = 4
+MAX_CHARACTERS = 110
+MAX_TOKENS = 40
+WAIT_SECONDS = 120
+# A question that points at something unnamed cannot be understood on its own.
+UNNAMED = re.compile(r"\b(he|she|him|her|his|hers|they|their|this|these|those)\b", re.IGNORECASE)
+# Personal documents stay out: the first screen is visible to anyone who walks past.
+NEWEST = """
+select id as document_id, question from app.accessible_documents
+where status = 'ready' and scope <> 'personal' and question is not null
+order by created_at desc, id limit $1
 """
 
 
-def topic(title: str, section: str) -> str | None:
-    """Return the innermost heading as words inside a sentence, or nothing when it only repeats the title."""
-    heading = section.rsplit(" / ", maxsplit=1)[-1].strip()
-    words = {word.lower() for word in re.findall(r"\w+", heading)}
-    if len(words) < MIN_TOPIC_WORDS or len(heading) > MAX_TOPIC_LENGTH or heading.isupper():
+def usable(reply: str) -> str | None:
+    """Return the reply when it is one short question, otherwise nothing."""
+    question = reply.strip().strip('"').strip()
+    single = "\n" not in question and question.count("?") == 1 and question.endswith("?")
+    fits = len(question) <= MAX_CHARACTERS and len(question.split()) >= MIN_WORDS
+    return question if single and fits and not UNNAMED.search(question) else None
+
+
+async def write_question(model: LanguageModel, title: str, chunks: Sequence[Chunk]) -> str | None:
+    """Ask the model for a question that the richest passage answers. A document is complete without one."""
+    if not chunks:
         return None
-    if COUNTED.match(heading) or words & VAGUE or words <= {word.lower() for word in re.findall(r"\w+", title)}:
+    richest = max(chunks, key=lambda chunk: chunk.token_count)
+    try:
+        async with asyncio.timeout(WAIT_SECONDS):
+            reply = [part async for part in model.stream(opening_messages(title, richest.content), MAX_TOKENS)]
+    except Exception as error:  # noqa: BLE001 - the question is an extra, so no fault of the model may stop a document
+        log.warning("question_skipped", error=type(error).__name__)
         return None
-    return heading.lower()
+    return usable("".join(reply))
 
 
 async def suggestions(connection: Connection) -> list[dict[str, Any]]:
-    """Return a question for each of the newest documents that has a telling heading."""
-    found: list[dict[str, Any]] = []
-    for row in await connection.fetch(SECTIONS, RECENT_DOCUMENTS):
-        topics = (topic(row["title"], section) for section in row["sections"])
-        if about := next(filter(None, topics), None):
-            title = f"\N{LEFT DOUBLE QUOTATION MARK}{row['title']}\N{RIGHT DOUBLE QUOTATION MARK}"
-            found.append({"document_id": row["id"], "question": f"What does {title} say about {about}?"})
-        if len(found) == MAX_SUGGESTIONS:
-            break
-    return found
+    """Return the questions of the newest shared documents the caller can open."""
+    return [dict(row) for row in await connection.fetch(NEWEST, MAX_SUGGESTIONS)]

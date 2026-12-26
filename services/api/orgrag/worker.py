@@ -15,6 +15,8 @@ import structlog
 from orgrag.core.config import Settings, get_settings
 from orgrag.core.db import Database, vector_literal
 from orgrag.core.logging import configure_logging
+from orgrag.generation.llm import create_model
+from orgrag.generation.suggest import write_question
 from orgrag.ingestion.chunking import SPEECH_MAX_TOKENS, SPEECH_OVERLAP_TOKENS, Chunk, chunk_blocks
 from orgrag.ingestion.files import stored_name
 from orgrag.ingestion.parsers import UnreadableFileError, parse, release_models, resolve_device
@@ -102,6 +104,7 @@ class Worker:
         self._database = database
         self._http = http
         self._embedder = Embedder(settings, http)
+        self._model = create_model(settings, http)
         self._last_ingest = 0.0
 
     async def run_once(self) -> bool:
@@ -230,10 +233,11 @@ class Worker:
         else:
             chunks = chunk_blocks(parsed.blocks, SPEECH_MAX_TOKENS, SPEECH_OVERLAP_TOKENS)
         await self._store(document_id, document["title"], chunks)
+        question = await write_question(self._model, document["title"], chunks)
         async with self._database.system() as connection:
             await connection.execute(
-                "update app.documents set page_count = $2, duration_s = $3 where id = $1",
-                document_id, parsed.page_count, parsed.duration_s,
+                "update app.documents set page_count = $2, duration_s = $3, question = $4 where id = $1",
+                document_id, parsed.page_count, parsed.duration_s, question,
             )  # fmt: skip
         await self._progress(document_id, "Ready", 100, status="ready")
         log.info(

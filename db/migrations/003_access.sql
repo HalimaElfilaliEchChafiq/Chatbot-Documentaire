@@ -63,7 +63,7 @@ create policy access_requests_read on app.access_requests for select to authenti
 create policy audit_log_read on app.audit_log for select to authenticated using ((select app.is_admin()));
 
 -- The ingestion worker writes processing results. It has no access to conversations or the audit trail.
-grant select, update (status, stage, progress, error, page_count, duration_s, ready_at) on app.documents to orgrag_worker;
+grant select, update (status, stage, progress, error, page_count, duration_s, question, ready_at) on app.documents to orgrag_worker;
 grant select, insert, delete, update (search_text, embedding, embedding_model) on app.chunks to orgrag_worker;
 grant select, update, insert (kind, payload) on app.jobs to orgrag_worker;
 grant select (id, email, full_name, auth_user_id, is_active) on app.people to orgrag_worker;

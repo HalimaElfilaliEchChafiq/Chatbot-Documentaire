@@ -2,13 +2,14 @@
 
 import json
 import uuid
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable, Sequence
 
 import asyncpg
 import httpx
 import pytest
 
 from orgrag.core.config import Settings
+from orgrag.generation.prompt import Message
 from orgrag.worker import MAX_ATTEMPTS, Worker
 
 from .conftest import Headers, person
@@ -214,12 +215,17 @@ async def test_health_and_metrics_carry_no_personal_data(client: httpx.AsyncClie
 
 
 async def test_suggested_questions_come_from_documents_the_reader_can_open(
-    client: httpx.AsyncClient, worker: Worker, as_: Headers, admin_db: "asyncpg.Connection[asyncpg.Record]"
+    client: httpx.AsyncClient, worker: Worker, as_: Headers, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    heading = f"Torque limits {uuid.uuid4().hex[:6]}"
+    question = f"What is the torque limit of gripper {uuid.uuid4().hex[:6]}?"
+
+    class Writer:
+        async def stream(self, messages: Sequence[Message], max_tokens: int) -> AsyncIterator[str]:
+            yield question
+
+    monkeypatch.setattr(worker, "_model", Writer())
     document = await upload(client, as_("ada"), "team")
     await drain(worker)
-    await admin_db.execute("update app.chunks set section = $2 where document_id = $1", uuid.UUID(document), heading)
 
     async def suggested(name: str) -> list[dict[str, str]]:
         response = await client.get("/v1/chat/suggestions", headers=as_(name))
@@ -227,10 +233,20 @@ async def test_suggested_questions_come_from_documents_the_reader_can_open(
         found: list[dict[str, str]] = response.json()
         return found
 
-    assert suggested_for(await suggested("ana"), document).endswith(f"say about {heading.lower()}?")
+    assert {"document_id": document, "question": question} in await suggested("ana")
     for outsider in ("ben", "bob", "admin"):
-        assert heading.lower() not in str(await suggested(outsider))
+        assert question not in str(await suggested(outsider))
 
 
-def suggested_for(found: list[dict[str, str]], document: str) -> str:
-    return next(entry["question"] for entry in found if entry["document_id"] == document)
+async def test_personal_documents_are_never_suggested(
+    client: httpx.AsyncClient, worker: Worker, as_: Headers, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class Writer:
+        async def stream(self, messages: Sequence[Message], max_tokens: int) -> AsyncIterator[str]:
+            yield "Which raise does Ana propose for Ben?"
+
+    monkeypatch.setattr(worker, "_model", Writer())
+    document = await upload(client, as_("ada"), "personal")
+    await drain(worker)
+    found = (await client.get("/v1/chat/suggestions", headers=as_("ada"))).json()
+    assert document not in {entry["document_id"] for entry in found}

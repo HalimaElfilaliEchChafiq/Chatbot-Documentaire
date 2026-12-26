@@ -23,3 +23,4 @@ services:
     environment: { ORGRAG_LLM_MODEL: '${ORGRAG_GPU_LLM_MODEL:-qwen3.5:4b}', ORGRAG_RERANK_CANDIDATES: '30' }
   worker:
     <<: [*gpu, *image]
+    environment: { ORGRAG_LLM_MODEL: '${ORGRAG_GPU_LLM_MODEL:-qwen3.5:4b}' }
