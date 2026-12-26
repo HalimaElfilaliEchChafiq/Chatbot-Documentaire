@@ -1,5 +1,5 @@
 # PostgreSQL 17 with pgvector (vectors), ltree (org chart) and pg_textsearch (BM25).
-FROM pgvector/pgvector:pg17 AS base
+FROM pgvector/pgvector:1.0.0-pg17-trixie AS base
 ARG TARGETARCH
 ARG PG_TEXTSEARCH_VERSION=1.7.0
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]

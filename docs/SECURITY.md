@@ -45,6 +45,7 @@ Images run as an unprivileged user, drop all capabilities and cannot gain privil
 - **Inline scripts are allowed** by the content policy, because Next.js uses them to start a page. Scripts from other origins are blocked, and text from models or documents is never rendered as HTML.
 - **Files are not encrypted by the application.** Use an encrypted disk for real documents.
 - **The demo accounts share one published password.** They exist only when the demo data is loaded.
+- **One open advisory, CVE-2026-137940 in Pillow.** It crashes programs that run ImageMath on a crafted TIFF. OrgRAG uses no ImageMath and accepts no TIFF. The exception ends when a fixed release exists.
 - **The worker can read every document it processes.** It has no network port and runs no document code.
 
 ## History audit

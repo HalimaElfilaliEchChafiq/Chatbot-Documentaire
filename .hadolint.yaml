@@ -1,0 +1,3 @@
+ignored:
+  # Debian removes superseded package versions, so pinned ones stop building. The base images are pinned instead.
+  - DL3008

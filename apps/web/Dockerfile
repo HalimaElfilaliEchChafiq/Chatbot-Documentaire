@@ -16,8 +16,8 @@ RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /op
 COPY --from=build --chown=node:node /repo/apps/web/.next/standalone ./
 COPY --from=build --chown=node:node /repo/apps/web/.next/static apps/web/.next/static
 COPY --from=build --chown=node:node /repo/apps/web/public apps/web/public
-USER node
+USER 1000
 EXPOSE 3000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=10s \
-  CMD wget -q --spider http://127.0.0.1:3000/sign-in || exit 1
+  CMD ["wget", "-q", "--spider", "http://127.0.0.1:3000/sign-in"]
 CMD ["node", "apps/web/server.js"]
