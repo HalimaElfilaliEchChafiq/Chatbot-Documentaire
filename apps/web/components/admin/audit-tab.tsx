@@ -26,10 +26,10 @@ const ACTIONS: Record<string, string> = {
   'view_as.used': 'Viewed as a colleague',
 };
 const OUTCOMES: Record<string, string> = {
-  answered: 'answered',
-  refused: 'no answer found',
-  stopped: 'stopped by the reader',
-  failed: 'failed',
+  answered: 'Answered',
+  refused: 'No answer found',
+  stopped: 'Stopped by the reader',
+  failed: 'Failed',
 };
 const ALL = 'all';
 

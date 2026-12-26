@@ -87,12 +87,12 @@ export function EvaluationTab() {
             <thead>
               <tr className="border-b text-left text-sm text-ink-soft">
                 <th className="py-2 font-medium">Method</th>
-                <th className="w-2/5 py-2 font-medium" colSpan={2}>
+                <th className="w-1/2 py-2 font-medium" colSpan={2}>
                   Recall at 5
                 </th>
                 <th className="py-2 font-medium">95% interval</th>
-                <th className="py-2 text-right font-medium">MRR at 10</th>
-                <th className="py-2 text-right font-medium">p95 latency</th>
+                <th className="py-2 pl-6 text-right font-medium">MRR at 10</th>
+                <th className="py-2 pl-6 text-right font-medium">p95 latency</th>
               </tr>
             </thead>
             <tbody>
@@ -102,8 +102,8 @@ export function EvaluationTab() {
                     {row.name}
                     {row.chosen ? <span className="font-normal text-ink-faint">, in use</span> : null}
                   </td>
-                  <td className="w-14 font-mono">{percent(row.recall_at_5.value)}</td>
-                  <td className="pr-6">
+                  <td className="w-px pr-3 font-mono">{percent(row.recall_at_5.value)}</td>
+                  <td className="w-1/2 pr-6">
                     <EstimateBar estimate={row.recall_at_5} muted={!row.chosen} />
                   </td>
                   <td>

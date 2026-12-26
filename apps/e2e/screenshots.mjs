@@ -74,6 +74,13 @@ const shots = {
     return page;
   },
   access: async () => {
+    const page = await signIn('nora.quinn', DESKTOP);
+    await page.goto(`${site}/access`);
+    await page.getByRole('button', { name: /Daniel Okafor/ }).click();
+    await page.getByRole('complementary', { name: /Daniel Okafor/ }).waitFor();
+    return page;
+  },
+  'access-manager': async () => {
     const page = await signIn('priya.nair', DESKTOP);
     await page.goto(`${site}/access`);
     return page;

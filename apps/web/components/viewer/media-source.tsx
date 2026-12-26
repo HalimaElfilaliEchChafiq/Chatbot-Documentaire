@@ -1,20 +1,27 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 import { ErrorState, SkeletonRows } from '~/components/ui/states';
 import { type Citation, fileUrl } from '~/lib/api/client';
 import { cn } from '~/lib/cn';
 import { formatTime } from '~/lib/format';
 import { usePassages } from '~/lib/hooks/queries';
+import { withoutRepetition } from '~/lib/transcript';
 
 import type { SourceDocument } from './source-panel';
+
+// A player stops at the nearest frame, which can lie just before the requested second.
+const SEEK_TOLERANCE = 0.25;
 
 /** A player that starts at the cited moment, with the transcript below as a way to move around. */
 export function MediaSource({ document, citation }: { document: SourceDocument; citation?: Citation }) {
   const player = useRef<HTMLVideoElement & HTMLAudioElement>(null);
   const [time, setTime] = useState(citation?.t_start ?? 0);
   const { data, error, refetch } = usePassages(document.id);
+  const passages = useMemo(() => data && withoutRepetition(data), [data]);
+  // Passages overlap by a sentence. The one that started last is being spoken.
+  const speaking = passages?.findLast(({ t_start }) => (t_start ?? 0) <= time + SEEK_TOLERANCE)?.id;
   const Player = document.media_type.startsWith('video/') ? 'video' : 'audio';
   const seek = (seconds: number) => {
     if (!player.current) return;
@@ -47,9 +54,9 @@ export function MediaSource({ document, citation }: { document: SourceDocument; 
         </p>
       ) : null}
       <ol className="px-1.5 pb-4">
-        {data?.map((passage) => {
+        {passages?.map((passage) => {
           const start = passage.t_start ?? 0;
-          const current = time >= start && time < (passage.t_end ?? start);
+          const current = passage.id === speaking;
           return (
             <li key={passage.id}>
               <button

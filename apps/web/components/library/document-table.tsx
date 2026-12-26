@@ -11,10 +11,10 @@ import {
 } from '@tanstack/react-table';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 
-import { ScopeBadge } from '~/components/ui/scope';
-import type { LibraryDocument } from '~/lib/api/client';
+import { SCOPE_ICON, SCOPE_TEXT, ScopeBadge } from '~/components/ui/scope';
+import type { LibraryDocument, Scope } from '~/lib/api/client';
 import { cn } from '~/lib/cn';
-import { formatDate, mediaKind } from '~/lib/format';
+import { formatDate, mediaKind, SCOPE_LABEL } from '~/lib/format';
 
 import { Status } from './status';
 
@@ -35,11 +35,25 @@ const COLUMN_CLASS: Record<string, string> = {
   status: 'w-52 pr-8 @max-md:w-24 @max-md:pr-4',
 };
 
+/** Carries the scope as an icon while its column is hidden. */
+function Title({ title, scope }: { title: string; scope: Scope }) {
+  const Icon = SCOPE_ICON[scope];
+  return (
+    <span className="flex items-center gap-2 font-medium">
+      <span className="hidden shrink-0 @max-lg:block">
+        <Icon className={cn('size-4', SCOPE_TEXT[scope])} aria-hidden />
+        <span className="sr-only">{SCOPE_LABEL[scope]}: </span>
+      </span>
+      <span className="truncate">{title}</span>
+    </span>
+  );
+}
+
 const columns = column.columns([
   column.accessor('title', {
     header: 'Title',
     sortFn: 'text',
-    cell: ({ getValue }) => <span className="block truncate font-medium">{getValue()}</span>,
+    cell: ({ getValue, row }) => <Title title={getValue()} scope={row.original.scope} />,
   }),
   column.accessor('scope', {
     header: 'Scope',
