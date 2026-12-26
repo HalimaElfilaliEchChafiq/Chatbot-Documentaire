@@ -72,6 +72,17 @@ def test_positions_cover_every_source_block() -> None:
     assert (spoken.page_start, spoken.page_end) == (None, None)
 
 
+def test_every_spoken_sentence_keeps_its_own_time() -> None:
+    spoken = [Block(f"Sentence number {index}.", t_start=float(index), t_end=index + 1.0) for index in range(30)]
+    chunks = chunk_blocks(spoken, max_tokens=40, overlap_tokens=8)
+    assert len(chunks) > 1
+    for chunk in chunks:
+        assert chunk.cues[0] == (0, chunk.t_start)
+        for position, seconds in chunk.cues:
+            assert chunk.content[position:].startswith(f"Sentence number {int(seconds)}.")
+    assert chunk_blocks([Block("Written, not spoken.")])[0].cues == ()
+
+
 def test_nothing_in_nothing_out() -> None:
     assert chunk_blocks([]) == []
 

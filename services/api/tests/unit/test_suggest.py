@@ -14,6 +14,7 @@ from orgrag.generation.suggest import topic
         ("Code of Conduct", "Purpose", None),
         ("Press Maintenance Record", "SERVICE DETAILS", None),
         ("Company Strategy", "Three Priorities for Growth", None),
+        ("Company Strategy", "Where We Are", None),
         ("Report", "A heading that is far too long to stand inside a short question", None),
     ],
 )

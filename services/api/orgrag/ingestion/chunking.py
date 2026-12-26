@@ -26,6 +26,8 @@ class Chunk:
     boxes: tuple[Box, ...]
     t_start: float | None
     t_end: float | None
+    cues: tuple[tuple[int, float], ...]
+    """Where each spoken sentence starts: its position in the content and its time in seconds."""
     token_count: int
 
     @property
@@ -90,17 +92,20 @@ def _units(block: Block, limit: int) -> Iterator[Block]:
                 yield replace(block, text=piece)
 
 
-def _join(units: list[Block]) -> str:
-    """Join sentences of one block with spaces, and separate blocks with line breaks."""
+def _join(units: list[Block]) -> tuple[str, list[int]]:
+    """Join sentences of one block with spaces, separate blocks with line breaks, and note where each one starts."""
     text = units[0].text
+    positions = [0]
     for before, after in pairwise(units):
         same_flow = before.t_start is not None or (before.boxes == after.boxes and not after.keep_whole)
-        text += (" " if same_flow and not before.keep_whole else "\n") + after.text
-    return text
+        text += " " if same_flow and not before.keep_whole else "\n"
+        positions.append(len(text))
+        text += after.text
+    return text, positions
 
 
 def _build(ordinal: int, units: list[Block]) -> Chunk:
-    content = _join(units)
+    content, positions = _join(units)
     starts = [unit.t_start for unit in units if unit.t_start is not None]
     ends = [unit.t_end for unit in units if unit.t_end is not None]
     return Chunk(
@@ -110,6 +115,7 @@ def _build(ordinal: int, units: list[Block]) -> Chunk:
         boxes=tuple(dict.fromkeys(box for unit in units for box in unit.boxes)),
         t_start=min(starts, default=None),
         t_end=max(ends, default=None),
+        cues=tuple((at, unit.t_start) for at, unit in zip(positions, units, strict=True) if unit.t_start is not None),
         token_count=count_tokens(content),
     )
 

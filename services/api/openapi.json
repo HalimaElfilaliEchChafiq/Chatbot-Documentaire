@@ -2669,6 +2669,9 @@
             "type": "string",
             "title": "Title"
           },
+          "scope": {
+            "$ref": "#/components/schemas/Scope"
+          },
           "topic": {
             "type": "string",
             "title": "Topic"
@@ -2682,6 +2685,7 @@
         "required": [
           "document_id",
           "title",
+          "scope",
           "topic",
           "question"
         ],

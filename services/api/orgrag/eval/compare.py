@@ -117,7 +117,7 @@ class Comparison:
     async def _permitted(self, question: Question) -> list[Passage]:
         fields = (
             "c.id as chunk_id, c.document_id, d.title, d.scope::text, d.media_type, d.owner_id, c.content, c.section, "
-            "c.page_start, c.page_end, c.t_start, c.t_end, c.boxes, 0.0::float8 as relevance"
+            "c.page_start, c.page_end, c.t_start, c.t_end, c.cues, c.boxes, 0.0::float8 as relevance"
         )
         async with self._database.session(identity(question.asker)) as connection:
             rows = await connection.fetch(

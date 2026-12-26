@@ -8,7 +8,7 @@ create function app.search_chunks(
 )
 returns table (
   chunk_id bigint, document_id uuid, title text, scope app.document_scope, media_type text, owner_id uuid,
-  content text, section text, page_start integer, page_end integer, t_start real, t_end real, boxes jsonb,
+  content text, section text, page_start integer, page_end integer, t_start real, t_end real, cues jsonb, boxes jsonb,
   dense_rank bigint, lexical_rank bigint, similarity double precision, score double precision
 )
 language sql stable security invoker set search_path = app, extensions, pg_temp
@@ -43,7 +43,7 @@ set hnsw.iterative_scan = strict_order as $$
     from dense d full join lexical l on l.id = d.id
   )
   select c.id, c.document_id, d.title, d.scope, d.media_type, d.owner_id, c.content, c.section, c.page_start,
-         c.page_end, c.t_start, c.t_end, c.boxes, f.dense_position, f.lexical_position, f.similarity, f.score::float8
+         c.page_end, c.t_start, c.t_end, c.cues, c.boxes, f.dense_position, f.lexical_position, f.similarity, f.score::float8
   from fused f join app.chunks c on c.id = f.id join app.accessible_documents d on d.id = c.document_id
   order by f.score desc, c.id
   limit least(p_limit, 200)

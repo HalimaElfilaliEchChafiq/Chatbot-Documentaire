@@ -53,6 +53,7 @@ def citation(number: int, passage: Passage) -> dict[str, Any]:
         "page": passage.page_start,
         "t_start": passage.t_start,
         "t_end": passage.t_end,
+        "cues": passage.cues,
         "boxes": passage.boxes,
         "quote": passage.content,
         "relevance": round(passage.relevance, 4),

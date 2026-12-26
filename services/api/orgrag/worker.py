@@ -64,8 +64,8 @@ where not exists (
 """
 INSERT_CHUNK = """
 insert into app.chunks (document_id, ordinal, content, search_text, section, page_start, page_end, t_start, t_end,
-                        boxes, token_count, embedding, embedding_model)
-values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::text::extensions.halfvec, $13)
+                        cues, boxes, token_count, embedding, embedding_model)
+values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::text::extensions.halfvec, $14)
 """
 
 
@@ -249,7 +249,7 @@ class Worker:
             for chunk, text, vector in zip(batch, texts, await self._embedder.passages(texts), strict=True):
                 rows.append((
                     document_id, chunk.ordinal, chunk.content, text, chunk.section, chunk.page_start, chunk.page_end,
-                    chunk.t_start, chunk.t_end, [box.as_dict() for box in chunk.boxes], chunk.token_count,
+                    chunk.t_start, chunk.t_end, chunk.cues, [box.as_dict() for box in chunk.boxes], chunk.token_count,
                     vector_literal(vector), self._embedder.model_id,
                 ))  # fmt: skip
             done = min(start + EMBED_BATCH, len(chunks)) / len(chunks)

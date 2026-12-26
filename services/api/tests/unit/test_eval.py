@@ -15,7 +15,21 @@ from orgrag.retrieval.search import Passage
 
 def passage(slug: str, content: str) -> Passage:
     return Passage(
-        1, document_id(slug), "T", "team", "text/plain", uuid.uuid4(), content, None, None, None, None, None, [], 1.0
+        1,
+        document_id(slug),
+        "T",
+        "team",
+        "text/plain",
+        uuid.uuid4(),
+        content,
+        None,
+        None,
+        None,
+        None,
+        None,
+        [],
+        [],
+        1.0,
     )
 
 

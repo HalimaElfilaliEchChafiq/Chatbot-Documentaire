@@ -31,6 +31,7 @@ class Passage:
     page_end: int | None
     t_start: float | None
     t_end: float | None
+    cues: list[list[float]]
     boxes: list[dict[str, Any]]
     relevance: float
 

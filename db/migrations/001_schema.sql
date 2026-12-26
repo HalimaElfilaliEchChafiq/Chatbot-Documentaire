@@ -70,6 +70,8 @@ create table app.chunks (
   page_end integer,
   t_start real,
   t_end real,
+  -- Where each spoken sentence starts, as [position in the content, seconds].
+  cues jsonb not null default '[]',
   boxes jsonb not null default '[]',
   token_count integer not null,
   embedding halfvec(1024) not null,

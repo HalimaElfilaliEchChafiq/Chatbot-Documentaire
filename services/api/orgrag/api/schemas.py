@@ -111,6 +111,7 @@ class Suggestion(BaseModel):
 
     document_id: UUID
     title: str
+    scope: Scope
     topic: str
     question: str
 
