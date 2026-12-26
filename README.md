@@ -15,19 +15,16 @@
 
 ## Results at a glance
 
-Measured on one laptop, with synthetic company documents in English. The ranges are 95 percent confidence intervals. OrgRAG was not tested in the cloud. The answer scores use the 4B language model of the graphics card setup. The default setup uses a smaller 2B model, whose answers were not scored. Other hardware or a larger model will give other speeds and scores, possibly better ones.
+These figures come from one laptop and synthetic documents in English. On another device or with another model, yours can be better or worse.
 
-| Question                                              | OrgRAG           | Compared with                                                   |
-| ----------------------------------------------------- | ---------------- | --------------------------------------------------------------- |
-| Did a hostile search find a protected passage?        | 0 of 760         | 760 of 760 with the access rules switched off                   |
-| Which share of the right documents is in the first 5? | 96% (87 to 99)   | Keywords 80%, embeddings 94%, both fused 91%                    |
-| How high does the right document rank (MRR at 10)?    | 0.934            | Keywords 0.659, embeddings 0.838, both fused 0.747              |
-| Do the cited passages support every statement?        | 96% (87 to 99)   | 54 answers, checked by a second language model                  |
-| Does the assistant refuse when nothing is documented? | 100% (78 to 100) | 14 questions                                                    |
-| Does it refuse when the person has no access?         | 100% (78 to 100) | 14 questions                                                    |
-| Within which time do 95% of the answers begin?        | 0.77 s           | 4.20 s with 10 people asking at once, on a laptop graphics card |
+| Question                                              | OrgRAG   | Compared with                                 |
+| ----------------------------------------------------- | -------- | --------------------------------------------- |
+| Did a hostile search find a protected passage?        | 0 of 760 | 760 of 760 with the access rules switched off |
+| Which share of the right documents is in the first 5? | 96%      | Keywords 80%, embeddings 94%, both fused 91%  |
+| Do the cited passages support every statement?        | 96%      | 54 answers, checked by a second model         |
+| Does it refuse when the person has no access?         | 100%     | 14 questions                                  |
 
-Every number comes from a script in this repository. [docs/RESULTS.md](docs/RESULTS.md) lists the command, commit and hardware for each one. The answer rules were tuned on questions from the same set, so expect lower answer scores on new questions.
+The answers were written by the 4B language model of the graphics card setup. The default setup uses a smaller 2B model, whose answers were not scored. The answer rules were tuned on questions from the same set, so expect lower answer scores on new questions. [docs/RESULTS.md](docs/RESULTS.md) lists every figure with its uncertainty, command and hardware.
 
 ## What it does and why
 
