@@ -65,7 +65,7 @@ services:
 
   auth:
     <<: *hardening
-    image: public.ecr.aws/supabase/gotrue:v2.190.0
+    image: ghcr.io/supabase/gotrue:v2.190.0
     entrypoint: [sh, -c]
     command:
       - >-
