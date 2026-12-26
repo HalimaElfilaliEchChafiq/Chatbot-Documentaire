@@ -1,5 +1,5 @@
 // Ten people of the demo company ask questions at the same time.
-// Run with scripts/bench.ps1, which stores the summary in reports/perf/.
+// Run with scripts/bench.ps1, which stores the summary in reports/.
 import { check, sleep } from 'k6';
 import exec from 'k6/execution';
 import http from 'k6/http';
