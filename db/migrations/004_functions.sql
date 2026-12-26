@@ -10,6 +10,19 @@ returns void language sql security definer set search_path = app, extensions, pg
   where app.signed_in_person() is not null
 $$;
 
+-- For events that repeat, such as the range requests of a media player: one entry per person, target and period.
+create function app.record_audit_once(p_action text, p_target_type text, p_target_id text, p_minutes integer)
+returns void language sql security definer set search_path = app, extensions, pg_temp as $$
+  insert into app.audit_log (actor_id, viewing_as, action, target_type, target_id, period_key)
+  select e.actor, e.viewing, left(p_action, 80), left(p_target_type, 40), left(p_target_id, 80),
+         concat_ws('|', e.actor, e.viewing, left(p_action, 80), left(p_target_id, 80),
+                   floor(extract(epoch from now()) / (60 * greatest(p_minutes, 1))))
+  from (select app.signed_in_person() as actor,
+               case when app.is_viewing_as() then app.current_person() end as viewing) e
+  where e.actor is not null
+  on conflict (period_key) do nothing
+$$;
+
 create function app.forbid_audit_change() returns trigger
 language plpgsql set search_path = pg_catalog, pg_temp as $$
 begin
@@ -38,10 +51,16 @@ begin
   perform app.require_admin();
   -- One reorganisation at a time, so that concurrent moves cannot build a cycle.
   perform pg_advisory_xact_lock(hashtext('app.move_person'));
-  select path into strict old_path from app.people where id = p_person and manager_id is not null;
-  select path into strict manager_path from app.people where id = p_manager and is_active;
+  select path into old_path from app.people where id = p_person and manager_id is not null;
+  if not found then
+    raise exception 'The person at the top of the org chart cannot be moved.';
+  end if;
+  select path into manager_path from app.people where id = p_manager and is_active;
+  if not found then
+    raise exception 'The new manager must be an active person.';
+  end if;
   if manager_path <@ old_path then
-    raise exception 'a person cannot report to someone below them' using errcode = 'check_violation';
+    raise exception 'A person cannot report to someone below them.';
   end if;
   update app.people set manager_id = p_manager where id = p_person;
   -- Each level derives its path from the level above, so descendants are refreshed top-down.
@@ -131,6 +150,29 @@ begin
 end
 $$;
 
+-- Queues the invitation again, for people whose email got lost or whose link has expired.
+create function app.resend_invitation(p_person uuid) returns void
+language plpgsql security definer set search_path = app, extensions, pg_temp as $$
+begin
+  perform app.require_admin();
+  if not exists (select 1 from app.people where id = p_person and is_active) then
+    raise exception 'Only active people can be invited.';
+  end if;
+  if exists (
+    select 1 from app.jobs
+    where kind = 'invite' and status in ('queued', 'running') and payload ->> 'person_id' = p_person::text
+      and run_after <= now()
+  ) then
+    raise exception 'An invitation is already being sent.';
+  end if;
+  -- An attempt that is waiting for a later time is replaced by this one.
+  update app.jobs set status = 'failed', finished_at = now(), error = 'replaced by a new invitation'
+  where kind = 'invite' and status = 'queued' and payload ->> 'person_id' = p_person::text;
+  insert into app.jobs (kind, payload) values ('invite', jsonb_build_object('person_id', p_person, 'again', true));
+  perform app.record_audit('person.invited_again', 'person', p_person::text);
+end
+$$;
+
 -- Called by the worker once Supabase Auth has created the invited account.
 create function app.link_auth_user(p_person uuid, p_auth_user uuid) returns void
 language sql security definer set search_path = app, extensions, pg_temp as $$
@@ -146,6 +188,18 @@ end
 $$;
 create trigger documents_enqueue after insert on app.documents
   for each row execute function app.enqueue_ingestion();
+
+-- Passages are indexed together with the title of their document.
+create function app.enqueue_reindex() returns trigger
+language plpgsql security definer set search_path = app, extensions, pg_temp as $$
+begin
+  insert into app.jobs (kind, payload) values ('reindex', jsonb_build_object('document_id', new.id));
+  return new;
+end
+$$;
+create trigger documents_reindex after update of title on app.documents
+  for each row when (old.title is distinct from new.title and new.status in ('processing', 'ready'))
+  execute function app.enqueue_reindex();
 
 create function app.enqueue_file_purge() returns trigger
 language plpgsql security definer set search_path = app, extensions, pg_temp as $$
@@ -210,7 +264,8 @@ alter default privileges for role orgrag_owner in schema app revoke execute on f
 alter default privileges for role orgrag_owner revoke execute on functions from public;
 grant execute on function
   app.token_subject(), app.signed_in_person(), app.is_viewing_as(), app.current_person(), app.current_path(),
-  app.is_admin(), app.record_audit(text, text, text, jsonb), app.move_person(uuid, uuid),
+  app.is_admin(), app.record_audit(text, text, text, jsonb),
+  app.record_audit_once(text, text, text, integer), app.resend_invitation(uuid), app.move_person(uuid, uuid),
   app.set_person_role(uuid, app.person_role), app.set_person_active(uuid, boolean),
   app.request_access(text, text, text, text, uuid), app.decide_access_request(uuid, boolean, text),
   app.retry_ingestion(uuid), app.explain_access(uuid)

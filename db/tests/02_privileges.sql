@@ -1,6 +1,6 @@
 begin;
 \ir fixture.psql
-select plan(46);
+select plan(55);
 
 -- Visitors who are not signed in: every function and table in the schema is out of reach.
 select is((select count(*) from pg_proc p where p.pronamespace = 'app'::regnamespace and has_function_privilege('anon', p.oid, 'execute')),
@@ -33,6 +33,7 @@ select is_empty($$update app.people set title = 'Hacked' where id = pg_temp.pid(
 select is((select count(*) from app.people), 3::bigint, 'sees only self, manager and CEO');
 select throws_ok($$select app.move_person(pg_temp.pid(21), pg_temp.pid(1))$$, '42501', null, 'cannot reorganise');
 select throws_ok($$select app.set_person_role(pg_temp.pid(21), 'admin')$$, '42501', null, 'cannot grant roles');
+select throws_ok($$select app.resend_invitation(pg_temp.pid(20))$$, '42501', null, 'cannot send invitations');
 select throws_ok($$select app.set_person_active(pg_temp.pid(20), false)$$, '42501', null, 'cannot deactivate people');
 select throws_ok($$select * from app.explain_access(pg_temp.pid(20))$$, '42501', null, 'cannot inspect the access of the manager');
 select throws_ok($$select app.request_access('x@example.test', 'X', 'Y', 'Z', pg_temp.pid(10))$$, '42501', null, 'cannot add people to another team');
@@ -66,8 +67,13 @@ select is((select count(*) from app.people), 18::bigint, 'sees the whole org cha
 select is((select count(*) from app.documents where scope = 'personal' and owner_id <> pg_temp.pid(99)), 0::bigint, 'gains no access to personal documents');
 select lives_ok($$select app.decide_access_request((select id from app.access_requests), true, 'ok')$$, 'approves the request');
 select throws_ok($$select app.decide_access_request((select id from app.access_requests), false)$$, 'P0002', null, 'a request is decided once');
-select throws_ok($$select app.move_person(pg_temp.pid(20), pg_temp.pid(21))$$, '23514', null, 'cannot create a reporting cycle');
+select throws_ok($$select app.move_person(pg_temp.pid(1), pg_temp.pid(20))$$, 'P0001', null, 'cannot move the top of the chart');
+select throws_ok($$select app.move_person(pg_temp.pid(20), pg_temp.pid(21))$$, 'P0001', null, 'cannot create a reporting cycle');
 select isnt_empty($$select 1 from app.audit_log where action = 'access.approved' and actor_id = pg_temp.pid(99)$$, 'the decision is audited');
+select app.record_audit_once('document.opened', 'document', 'd1', 10), app.record_audit_once('document.opened', 'document', 'd1', 10),
+       app.record_audit_once('document.opened', 'document', 'd2', 10);
+select is((select count(*) from app.audit_log where action = 'document.opened'), 2::bigint, 'repeated openings are recorded once per document and period');
+select throws_ok($$select app.resend_invitation((select id from app.people where email = 'new@example.test'))$$, 'P0001', null, 'an invitation in progress is not sent twice');
 select set_config('app.view_as', pg_temp.pid(21)::text, true);
 select is((select count(*) from app.documents where scope = 'personal'), 0::bigint, 'viewing as a person hides personal documents');
 select is_empty($$update app.people set title = 'Changed' where id = pg_temp.pid(21) returning 1$$, 'viewing as a person is read-only');
@@ -76,5 +82,21 @@ select throws_ok($$insert into app.documents (owner_id, title, filename, media_t
 reset role;
 select is((select payload ->> 'person_id' from app.jobs where kind = 'invite'),
   (select id::text from app.people where email = 'new@example.test'), 'the invitation is addressed from the stored person');
+
+-- The triggers hold even for a role that has been granted the columns by mistake.
+grant update on app.people, app.audit_log to authenticated;
+grant delete on app.audit_log to authenticated;
+create policy mistake on app.audit_log for all to authenticated using (true);
+select pg_temp.act_as(21);
+set local role authenticated;
+select throws_ok($$update app.people set role = 'admin' where id = pg_temp.pid(21)$$, '42501',
+  'role, hierarchy and account fields change only through administrator functions', 'a trigger protects the role');
+select throws_ok($$update app.people set manager_id = pg_temp.pid(1) where id = pg_temp.pid(21)$$, '42501',
+  'role, hierarchy and account fields change only through administrator functions', 'a trigger protects the position');
+select throws_ok($$update app.audit_log set action = 'x'$$, '42501', 'the audit trail is append-only', 'a trigger keeps the audit trail');
+select throws_ok($$delete from app.audit_log$$, '42501', 'the audit trail is append-only', 'a trigger prevents erasing the audit trail');
+reset role;
+update app.documents set title = 'Renamed' where id = md5(pg_temp.pid(21)::text || 'personal')::uuid;
+select is((select count(*) from app.jobs where kind = 'reindex'), 1::bigint, 'renaming a document queues its passages for indexing');
 select * from finish();
 rollback;

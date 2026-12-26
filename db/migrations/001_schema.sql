@@ -14,7 +14,7 @@ create type app.person_role as enum ('member', 'admin');
 create type app.document_scope as enum ('personal', 'team', 'corporate');
 create type app.document_status as enum ('queued', 'processing', 'ready', 'failed');
 create type app.request_status as enum ('pending', 'approved', 'rejected');
-create type app.job_kind as enum ('ingest', 'invite', 'purge_file');
+create type app.job_kind as enum ('ingest', 'reindex', 'invite', 'purge_file');
 create type app.job_status as enum ('queued', 'running', 'done', 'failed');
 
 create table app.people (
@@ -109,6 +109,8 @@ create table app.messages (
   content text not null,
   outcome text check (outcome in ('answered', 'refused', 'stopped', 'failed')),
   citations jsonb not null default '[]',
+  -- Every document whose text the model saw while writing, cited or not.
+  document_ids uuid[] not null default '{}',
   timings jsonb not null default '{}',
   created_at timestamptz not null default now()
 );
@@ -138,6 +140,8 @@ create table app.audit_log (
   action text not null,
   target_type text,
   target_id text,
-  detail jsonb not null default '{}'
+  detail jsonb not null default '{}',
+  -- Set for events that are recorded once per period, such as opening a file.
+  period_key text unique
 );
 create index audit_log_at_idx on app.audit_log (at desc);

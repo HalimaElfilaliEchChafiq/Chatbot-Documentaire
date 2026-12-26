@@ -19,7 +19,7 @@ grant select, delete, insert (id, owner_id, title, filename, scope, media_type, 
   update (title, scope) on app.documents to authenticated;
 grant select on app.chunks to authenticated;
 grant select, delete, insert (id, owner_id, title), update (title, updated_at) on app.conversations to authenticated;
-grant select, insert (conversation_id, role, content, outcome, citations, timings) on app.messages to authenticated;
+grant select, insert (conversation_id, role, content, outcome, citations, document_ids, timings) on app.messages to authenticated;
 grant select on app.access_requests, app.audit_log to authenticated;
 
 create policy people_read on app.people for select to authenticated using (
@@ -31,11 +31,9 @@ create policy people_update_self on app.people for update to authenticated
 
 -- Personal files stay hidden from an administrator who is viewing as their owner.
 create policy documents_read on app.documents for select to authenticated using (
-  case scope
-    when 'personal' then owner_id = (select app.current_person()) and not (select app.is_viewing_as())
-    when 'team' then owner_path <@ (select app.current_path())
-    when 'corporate' then owner_path @> (select app.current_path())
-  end
+  (scope = 'personal' and owner_id = (select app.current_person()) and not (select app.is_viewing_as()))
+  or (scope = 'team' and owner_path <@ (select app.current_path()))
+  or (scope = 'corporate' and owner_path @> (select app.current_path()))
 );
 create policy documents_insert on app.documents for insert to authenticated
   with check (owner_id = (select app.current_person()) and not app.is_viewing_as());
@@ -66,8 +64,8 @@ create policy audit_log_read on app.audit_log for select to authenticated using 
 
 -- The ingestion worker writes processing results. It has no access to conversations or the audit trail.
 grant select, update (status, stage, progress, error, page_count, duration_s, ready_at) on app.documents to orgrag_worker;
-grant select, insert, delete on app.chunks to orgrag_worker;
-grant select, update on app.jobs to orgrag_worker;
+grant select, insert, delete, update (search_text, embedding, embedding_model) on app.chunks to orgrag_worker;
+grant select, update, insert (kind, payload) on app.jobs to orgrag_worker;
 grant select (id, email, full_name, auth_user_id, is_active) on app.people to orgrag_worker;
 create policy worker_documents_read on app.documents for select to orgrag_worker using (true);
 create policy worker_documents_update on app.documents for update to orgrag_worker using (true);

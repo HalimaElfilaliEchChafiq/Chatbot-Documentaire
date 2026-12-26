@@ -61,8 +61,11 @@ begin
   if new.manager_id is null then
     new.path := app.path_label(new.id)::ltree;
   else
-    select m.path || app.path_label(new.id) into strict new.path
+    select m.path || app.path_label(new.id) into new.path
     from app.people m where m.id = new.manager_id;
+    if not found then
+      raise exception 'This manager does not exist.';
+    end if;
   end if;
   return new;
 end
@@ -92,7 +95,10 @@ create trigger people_guard_columns before update on app.people
 create function app.derive_document_owner_path() returns trigger
 language plpgsql security definer set search_path = app, extensions, pg_temp as $$
 begin
-  select path into strict new.owner_path from app.people where id = new.owner_id;
+  select path into new.owner_path from app.people where id = new.owner_id;
+  if not found then
+    raise exception 'documents need an owner in the org chart' using errcode = 'insufficient_privilege';
+  end if;
   return new;
 end
 $$;
