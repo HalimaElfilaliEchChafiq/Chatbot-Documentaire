@@ -25,6 +25,7 @@ First release.
 - Answers stream with numbered citations that open the page or the second they come from.
 - The assistant declines when the readable documents hold no answer.
 - Stored answers are withheld when their sources are no longer readable.
+- The first screen offers questions that the newest shared documents answer.
 
 ### Operation
 
