@@ -6,6 +6,7 @@ from contextlib import AbstractAsyncContextManager, asynccontextmanager
 
 import asyncpg
 import httpx
+import structlog
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -23,10 +24,21 @@ from orgrag.core.db import Database
 from orgrag.core.errors import AppError
 from orgrag.core.logging import configure_logging
 from orgrag.generation.answer import Answerer
-from orgrag.generation.llm import create_model
+from orgrag.generation.llm import LanguageModel, ModelError, create_model
 from orgrag.retrieval.embedding import Embedder
 from orgrag.retrieval.rerank import Reranker
 from orgrag.retrieval.search import Retriever
+
+
+async def warm_up(embedder: Embedder, model: LanguageModel) -> None:
+    """Load the models, so that the first question does not wait for them."""
+    try:
+        await embedder.query("Ready?")
+        async for _ in model.stream([{"role": "user", "content": "Ready?"}], 1):
+            pass
+    except (httpx.HTTPError, ModelError) as error:
+        # The model server may still be starting. The first question then loads the models.
+        structlog.get_logger().warning("warm_up_failed", error=type(error).__name__)
 
 
 def _lifespan(settings: Settings) -> Callable[[FastAPI], AbstractAsyncContextManager[None]]:
@@ -37,10 +49,12 @@ def _lifespan(settings: Settings) -> Callable[[FastAPI], AbstractAsyncContextMan
             reranker = Reranker(settings)
             if reranker.enabled:
                 await asyncio.to_thread(reranker.load)
-            retriever = Retriever(settings, database, Embedder(settings, http), reranker)
-            answerer = Answerer(settings, retriever, create_model(settings, http))
+            embedder, model = Embedder(settings, http), create_model(settings, http)
+            answerer = Answerer(settings, Retriever(settings, database, embedder, reranker), model)
             app.state.services = Services(settings, database, TokenVerifier(settings, http), answerer)
+            warming = asyncio.create_task(warm_up(embedder, model))
             yield
+            warming.cancel()
         await database.close()
 
     return lifespan

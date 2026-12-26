@@ -12,6 +12,8 @@ from orgrag.core.config import Settings
 
 DIMENSIONS = 1024
 BATCH = 32
+# The longest passage has 420 tokens. A larger context only reserves graphics memory.
+CONTEXT_TOKENS = 1024
 QUERY_INSTRUCTION = "Instruct: Given a question about company documents, retrieve passages that answer it\nQuery: "
 
 
@@ -62,7 +64,13 @@ class Embedder:
             return [hashing_vector(text) for text in texts]
         response = await self._http.post(
             f"{self._settings.ollama_url}/api/embed",
-            json={"model": self._model.name, "input": texts, "keep_alive": "30m", "truncate": True},
+            json={
+                "model": self._model.name,
+                "input": texts,
+                "keep_alive": "30m",
+                "truncate": True,
+                "options": {"num_ctx": CONTEXT_TOKENS},
+            },
             timeout=120,
         )
         response.raise_for_status()

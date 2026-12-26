@@ -121,6 +121,8 @@ services:
       timeout: 5s
       retries: 30
 
+  # Downloads the models once. Answers use text only, so the image part of the language model is left out: the second
+  # FROM line. That saves about 1 GB of memory.
   models:
     image: ollama/ollama:0.40.21
     entrypoint: [sh, -c]
@@ -128,10 +130,15 @@ services:
       - |
         for model in qwen3-embedding:0.6b "$$LLM_MODEL"; do
           tries=0
-          until ollama pull "$$model"; do
+          until ollama show "$$model" > /dev/null 2>&1 || ollama pull "$$model"; do
             tries=$$((tries + 1)); [ "$$tries" -lt 10 ] || exit 1; sleep 15
           done
+          ollama show --modelfile "$$model" | awk '/^FROM / && parts++ { next } { print }' > /tmp/Modelfile
+          if [ "$$(ollama show --modelfile "$$model" | grep -c '^FROM /')" -gt 1 ]; then
+            ollama create "$$model" -f /tmp/Modelfile || exit 1
+          fi
         done
+    volumes: ['ollama:/root/.ollama:ro']
     environment: { OLLAMA_HOST: 'http://ollama:11434', LLM_MODEL: '${ORGRAG_LLM_MODEL:-qwen3.5:2b}' }
     depends_on:
       ollama: { condition: service_healthy }
