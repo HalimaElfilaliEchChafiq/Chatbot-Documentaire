@@ -1,5 +1,6 @@
 """The question-answering flow: condense, retrieve, check the evidence, stream a cited answer."""
 
+import re
 import time
 from collections.abc import AsyncGenerator, AsyncIterator, Sequence
 from dataclasses import dataclass, field
@@ -16,6 +17,43 @@ from orgrag.retrieval.search import Passage, Retriever
 
 CONDENSE_TOKENS = 90
 MAX_QUESTION = 1000
+# Small models often describe what the sources lack instead of sending the no-answer signal. That is a refusal too.
+NOUN = r"(?:sources?|documents?|passages?|information|materials?)"
+TELLS = (
+    r"(?:explicitly |specifically )?(?:states?|mentions?|specif(?:y|ies)|says?|contains?|provides?|includes?|indicates?"
+    r"|gives?|describes?|lists?|shows?|answers?|covers?|addresses|address|have|has)\b"
+)
+LACKING = re.compile(
+    rf"(?:based on [^,.]*{NOUN}, )?(?:i (?:cannot|can't|could not) (?:find|answer|determine)"
+    rf"|there is no (?:\w+ )?{NOUN}|no (?:\w+ )?{NOUN} {TELLS}|none of (?:the|these) (?:\w+ )?{NOUN} {TELLS}"
+    rf"|(?:the|these) (?:\w+ )?{NOUN} (?:(?:(?:do|does) not|don't|doesn't|only) {TELLS}|contains? no\b))",
+    re.IGNORECASE,
+)
+SENTENCE_END = re.compile(r"[.!?](?:\s|$)|\n")
+# Enough text to recognise such an opening. Other answers start with other words and are shown at once.
+OPENINGS = ("based on", "i can", "i could", "there is no", "no ", "none of", "the ", "these ")
+OPENING_CHARACTERS = 90
+# "The provided sources" names the sources within two words. When the third word has begun, they are not coming.
+ARTICLE_REACH = 3
+
+
+def lacks_answer(text: str) -> bool:
+    """Whether a reply opens by saying that the sources do not hold the answer."""
+    return LACKING.match(text.lstrip()) is not None
+
+
+def undecided(text: str) -> bool:
+    """Whether the beginning of a reply could still become the no-answer signal or say that something is missing."""
+    start = text.strip()
+    if NO_ANSWER.startswith(start[: len(NO_ANSWER)]):
+        return True
+    if len(start) >= OPENING_CHARACTERS or SENTENCE_END.search(start):
+        return False
+    lowered = start.lower()
+    first, *following = lowered.split()
+    if first in {"the", "these"} and len(following) >= ARTICLE_REACH and not re.search(NOUN, " ".join(following[:2])):
+        return False
+    return any(lowered.startswith(opening) or opening.startswith(lowered) for opening in OPENINGS)
 
 
 @dataclass
@@ -120,19 +158,21 @@ class Answerer:
         yield Event("done", answer=answer)
 
     async def _visible(self, messages: Sequence[Message], citations: CitationStream) -> AsyncIterator[str]:
-        """Stream model text, withholding it while it could still be the no-answer signal."""
+        """Stream model text, withholding its opening while that could still turn out to be a refusal."""
         held = ""
         decided = False
         async for piece in self._model.stream(messages, self._settings.llm_max_tokens):
             text = piece
             if not decided:
                 held += piece
-                if NO_ANSWER.startswith(held.strip()[: len(NO_ANSWER)]):
+                if undecided(held):
                     continue
+                if lacks_answer(held):
+                    return
                 decided, text = True, held.lstrip()
             if shown := citations.feed(text):
                 yield shown
-        if not decided and held.strip() and not held.strip().startswith(NO_ANSWER):
+        if not decided and held.strip() and not held.strip().startswith(NO_ANSWER) and not lacks_answer(held):
             yield citations.feed(held.lstrip())
         if rest := citations.finish():
             yield rest
