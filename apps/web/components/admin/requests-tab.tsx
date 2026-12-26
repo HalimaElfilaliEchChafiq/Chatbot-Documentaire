@@ -23,9 +23,8 @@ function FirstDocuments({ request, line, open }: { request: AccessRequest; line:
   const { data } = useAccess(request.manager_id, true);
   if (!data) return null;
   const files = data.filter(({ scope, rule }) => scope === 'corporate' && rule !== 'reports_to_you');
-  // The nearest manager first: those files are what sets this request apart from the others.
   const sharers = [...new Set(files.map(({ granted_by_name: name }) => name))].sort(
-    (one, other) => line.indexOf(other) - line.indexOf(one),
+    (one, other) => line.indexOf(one) - line.indexOf(other),
   );
   return (
     <details open={open} className="group mt-3">
@@ -44,8 +43,11 @@ function FirstDocuments({ request, line, open }: { request: AccessRequest; line:
             <dd className="text-pretty">
               {files
                 .filter(({ granted_by_name: sharer }) => sharer === name)
-                .map(({ title }) => title ?? 'a file whose title you may not see')
-                .join(' · ')}
+                .map(({ document_id: id, title }) => (
+                  <span key={id} className="mr-5 inline-block">
+                    {title ?? 'A file whose title you may not see'}
+                  </span>
+                ))}
             </dd>
           </div>
         ))}

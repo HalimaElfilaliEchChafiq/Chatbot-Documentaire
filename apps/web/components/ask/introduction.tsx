@@ -45,7 +45,7 @@ export function Introduction({ searchable, onAsk, children }: IntroductionProps)
       </ul>
       {suggestions.length > 0 ? (
         <div className="mt-10">
-          <h2 className="text-sm font-medium text-ink-soft">Questions from your newest documents</h2>
+          <h2 className="text-sm font-medium text-ink-soft">Answered in the newest shared documents</h2>
           <ul className="mt-1 divide-y border-y">
             {suggestions.map(({ document_id: id, question }) => (
               <li key={id}>

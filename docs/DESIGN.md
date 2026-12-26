@@ -142,3 +142,15 @@ A reviewer who had seen only the screens and this brief graded them. These are t
 | Refusal    | The reason did not mention access                                | It names both causes, and says that the message is the same for both      |
 | Requests   | The documents that differ between two requests did not stand out | They are grouped by the person who shares them, nearest manager first     |
 | Library    | On a phone the filters lost their scope icons                    | The icons stay and the numbers go                                         |
+
+### Sixth pass, after a fifth independent review
+
+| Screen     | Finding                                                               | Change                                                                                                    |
+| ---------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Ask        | The suggestions followed one template and did not match their heading | The model writes one question for each document while it is processed; the newest shared ones are offered |
+| Ask        | A question from a personal note would show on the first screen        | Personal documents are never suggested                                                                    |
+| Evaluation | The summary was put together from labels                              | Whole sentences, and missed targets come first in the list                                                |
+| Audit      | "No answer" looked like "Answered"                                    | An icon and darker text                                                                                   |
+| Audit      | The privacy note was squeezed between controls                        | Its own line under the filters                                                                            |
+| Access     | The numbers on the chart did not add up to the total                  | The selected person shows the number of their own files                                                   |
+| Requests   | The path and the list used opposite orders                            | Both start at the top of the company                                                                      |

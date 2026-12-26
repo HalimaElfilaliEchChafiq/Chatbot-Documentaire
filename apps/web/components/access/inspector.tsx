@@ -74,7 +74,7 @@ function Entries({ entries }: { entries: AccessEntry[] }) {
         })}
       {hidden > 0 ? (
         <li className="flex min-h-8 items-center gap-2.5 py-1 text-ink-faint">
-          <Lock className="size-3.5" aria-hidden />
+          <Lock className="size-3.5 text-personal" aria-hidden />
           {hidden === 1
             ? '1 file whose title you may not see'
             : `${hidden} files whose titles you may not see`}

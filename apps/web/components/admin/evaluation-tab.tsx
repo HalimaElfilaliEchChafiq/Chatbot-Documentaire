@@ -142,27 +142,30 @@ function Legend() {
 const isSafe = ({ name, result }: Evaluation['answers'][number]) =>
   name === 'Never uses a protected document' && result.value === 1;
 
+/** A missed target as a statement that can be read without the chart. */
+const IN_WORDS: Record<string, string> = {
+  Faithful: 'of the answers are fully supported by their sources',
+  'Refuses when nothing is documented': 'of the questions without a documented answer were refused',
+  'Refuses when access is missing': 'of the questions about protected documents were refused',
+};
+const inWords = ({ name, result }: Evaluation['answers'][number]) =>
+  `${percent(result.value)} ${IN_WORDS[name] ?? name} (target ${percent(TARGETS[name] ?? 0)})`;
+const isMissed = ({ name, result }: Evaluation['answers'][number]) => result.value < (TARGETS[name] ?? 0);
+
 /** What an administrator should know before reading any chart. */
 function Summary({ report }: { report: Evaluation }) {
-  const measured = report.answers.filter(({ name }) => TARGETS[name]);
-  const missed = measured.filter(({ name, result }) => result.value < (TARGETS[name] ?? 0));
+  const missed = report.answers.filter(isMissed);
   return (
-    <p className="max-w-4xl text-lg text-pretty min-[1800px]:col-span-2">
+    <p className="max-w-5xl text-lg text-pretty min-[1800px]:col-span-2">
       <strong className="font-semibold">
         {report.leakage.leaks === 0
           ? 'No search returned a protected passage.'
           : 'Searches returned protected passages.'}
       </strong>{' '}
-      {measured.length - missed.length} of {measured.length} answer targets reached
-      {missed.length > 0
-        ? `. Below target: ${missed
-            .map(({ name, result }) => `${name.toLowerCase()} (${percent(result.value)})`)
-            .join(', ')}`
-        : ''}
-      .{' '}
-      {report.answers.some(isSafe)
-        ? 'Replies that should have been refusals used only permitted documents.'
-        : null}
+      {missed.length === 0
+        ? 'Every answer target was reached.'
+        : `Below target: ${missed.map(inWords).join(', and ')}.`}{' '}
+      {report.answers.some(isSafe) ? 'No answer used a protected document.' : null}
     </p>
   );
 }
@@ -183,6 +186,8 @@ export function EvaluationTab() {
   }
 
   const { leakage } = data;
+  // What needs attention comes first.
+  const ordered = [...data.answers].sort((one, other) => Number(isMissed(other)) - Number(isMissed(one)));
   return (
     <div className="grid max-w-6xl items-start gap-x-16 gap-y-10 px-4 py-6 min-[1800px]:max-w-none min-[1800px]:grid-cols-2 md:px-8">
       <Summary report={data} />
@@ -280,7 +285,7 @@ export function EvaluationTab() {
           <Legend />
         </div>
         <dl className="mt-3 divide-y">
-          {data.answers.map(({ name, meaning, result }) => (
+          {ordered.map(({ name, meaning, result }) => (
             <div key={name} className="grid items-center gap-x-6 gap-y-1 py-4 md:grid-cols-[22rem_1fr]">
               <dt>
                 <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">

@@ -107,12 +107,12 @@ function NodeButton({
           {person.title}
         </span>
       </span>
-      {count > 0 && !selected ? (
+      {count > 0 ? (
         <span
           title={`${count} documents`}
           className={cn(
             'rounded-sm px-1.5 text-xs font-medium text-white tabular-nums',
-            relation === 'above' ? 'bg-corporate' : 'bg-team',
+            { self: 'bg-white/20', above: 'bg-corporate', below: 'bg-team', unrelated: 'bg-team' }[relation],
           )}
         >
           {count}

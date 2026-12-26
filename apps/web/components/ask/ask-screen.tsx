@@ -150,7 +150,7 @@ function ConversationView({
         onStop={chat.stop}
       />
       {count > 0 ? (
-        <div className="mt-1.5 flex items-center justify-between gap-4 text-sm text-ink-faint">
+        <div className="mt-1.5 flex min-h-8 items-center justify-between gap-4 text-sm text-ink-faint">
           <p>Answers use only documents you can open. Check the source before you rely on one.</p>
           {turns.some(({ outcome }) => outcome === 'answered') ? (
             <Button

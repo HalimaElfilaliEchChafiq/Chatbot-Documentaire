@@ -47,7 +47,7 @@ function Rules() {
         <span className="rounded-sm bg-corporate px-1.5 text-xs font-medium text-white" aria-hidden>
           3
         </span>
-        Files from this colleague
+        Number of files from this person
       </li>
     </>
   );

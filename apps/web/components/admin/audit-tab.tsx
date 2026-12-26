@@ -2,6 +2,7 @@
 
 import {
   CircleAlert,
+  CircleSlash,
   Download,
   Eye,
   FileText,
@@ -96,7 +97,7 @@ function result({ detail, action }: AuditEntry): string {
 const reference = ({ target_type: type, target_id: id }: AuditEntry) =>
   type === 'document' ? (id?.slice(0, REFERENCE_LENGTH) ?? '') : '';
 
-const HEADINGS = ['Time', 'Person', 'Viewing as', 'Activity', 'Subject', 'Document number', 'Result'];
+const HEADINGS = ['Time', 'Person', 'Viewing as', 'Activity', 'Subject', 'Document ID', 'Result'];
 
 const toRows = (entries: AuditEntry[], names: Map<string, string>): string[][] => [
   HEADINGS,
@@ -181,12 +182,13 @@ export function AuditTab() {
             <option key={name}>{name}</option>
           ))}
         </NativeSelect>
-        <p className="min-w-60 flex-1 text-sm text-ink-soft">
+        <p className="order-last basis-full text-sm text-ink-soft">
           Entries cannot be edited or removed. Questions are logged without their text, and documents without
           a title when you cannot open them.
         </p>
         <Button
           size="sm"
+          className="ml-auto"
           onClick={() => downloadText('audit-log.csv', toCsv(toRows(shown, titles)), 'text/csv')}
         >
           <Download />
@@ -200,7 +202,7 @@ export function AuditTab() {
               <th className="w-32 py-2 pr-2 pl-4 font-medium md:pl-8">Time</th>
               <th className="w-52 p-2 font-medium">Person</th>
               <th className="w-72 p-2 font-medium">Activity</th>
-              <th className="w-[34%] p-2 font-medium">Subject</th>
+              <th className="w-[28%] p-2 font-medium">Subject</th>
               <th className="py-2 pr-4 pl-2 font-medium md:pr-8">Result</th>
             </tr>
           </thead>
@@ -243,7 +245,7 @@ export function AuditTab() {
                       {subject(entry, titles)}
                       {entry.target_type === 'document' ? (
                         <span className="ml-2 text-xs text-ink-faint">
-                          No. <span className="font-mono">{reference(entry)}</span>
+                          ID <span className="font-mono">{reference(entry)}</span>
                         </span>
                       ) : null}
                     </td>
@@ -254,7 +256,17 @@ export function AuditTab() {
                           {result(entry)}
                         </span>
                       ) : (
-                        <span className="text-ink-soft">{result(entry)}</span>
+                        <span
+                          className={cn(
+                            'flex items-center gap-1.5',
+                            entry.detail.outcome === 'refused' ? 'font-medium' : 'text-ink-soft',
+                          )}
+                        >
+                          {entry.detail.outcome === 'refused' ? (
+                            <CircleSlash className="size-3.5 text-ink-soft" aria-hidden />
+                          ) : null}
+                          {result(entry)}
+                        </span>
                       )}
                     </td>
                   </tr>
