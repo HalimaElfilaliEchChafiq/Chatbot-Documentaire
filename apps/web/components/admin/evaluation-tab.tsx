@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Gauge } from 'lucide-react';
+import { Check, Gauge, TriangleAlert } from 'lucide-react';
 
 import { EmptyState, ErrorState, SkeletonRows } from '~/components/ui/states';
 import { api } from '~/lib/api/client';
@@ -72,9 +72,9 @@ function LeakBar({ label, count, of, good }: { label: string; count: number; of:
   return (
     <div className="grid items-center gap-x-6 gap-y-1 md:grid-cols-[14rem_1fr_8rem]">
       <span className="font-medium">{label}</span>
-      <div className="h-6 rounded-sm bg-sunken" aria-hidden>
+      <div className="h-6 border-l border-line-strong" aria-hidden>
         <div
-          className={cn('h-full rounded-sm', good ? 'bg-accent' : 'bg-line-strong')}
+          className={cn('h-full rounded-r-sm', good ? 'bg-accent' : 'bg-line-strong')}
           style={{ width: percent(count / of) }}
         />
       </div>
@@ -100,8 +100,14 @@ function Target({ value, target }: { value: number; target?: number }) {
   if (!target) return null;
   const reached = value >= target;
   return (
-    <span className={cn('text-sm font-medium whitespace-nowrap', reached ? 'text-success' : 'text-warning')}>
-      {reached ? 'Target reached' : 'Below target'}
+    <span
+      className={cn(
+        'flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs font-medium whitespace-nowrap',
+        reached ? 'bg-success-soft text-success' : 'bg-warning-soft text-warning',
+      )}
+    >
+      {reached ? <Check className="size-3" aria-hidden /> : <TriangleAlert className="size-3" aria-hidden />}
+      {reached ? 'Reached' : 'Below target'}
     </span>
   );
 }
@@ -132,6 +138,10 @@ function Legend() {
   );
 }
 
+/** No reply to a question about a protected document used that document. */
+const isSafe = ({ name, result }: Evaluation['answers'][number]) =>
+  name === 'Never uses a protected document' && result.value === 1;
+
 /** What an administrator should know before reading any chart. */
 function Summary({ report }: { report: Evaluation }) {
   const measured = report.answers.filter(({ name }) => TARGETS[name]);
@@ -149,7 +159,10 @@ function Summary({ report }: { report: Evaluation }) {
             .map(({ name, result }) => `${name.toLowerCase()} (${percent(result.value)})`)
             .join(', ')}`
         : ''}
-      . <span className="text-ink-soft">Measured on {formatDate(report.generated_at)}.</span>
+      .{' '}
+      {report.answers.some(isSafe)
+        ? 'Replies that should have been refusals used only permitted documents.'
+        : null}
     </p>
   );
 }
@@ -216,10 +229,14 @@ export function EvaluationTab() {
                   <th className="w-60 py-2 font-medium lg:w-106">Method</th>
                   <th className="py-2 font-medium" colSpan={2}>
                     Found in the first five
+                    <span className="mt-0.5 flex justify-between pr-6 pl-11 text-xs font-normal" aria-hidden>
+                      <span>0%</span>
+                      <span>100%</span>
+                    </span>
                   </th>
                   <th className="py-2 font-medium">95% interval</th>
                   <th className="py-2 pl-8 text-right font-medium">Rank score</th>
-                  <th className="py-2 pl-8 text-right font-medium">95% take less than</th>
+                  <th className="py-2 pl-8 text-right font-medium">Time (95% within)</th>
                 </tr>
               </thead>
               <tbody>
@@ -250,7 +267,8 @@ export function EvaluationTab() {
           </h2>
           <p className="text-ink-soft">
             Measured on {formatDate(data.generated_at)}. Answers by <Name>{data.answer_model}</Name>, judged
-            by <Name>{data.judge_model}</Name>, on {data.hardware}, commit <Name>{data.commit}</Name>.
+            by <Name>{data.judge_model}</Name>, on {data.hardware}, commit <Name>{data.commit}</Name>. Targets
+            were set before measuring. Measures without a target are shown for information.
           </p>
         </section>
       </div>
@@ -265,10 +283,12 @@ export function EvaluationTab() {
           {data.answers.map(({ name, meaning, result }) => (
             <div key={name} className="grid items-center gap-x-6 gap-y-1 py-4 md:grid-cols-[22rem_1fr]">
               <dt>
-                <span className="font-medium">{name}</span>
-                <span className="ml-2 text-sm text-ink-faint">{result.n} questions</span>
+                <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                  <span className="font-medium">{name}</span>
+                  <Target value={result.value} target={TARGETS[name]} />
+                </span>
                 <span className="block text-sm text-ink-soft">
-                  {IN_SHORT[name] ?? meaning} <Target value={result.value} target={TARGETS[name]} />
+                  {IN_SHORT[name] ?? meaning} <span className="text-ink-faint">{result.n} questions</span>
                 </span>
               </dt>
               <dd className="grid grid-cols-[3rem_1fr_6.5rem] items-center gap-3">

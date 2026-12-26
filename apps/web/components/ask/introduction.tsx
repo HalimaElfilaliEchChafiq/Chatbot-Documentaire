@@ -26,7 +26,7 @@ export function Introduction({ searchable, onAsk, children }: IntroductionProps)
       </p>
       <div className="mt-6">{children}</div>
       <ul className="mt-3 flex min-h-6 flex-wrap items-center gap-x-5 gap-y-1 text-sm">
-        <li className="text-ink-soft">Your search covers</li>
+        <li className="text-ink-soft max-md:basis-full">Your search covers</li>
         {SCOPES.map((scope) => (
           <li key={scope}>
             <Link

@@ -152,16 +152,18 @@ function ConversationView({
       {count > 0 ? (
         <div className="mt-1.5 flex items-center justify-between gap-4 text-sm text-ink-faint">
           <p>Answers use only documents you can open. Check the source before you rely on one.</p>
-          <Button
-            size="sm"
-            variant="quiet"
-            className="-mr-2.5"
-            disabled={chat.busy}
-            onClick={() => downloadText('orgrag-conversation.md', toMarkdown(turns))}
-          >
-            <Download />
-            Export conversation
-          </Button>
+          {turns.some(({ outcome }) => outcome === 'answered') ? (
+            <Button
+              size="sm"
+              variant="quiet"
+              className="-mr-2.5"
+              disabled={chat.busy}
+              onClick={() => downloadText('orgrag-conversation.md', toMarkdown(turns))}
+            >
+              <Download />
+              Export conversation
+            </Button>
+          ) : null}
         </div>
       ) : null}
     </>

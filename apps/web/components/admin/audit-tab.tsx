@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  CircleAlert,
   Download,
   Eye,
   FileText,
@@ -51,17 +52,32 @@ const OUTCOMES: Record<string, string> = {
   stopped: 'Stopped by the reader',
   failed: 'Failed',
 };
-// Entries that change who can see what, or that show the company through the eyes of somebody else.
-const SENSITIVE = /^(view_as|person|document\.deleted|access\.(approved|rejected))/;
+const isFailure = ({ detail }: AuditEntry) => detail.outcome === 'failed';
+
+/** Red for what is gone, amber for a visit through the eyes of somebody else, bold for a change of rights. */
+function emphasis(action: string): string | undefined {
+  if (action === 'document.deleted') return 'font-medium text-danger';
+  if (action === 'view_as.used') return 'font-medium text-warning';
+  return /^(person|access\.(approved|rejected))/.test(action) ? 'font-medium' : undefined;
+}
 const ALL = 'all';
 const REFERENCE_LENGTH = 8;
 const SYSTEM = 'System';
 const counted = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`;
 
+/** What a question was answered from. */
+function consulted(detail: AuditEntry['detail']): string {
+  const read = Array.isArray(detail.documents) ? detail.documents.length : 0;
+  if (read === 0) return 'No document consulted';
+  const cited = typeof detail.cited === 'number' && detail.cited > 0 ? `, ${detail.cited} cited` : '';
+  return `${counted(read, 'document')} consulted${cited}`;
+}
+
 /** Whom or what an entry is about. A title is shown only when the reader may open the document. */
 function subject({ detail, actor_name: actor, ...entry }: AuditEntry, names: Map<string, string>): string {
   const target = entry.target_id ? names.get(entry.target_id) : undefined;
   if (target) return target;
+  if (entry.action === 'chat.answered') return consulted(detail);
   if (entry.target_type !== 'document') return '';
   const scope = SCOPE_LABEL[detail.scope as Scope] ?? 'A';
   const owner = typeof detail.owner_id === 'string' ? names.get(detail.owner_id) : actor;
@@ -73,11 +89,7 @@ function result({ detail, action }: AuditEntry): string {
   // The person column already names the colleague.
   if (action === 'view_as.used') return 'Read-only visit';
   if (typeof detail.outcome !== 'string') return '';
-  const outcome = OUTCOMES[detail.outcome] ?? detail.outcome;
-  const read = Array.isArray(detail.documents) ? detail.documents.length : 0;
-  if (read === 0) return outcome;
-  const cited = typeof detail.cited === 'number' && detail.cited > 0 ? `, ${detail.cited} cited` : '';
-  return `${outcome}, ${counted(read, 'document')} consulted${cited}`;
+  return OUTCOMES[detail.outcome] ?? detail.outcome;
 }
 
 /** The start of the document's number. It tells two files apart without showing a title. */
@@ -170,7 +182,8 @@ export function AuditTab() {
           ))}
         </NativeSelect>
         <p className="min-w-60 flex-1 text-sm text-ink-soft">
-          Entries cannot be edited or removed. A title appears only when you can open the document yourself.
+          Entries cannot be edited or removed. Questions are logged without their text, and documents without
+          a title when you cannot open them.
         </p>
         <Button
           size="sm"
@@ -195,7 +208,7 @@ export function AuditTab() {
             {shown.map((entry, index) => {
               const date = formatDate(entry.at);
               const Icon = ACTIONS[entry.action]?.icon ?? ScrollText;
-              const sensitive = SENSITIVE.test(entry.action);
+              const tone = emphasis(entry.action);
               const before = shown[index - 1];
               return (
                 <Fragment key={entry.id}>
@@ -221,21 +234,29 @@ export function AuditTab() {
                       ) : null}
                     </td>
                     <td className="p-2 py-1.5">
-                      <span
-                        className={cn('flex items-center gap-2', sensitive && 'font-medium text-warning')}
-                      >
-                        <Icon
-                          className={cn('size-4 shrink-0', sensitive ? 'text-warning' : 'text-ink-faint')}
-                          aria-hidden
-                        />
+                      <span className={cn('flex items-center gap-2', tone)}>
+                        <Icon className={cn('size-4 shrink-0', tone ?? 'text-ink-faint')} aria-hidden />
                         {labelOf(entry.action)}
                       </span>
                     </td>
-                    <td className="p-2 py-1.5">
+                    <td className={cn('p-2 py-1.5', entry.action === 'chat.answered' && 'text-ink-soft')}>
                       {subject(entry, titles)}
-                      <span className="ml-2 font-mono text-xs text-ink-faint">{reference(entry)}</span>
+                      {entry.target_type === 'document' ? (
+                        <span className="ml-2 text-xs text-ink-faint">
+                          No. <span className="font-mono">{reference(entry)}</span>
+                        </span>
+                      ) : null}
                     </td>
-                    <td className="py-1.5 pr-4 pl-2 text-ink-soft md:pr-8">{result(entry)}</td>
+                    <td className="py-1.5 pr-4 pl-2 md:pr-8">
+                      {isFailure(entry) ? (
+                        <span className="flex w-fit items-center gap-1.5 rounded-sm bg-danger-soft px-2 py-0.5 text-sm font-medium text-danger">
+                          <CircleAlert className="size-3.5" aria-hidden />
+                          {result(entry)}
+                        </span>
+                      ) : (
+                        <span className="text-ink-soft">{result(entry)}</span>
+                      )}
+                    </td>
                   </tr>
                 </Fragment>
               );

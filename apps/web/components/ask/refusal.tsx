@@ -36,11 +36,12 @@ export function Refusal({ searchable, onRephrase }: RefusalProps) {
       </div>
       <div className="border-t py-3 pr-4 pl-12">
         <p className="text-ink-soft">
-          Try the words that the document itself would use, or ask your manager who to contact.
+          The answer may not be written down, or it may be in a document you cannot open. OrgRAG shows this
+          same message in both cases. Try the words that the document itself would use, or ask your manager.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           {onRephrase ? (
-            <Button size="sm" variant="primary" onClick={onRephrase}>
+            <Button size="sm" onClick={onRephrase}>
               <PencilLine />
               Rephrase the question
             </Button>

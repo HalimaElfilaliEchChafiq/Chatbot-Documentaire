@@ -19,10 +19,14 @@ import { RequestStatus } from './request-status';
 const OPEN_AT_MOST = 3;
 
 /** A new colleague starts with the corporate files of everyone above, so with those of the manager and upwards. */
-function FirstDocuments({ request, open }: { request: AccessRequest; open: boolean }) {
+function FirstDocuments({ request, line, open }: { request: AccessRequest; line: string[]; open: boolean }) {
   const { data } = useAccess(request.manager_id, true);
   if (!data) return null;
   const files = data.filter(({ scope, rule }) => scope === 'corporate' && rule !== 'reports_to_you');
+  // The nearest manager first: those files are what sets this request apart from the others.
+  const sharers = [...new Set(files.map(({ granted_by_name: name }) => name))].sort(
+    (one, other) => line.indexOf(other) - line.indexOf(one),
+  );
   return (
     <details open={open} className="group mt-3">
       <summary className="flex w-fit cursor-pointer list-none items-center gap-2 font-medium text-ink">
@@ -33,25 +37,36 @@ function FirstDocuments({ request, open }: { request: AccessRequest; open: boole
           aria-hidden
         />
       </summary>
-      <ul className="mt-1.5 grid gap-x-6 gap-y-1 pl-6 text-sm sm:grid-cols-2 xl:grid-cols-3">
-        {files.map(({ document_id: id, title }) => (
-          <li key={id} className="truncate">
-            {title ?? 'A file whose title you may not see'}
-          </li>
+      <dl className="mt-2 grid gap-y-2 pl-6 text-sm">
+        {sharers.map((name) => (
+          <div key={name} className="grid gap-x-4 md:grid-cols-[9rem_1fr]">
+            <dt className="font-medium text-ink">{name}</dt>
+            <dd className="text-pretty">
+              {files
+                .filter(({ granted_by_name: sharer }) => sharer === name)
+                .map(({ title }) => title ?? 'a file whose title you may not see')
+                .join(' · ')}
+            </dd>
+          </div>
         ))}
-      </ul>
+      </dl>
     </details>
   );
 }
 
-/** The reporting line, drawn like the path in the chart: corporate files travel along it to the new colleague. */
-function Line({ people, managerId, name }: { people: Person[]; managerId: string; name: string }) {
+/** Everyone above a new colleague, from the top of the company down to the manager. */
+function lineAbove(people: Person[], managerId: string): Person[] {
   const above: Person[] = [];
   for (let next: string | null = managerId; next;) {
     const person = people.find(({ id }) => id === next);
     if (person) above.unshift(person);
     next = person?.manager_id ?? null;
   }
+  return above;
+}
+
+/** The reporting line, drawn like the path in the chart: corporate files travel along it to the new colleague. */
+function Line({ above, name }: { above: Person[]; name: string }) {
   return (
     <p
       role="img"
@@ -122,6 +137,7 @@ export function RequestsTab() {
       <ul className="divide-y border-b bg-surface">
         {data.map((request) => {
           const invited = personOf(request);
+          const above = lineAbove(people.data ?? [], request.manager_id);
           return (
             <li key={request.id} className="flex flex-wrap items-start gap-x-8 gap-y-3 px-4 py-5 md:px-8">
               <div className="w-72">
@@ -136,9 +152,13 @@ export function RequestsTab() {
                 </p>
               </div>
               <div className="min-w-72 flex-1 text-ink-soft">
-                <Line people={people.data ?? []} managerId={request.manager_id} name={request.full_name} />
+                <Line above={above} name={request.full_name} />
                 {request.status === 'pending' ? (
-                  <FirstDocuments request={request} open={waiting <= OPEN_AT_MOST} />
+                  <FirstDocuments
+                    request={request}
+                    line={above.map(({ full_name: name }) => name)}
+                    open={waiting <= OPEN_AT_MOST}
+                  />
                 ) : null}
                 {request.note ? <p className="mt-2 text-sm">Note: {request.note}</p> : null}
               </div>

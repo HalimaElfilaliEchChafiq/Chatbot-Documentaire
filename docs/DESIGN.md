@@ -129,3 +129,16 @@ A reviewer who had seen only the screens and this brief graded them. These are t
 | Audit      | One column mixed titles, owners and outcomes                          | A subject with its number, and a result                                     |
 | Evaluation | Definitions took more room than results                               | One line for each measure, a legend and a labelled scale                    |
 | All        | "Own document", "you own it" and "owned by you" meant the same        | One wording, and scope colours in the filters as well                       |
+
+### Fifth pass, after a fourth independent review
+
+| Screen     | Finding                                                          | Change                                                                    |
+| ---------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Audit      | A failure looked like any other result                           | A red label with an icon                                                  |
+| Audit      | The subject of most questions was empty                          | The number of documents consulted, and a note that the text is not logged |
+| Audit      | Deleting and visiting as a colleague shared one colour           | Red for what is gone, amber for a visit                                   |
+| Evaluation | A missed target was easy to overlook                             | A label beside the name of the measure                                    |
+| Evaluation | "86%" beside "0 leaks" could be read as a contradiction          | A sentence says that the other replies used only permitted documents      |
+| Refusal    | The reason did not mention access                                | It names both causes, and says that the message is the same for both      |
+| Requests   | The documents that differ between two requests did not stand out | They are grouped by the person who shares them, nearest manager first     |
+| Library    | On a phone the filters lost their scope icons                    | The icons stay and the numbers go                                         |

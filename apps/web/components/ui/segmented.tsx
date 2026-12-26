@@ -32,17 +32,17 @@ export function Segmented<Value extends string>({ label, value, options, onChang
         <ToggleGroup.Item
           key={option.value}
           value={option.value}
-          className="group flex h-full items-center gap-1.5 rounded-sm px-2.5 text-sm font-medium text-ink-soft transition-colors hover:text-ink data-[state=on]:bg-ink data-[state=on]:text-white"
+          className="group flex h-full items-center gap-1.5 rounded-sm px-2.5 text-sm font-medium text-ink-soft transition-colors hover:text-ink data-[state=on]:bg-ink data-[state=on]:text-white max-md:px-2"
         >
           {option.icon ? (
             <option.icon
-              className={cn('size-3.5 group-data-[state=on]:text-white max-md:hidden', option.iconClass)}
+              className={cn('size-3.5 group-data-[state=on]:text-white', option.iconClass)}
               aria-hidden
             />
           ) : null}
           {option.label}
           {option.count === undefined ? null : (
-            <span className="font-mono text-xs opacity-80">{option.count}</span>
+            <span className="font-mono text-xs opacity-80 max-md:hidden">{option.count}</span>
           )}
         </ToggleGroup.Item>
       ))}
