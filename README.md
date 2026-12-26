@@ -170,7 +170,7 @@ You need an NVIDIA card with 8 GB of memory. Start the stack with `./scripts/dev
 ./scripts/reproduce.ps1
 ```
 
-The script evaluates access, search and answers, compares the models, measures speed and load, and writes [docs/RESULTS.md](docs/RESULTS.md) again. It downloads the candidate models first. The comparison needs a graphics card, so there is no processor-only version of the full run.
+The access, search and answer figures alone need `./scripts/evaluate.ps1`, which takes 5 minutes on the test laptop. The full script evaluates access, search and answers, compares the models, measures speed and load, and writes [docs/RESULTS.md](docs/RESULTS.md) again. It downloads the candidate models first, and its total time has not been measured. The comparison needs a graphics card, so there is no processor-only version of the full run.
 
 ## If something goes wrong
 
