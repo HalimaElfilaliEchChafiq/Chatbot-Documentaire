@@ -1,4 +1,4 @@
-import { Fragment, useMemo } from 'react';
+import { Fragment, type ReactNode, useMemo } from 'react';
 
 import { type Inline, parseAnswer } from '~/lib/answer-text';
 import type { Citation } from '~/lib/api/client';
@@ -27,10 +27,16 @@ function CitationChip({ number, active, citations, onCite }: CiteProps & { numbe
   );
 }
 
-function InlineContent({ content, ...cite }: CiteProps & { content: Inline[] }) {
+function InlineContent({ content, ...cite }: CiteProps & { content: Inline[] }): ReactNode {
   return content.map((part, index) => {
     if (part.kind === 'cite') return <CitationChip key={index} number={part.number} {...cite} />;
-    if (part.kind === 'strong') return <strong key={index}>{part.text}</strong>;
+    if (part.kind === 'strong') {
+      return (
+        <strong key={index}>
+          <InlineContent content={part.content} {...cite} />
+        </strong>
+      );
+    }
     if (part.kind === 'code') {
       return (
         <code key={index} className="rounded-sm bg-sunken px-1 font-mono text-base">
@@ -55,15 +61,19 @@ export function AnswerText({ text, ...cite }: CiteProps & { text: string }) {
             </p>
           );
         }
-        const List = block.ordered ? 'ol' : 'ul';
-        return (
-          <List key={index} className={cn('grid gap-1.5 pl-5', block.ordered ? 'list-decimal' : 'list-disc')}>
-            {block.items.map((item, position) => (
-              <li key={position} className="pl-1 marker:text-ink-faint">
-                <InlineContent content={item} {...cite} />
-              </li>
-            ))}
-          </List>
+        const items = block.items.map((item, position) => (
+          <li key={position} className="pl-1 marker:text-ink-faint">
+            <InlineContent content={item} {...cite} />
+          </li>
+        ));
+        return block.ordered ? (
+          <ol key={index} start={block.start} className="grid list-decimal gap-1.5 pl-5">
+            {items}
+          </ol>
+        ) : (
+          <ul key={index} className="grid list-disc gap-1.5 pl-5">
+            {items}
+          </ul>
         );
       })}
     </div>

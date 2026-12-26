@@ -1,10 +1,12 @@
 import { ArrowUp, Square } from 'lucide-react';
-import { type FormEvent, type KeyboardEvent, useState } from 'react';
+import { type FormEvent, type KeyboardEvent, useRef, useState } from 'react';
 
 import { Button } from '~/components/ui/button';
 
 const MAX_QUESTION = 1000;
 const MIN_QUESTION = 2;
+// Stop appears where Ask was. A double click on Ask must not stop the answer it has just started.
+const DOUBLE_CLICK_MS = 500;
 
 type ComposerProps = {
   busy: boolean;
@@ -15,10 +17,12 @@ type ComposerProps = {
 
 export function Composer({ busy, followUp, onAsk, onStop }: ComposerProps) {
   const [text, setText] = useState('');
+  const askedAt = useRef(0);
   const ready = text.trim().length >= MIN_QUESTION && !busy;
   const submit = (event?: FormEvent) => {
     event?.preventDefault();
     if (!ready) return;
+    askedAt.current = Date.now();
     onAsk(text.trim());
     setText('');
   };
@@ -45,7 +49,11 @@ export function Composer({ busy, followUp, onAsk, onStop }: ComposerProps) {
         className="field-sizing-content max-h-40 min-h-9 flex-1 resize-none bg-transparent px-2 py-1.5 text-lg outline-none placeholder:text-ink-faint"
       />
       {busy ? (
-        <Button onClick={onStop}>
+        <Button
+          onClick={() => {
+            if (Date.now() - askedAt.current > DOUBLE_CLICK_MS) onStop();
+          }}
+        >
           <Square />
           Stop
         </Button>

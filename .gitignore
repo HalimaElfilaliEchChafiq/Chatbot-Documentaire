@@ -66,3 +66,4 @@ AGENTS.md
 .claude/
 .mission/
 scripts/demo/cards.data.js
+apps/web/public/pdfjs/

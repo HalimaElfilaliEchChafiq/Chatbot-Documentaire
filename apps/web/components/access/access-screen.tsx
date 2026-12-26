@@ -7,8 +7,9 @@ import { useMemo, useState } from 'react';
 import { Button } from '~/components/ui/button';
 import { PageHeader } from '~/components/ui/page-header';
 import { ErrorState, SkeletonRows } from '~/components/ui/states';
+import type { Person } from '~/lib/api/client';
 import { useAccess, useMe, usePeople } from '~/lib/hooks/queries';
-import { relationsTo } from '~/lib/org-tree';
+import { type Relation, relationsTo } from '~/lib/org-tree';
 
 import { Inspector } from './inspector';
 import { OrgChart } from './org-chart';
@@ -22,7 +23,15 @@ export function AccessScreen() {
   const [requesting, setRequesting] = useState(false);
   const self = me.data?.viewing_as ?? me.data?.person;
   const selected = people.data?.find((person) => person.id === chosen) ?? self;
-  const access = useAccess(selected?.id);
+  const relationToSelf = useMemo(
+    () => (self && people.data ? relationsTo(self.id, people.data) : new Map<string, Relation>()),
+    [self, people.data],
+  );
+  // The database explains a person's rights to administrators, to that person and to the people above them.
+  const isAdmin = me.data?.person.role === 'admin' && !me.data.viewing_as;
+  const explained =
+    isAdmin || ['self', 'below'].includes((selected && relationToSelf.get(selected.id)) ?? 'unrelated');
+  const access = useAccess(selected?.id, explained);
 
   const relations = useMemo(
     () => (selected && people.data ? relationsTo(selected.id, people.data) : new Map()),
@@ -35,10 +44,9 @@ export function AccessScreen() {
     return counts;
   }, [access.data]);
   const team = useMemo(() => {
-    if (!self || !people.data) return [];
-    const mine = relationsTo(self.id, people.data);
-    return people.data.filter((person) => mine.get(person.id) === 'self' || mine.get(person.id) === 'below');
-  }, [self, people.data]);
+    const mine = (person: Person) => ['self', 'below'].includes(relationToSelf.get(person.id) ?? '');
+    return (people.data ?? []).filter((person) => person.is_active && mine(person));
+  }, [relationToSelf, people.data]);
 
   if (people.error) return <ErrorState error={people.error} onRetry={() => void people.refetch()} />;
   return (
@@ -79,9 +87,13 @@ export function AccessScreen() {
             <SkeletonRows label="Loading the organisation" />
           )}
         </section>
-        {selected && me.data ? <Inspector person={selected} me={me.data} access={access} /> : null}
+        {selected && me.data ? (
+          <Inspector person={selected} me={me.data} access={access} explained={explained} />
+        ) : null}
       </div>
-      {requesting ? <RequestDialog open onOpenChange={setRequesting} managers={team} /> : null}
+      {requesting ? (
+        <RequestDialog open onOpenChange={setRequesting} managers={team} requester={self?.full_name} />
+      ) : null}
     </div>
   );
 }

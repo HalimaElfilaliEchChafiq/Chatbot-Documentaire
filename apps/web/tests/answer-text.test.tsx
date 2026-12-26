@@ -14,7 +14,7 @@ describe('parseAnswer', () => {
         kind: 'paragraph',
         content: [
           { kind: 'text', text: 'The limit is ' },
-          { kind: 'strong', text: '40' },
+          { kind: 'strong', content: [{ kind: 'text', text: '40' }] },
           { kind: 'text', text: ' ' },
           { kind: 'cite', number: 1 },
           { kind: 'text', text: '.' },
@@ -23,6 +23,7 @@ describe('parseAnswer', () => {
       {
         kind: 'list',
         ordered: false,
+        start: 1,
         items: [
           [
             { kind: 'text', text: 'First ' },
@@ -38,6 +39,11 @@ describe('parseAnswer', () => {
     const blocks = parseAnswer('1. Press\n\n2. Turn');
     expect(blocks).toHaveLength(1);
     expect(blocks[0]).toMatchObject({ kind: 'list', ordered: true });
+  });
+
+  it('continues the numbers after a list was interrupted', () => {
+    const blocks = parseAnswer('1. Press\nThen wait.\n2. Turn');
+    expect(blocks.at(-1)).toMatchObject({ kind: 'list', start: 2 });
   });
 
   it('shows an unfinished citation as text while it is still streaming', () => {
@@ -61,5 +67,10 @@ describe('AnswerText', () => {
     expect(document.querySelector('img')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Source 2: Document 2' }));
     expect(onCite).toHaveBeenCalledWith(2);
+  });
+
+  it('keeps a citation inside bold text a button', () => {
+    render(<AnswerText text="**Limit [1]**" active={null} citations={[citation(1)]} onCite={vi.fn()} />);
+    expect(screen.getByRole('button', { name: /Source 1/ })).toBeEnabled();
   });
 });

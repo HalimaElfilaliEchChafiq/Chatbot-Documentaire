@@ -5,7 +5,6 @@ import {
   createSortedRowModel,
   rowSortingFeature,
   sortFn_alphanumeric,
-  sortFn_datetime,
   sortFn_text,
   tableFeatures,
   useTable,
@@ -22,7 +21,7 @@ import { Status } from './status';
 const features = tableFeatures({
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),
-  sortFns: { alphanumeric: sortFn_alphanumeric, datetime: sortFn_datetime, text: sortFn_text },
+  sortFns: { alphanumeric: sortFn_alphanumeric, text: sortFn_text },
 });
 const column = createColumnHelper<typeof features, LibraryDocument>();
 

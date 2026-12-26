@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { Button } from '~/components/ui/button';
 import { Dialog } from '~/components/ui/dialog';
 import { useNotify } from '~/components/ui/toast';
-import { api, type Conversation } from '~/lib/api/client';
+import { api, type Conversation, messageOf } from '~/lib/api/client';
 import { cn } from '~/lib/cn';
 import { useConversations } from '~/lib/hooks/queries';
 
@@ -28,7 +28,7 @@ export function ConversationList() {
       if (pathname.endsWith(id)) router.push('/ask');
       return queries.invalidateQueries({ queryKey: ['conversations'] });
     },
-    onError: (error) => notify(error.message, 'error'),
+    onError: (error) => notify(messageOf(error), 'error'),
   });
 
   if (!data?.length) return null;
@@ -55,7 +55,7 @@ export function ConversationList() {
                 type="button"
                 aria-label={`Delete conversation: ${title}`}
                 onClick={() => setDeleting(conversation)}
-                className="absolute top-1 right-1 grid size-6 place-items-center rounded-sm text-night-faint opacity-0 group-hover:opacity-100 hover:text-white focus-visible:opacity-100"
+                className="absolute top-1 right-1 grid size-6 place-items-center rounded-sm text-night-faint opacity-0 group-hover:opacity-100 hover:text-white focus-visible:opacity-100 pointer-coarse:opacity-100"
               >
                 <Trash2 className="size-3.5" />
               </button>

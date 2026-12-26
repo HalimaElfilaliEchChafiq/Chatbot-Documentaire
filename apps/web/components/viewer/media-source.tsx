@@ -19,7 +19,8 @@ export function MediaSource({ document, citation }: { document: SourceDocument; 
   const seek = (seconds: number) => {
     if (!player.current) return;
     player.current.currentTime = seconds;
-    void player.current.play();
+    // The browser may refuse to play, for example before the file has loaded. The position is set either way.
+    player.current.play().catch(() => undefined);
   };
   return (
     <div>
@@ -40,6 +41,11 @@ export function MediaSource({ document, citation }: { document: SourceDocument; 
       <h3 className="px-4 pt-4 pb-1 text-sm font-medium text-ink-soft">Transcript</h3>
       {error ? <ErrorState error={error} onRetry={() => void refetch()} /> : null}
       {!data && !error ? <SkeletonRows count={5} label="Loading the transcript" /> : null}
+      {data?.length === 0 ? (
+        <p className="px-4 py-2 text-ink-soft">
+          The transcript appears here when the file has been processed.
+        </p>
+      ) : null}
       <ol className="px-1.5 pb-4">
         {data?.map((passage) => {
           const start = passage.t_start ?? 0;

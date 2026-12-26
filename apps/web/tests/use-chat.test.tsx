@@ -36,6 +36,46 @@ describe('useChat', () => {
     expect(result.current.busy).toBe(false);
   });
 
+  it('replaces text that turned out to have no source', async () => {
+    const events: [string, object][] = [
+      ['token', { text: 'Perhaps 40.' }],
+      ['replace', { text: 'I could not find this.' }],
+      ['done', { outcome: 'refused', citations: [], timings: {} }],
+    ];
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply(events)));
+    const { result } = renderHook(() => useChat({ conversationId: null, onStarted: vi.fn() }), { wrapper });
+    await act(() => result.current.ask('What is the limit?'));
+    expect(result.current.turns[0]).toMatchObject({ text: 'I could not find this.', outcome: 'refused' });
+  });
+
+  it('keeps what was written when the reader presses stop', async () => {
+    const fetchMock = vi.fn((_: string, init: RequestInit) => {
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode('event: token\ndata: {"text":"The limit"}\n\n'));
+          init.signal?.addEventListener('abort', () => controller.error(new DOMException('x', 'AbortError')));
+        },
+      });
+      return Promise.resolve(new Response(body));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const { result } = renderHook(() => useChat({ conversationId: null, onStarted: vi.fn() }), { wrapper });
+    act(() => void result.current.ask('What is the limit?'));
+    await waitFor(() => expect(result.current.turns[0]?.text).toBe('The limit'));
+    act(() => result.current.stop());
+    await waitFor(() => expect(result.current.busy).toBe(false));
+    expect(result.current.turns[0]).toMatchObject({ text: 'The limit', outcome: 'stopped', error: null });
+  });
+
+  it.each([
+    ['a browser failure', () => Promise.reject(new TypeError('Failed to fetch')), /Check your connection/],
+  ])('never shows the technical message of %s', async (_, response, message) => {
+    vi.stubGlobal('fetch', vi.fn(response));
+    const { result } = renderHook(() => useChat({ conversationId: null, onStarted: vi.fn() }), { wrapper });
+    await act(() => result.current.ask('What?'));
+    expect(result.current.turns[0]?.error).toMatch(message);
+  });
+
   it.each([
     [
       'a refused request',

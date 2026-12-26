@@ -1,23 +1,18 @@
 import { Check, Copy, RotateCcw, ShieldQuestion } from 'lucide-react';
-import { useState } from 'react';
+import { memo, useState } from 'react';
 
 import { Button, IconButton } from '~/components/ui/button';
 import { ScopeBadge } from '~/components/ui/scope';
 import { Skeleton } from '~/components/ui/states';
+import { useNotify } from '~/components/ui/toast';
 import type { Citation } from '~/lib/api/client';
 import { cn } from '~/lib/cn';
-import { formatTime, mediaKind } from '~/lib/format';
+import { citationPlace } from '~/lib/format';
 import type { Turn } from '~/lib/hooks/use-chat';
 
 import { AnswerText } from './answer-text';
 
 const COPIED_MS = 1500;
-
-export function citationPlace(citation: Citation): string {
-  if (citation.t_start !== null) return formatTime(citation.t_start);
-  if (citation.page !== null) return `Page ${citation.page}`;
-  return citation.section ?? mediaKind(citation.media_type);
-}
 
 function Sources({
   turn,
@@ -66,15 +61,22 @@ function Sources({
 type TurnViewProps = {
   turn: Turn;
   active: number | null;
-  onOpen: (citation: Citation) => void;
-  onAskAgain?: () => void;
+  onOpen: (turn: Turn, citation: Citation) => void;
+  onAskAgain?: (question: string) => void;
 };
 
-export function TurnView({ turn, active, onOpen, onAskAgain }: TurnViewProps) {
+/** One question with its answer. Finished turns are not rendered again while a later answer streams. */
+export const TurnView = memo(function TurnView({ turn, active, onOpen, onAskAgain }: TurnViewProps) {
   const [copied, setCopied] = useState(false);
+  const notify = useNotify();
   const running = turn.stage !== null;
   const copy = async () => {
-    await navigator.clipboard.writeText(turn.text);
+    try {
+      await navigator.clipboard.writeText(turn.text);
+    } catch {
+      notify('The browser did not allow copying. Select the text instead.', 'error');
+      return;
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), COPIED_MS);
   };
@@ -82,7 +84,7 @@ export function TurnView({ turn, active, onOpen, onAskAgain }: TurnViewProps) {
     <article className="grid gap-4 border-b pb-8 last:border-0">
       <h2 className="text-xl font-semibold tracking-tight text-balance">{turn.question}</h2>
       {running ? (
-        <p role="status" className="flex items-center gap-2.5 text-ink-soft">
+        <p className="flex items-center gap-2.5 text-ink-soft">
           <span className="size-2 animate-pulse-soft rounded-full bg-accent" aria-hidden />
           {turn.stage}
         </p>
@@ -109,7 +111,7 @@ export function TurnView({ turn, active, onOpen, onAskAgain }: TurnViewProps) {
           citations={turn.citations}
           onCite={(number) => {
             const citation = turn.citations.find((item) => item.number === number);
-            if (citation) onOpen(citation);
+            if (citation) onOpen(turn, citation);
           }}
         />
       ) : null}
@@ -119,7 +121,9 @@ export function TurnView({ turn, active, onOpen, onAskAgain }: TurnViewProps) {
         </p>
       ) : null}
       {turn.outcome === 'stopped' ? <p className="text-sm text-ink-faint">Stopped before the end.</p> : null}
-      {turn.citations.length > 0 ? <Sources turn={turn} active={active} onOpen={onOpen} /> : null}
+      {turn.citations.length > 0 ? (
+        <Sources turn={turn} active={active} onOpen={(citation) => onOpen(turn, citation)} />
+      ) : null}
       {running ? null : (
         <div className="flex items-center gap-1">
           {turn.text ? (
@@ -128,7 +132,7 @@ export function TurnView({ turn, active, onOpen, onAskAgain }: TurnViewProps) {
             </IconButton>
           ) : null}
           {onAskAgain ? (
-            <Button variant="quiet" size="sm" onClick={onAskAgain}>
+            <Button variant="quiet" size="sm" onClick={() => onAskAgain(turn.question)}>
               <RotateCcw />
               Ask again
             </Button>
@@ -142,4 +146,4 @@ export function TurnView({ turn, active, onOpen, onAskAgain }: TurnViewProps) {
       )}
     </article>
   );
-}
+});

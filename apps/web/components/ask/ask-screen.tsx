@@ -10,22 +10,38 @@ import { SourcePanel } from '~/components/viewer/source-panel';
 import type { Citation } from '~/lib/api/client';
 import { downloadText, toMarkdown } from '~/lib/export';
 import { useConversation, useMe } from '~/lib/hooks/queries';
-import { toTurns, useChat } from '~/lib/hooks/use-chat';
+import { toTurns, type Turn, useChat } from '~/lib/hooks/use-chat';
+import { onNewQuestion } from '~/lib/new-question';
 
 import { Composer } from './composer';
 import { Introduction } from './introduction';
 import { TurnView } from './turn';
 
-type Selection = { turn: string; citation: Citation };
+type Selection = { turn: string; citation: Citation; visit: number };
+// Within this distance of the end the page follows the answer while it is written.
+const FOLLOW_PX = 120;
+
+/** Answers belong to the person they were written for, so changing that person starts an empty page. */
+export function AskScreen() {
+  const me = useMe();
+  return <AskSession key={me.data?.viewing_as?.id ?? 'self'} />;
+}
 
 /** Chooses the conversation from the address and starts afresh whenever the reader moves to another one. */
-export function AskScreen() {
+function AskSession() {
   const urlId = usePathname().split('/')[2] ?? null;
   const [session, setSession] = useState({ key: 0, urlId, startedHere: null as string | null });
   if (urlId !== session.urlId) {
     const same = urlId !== null && urlId === session.startedHere;
     setSession({ key: same ? session.key : session.key + 1, urlId, startedHere: same ? urlId : null });
   }
+  useEffect(
+    () =>
+      onNewQuestion(() =>
+        setSession((current) => ({ key: current.key + 1, urlId: current.urlId, startedHere: null })),
+      ),
+    [],
+  );
   const onStarted = useCallback((id: string) => {
     setSession((current) => ({ ...current, startedHere: id }));
     window.history.replaceState(null, '', `/ask/${id}`);
@@ -34,6 +50,13 @@ export function AskScreen() {
     <ConversationView key={session.key} storedId={session.startedHere ? null : urlId} onStarted={onStarted} />
   );
 }
+
+const ANNOUNCED = {
+  answered: 'The answer is ready.',
+  refused: 'No answer was found in the documents you can open.',
+  stopped: 'The answer was stopped.',
+  failed: 'The answer could not be completed.',
+};
 
 function ConversationView({
   storedId,
@@ -58,22 +81,34 @@ function ConversationView({
     [conversationId, onStarted, viewingAs],
   );
   const chat = useChat({ conversationId: viewingAs ? null : conversationId, onStarted: started });
-  const turns = useMemo(() => [...toTurns(stored.data ?? []), ...chat.turns], [stored.data, chat.turns]);
+  const earlier = useMemo(() => toTurns(stored.data ?? []), [stored.data]);
+  const turns = useMemo(() => [...earlier, ...chat.turns], [earlier, chat.turns]);
+  const { ask } = chat;
+  const askAgain = useCallback((question: string) => void ask(question), [ask]);
+  const open = useCallback(
+    (turn: Turn, citation: Citation) =>
+      setSelection((current) => ({ turn: turn.key, citation, visit: (current?.visit ?? 0) + 1 })),
+    [],
+  );
 
+  const scroller = useRef<HTMLDivElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const count = turns.length;
   useEffect(() => {
     if (count > 0) end.current?.scrollIntoView({ block: 'end' });
   }, [count]);
+  const latest = chat.turns.at(-1);
+  useEffect(() => {
+    const view = scroller.current;
+    if (view && view.scrollHeight - view.scrollTop - view.clientHeight < FOLLOW_PX) {
+      view.scrollTop = view.scrollHeight;
+    }
+  }, [latest?.text]);
+  const announcement = latest ? (latest.stage ?? ANNOUNCED[latest.outcome ?? 'failed']) : '';
 
   const composer = (
     <>
-      <Composer
-        busy={chat.busy}
-        followUp={count > 0}
-        onAsk={(text) => void chat.ask(text)}
-        onStop={chat.stop}
-      />
+      <Composer busy={chat.busy} followUp={count > 0} onAsk={askAgain} onStop={chat.stop} />
       {count > 0 ? (
         <p className="mt-2 text-sm text-ink-faint">
           Answers use only documents you may open. Check the source before you rely on one.
@@ -87,7 +122,10 @@ function ConversationView({
   return (
     <div className="flex h-full">
       <section aria-label="Conversation" className="flex min-w-0 flex-1 flex-col">
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <p role="status" className="sr-only">
+          {announcement}
+        </p>
+        <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
           <div className="mx-auto max-w-3xl px-4 pt-8 pb-6 md:px-8">
             {stored.error ? <ErrorState error={stored.error} onRetry={() => void stored.refetch()} /> : null}
             {loading ? (
@@ -97,7 +135,7 @@ function ConversationView({
                 <Skeleton className="h-4 w-5/6" />
               </div>
             ) : null}
-            {fresh ? <Introduction onAsk={(text) => void chat.ask(text)}>{composer}</Introduction> : null}
+            {fresh ? <Introduction onAsk={askAgain}>{composer}</Introduction> : null}
             {count > 0 ? (
               <>
                 <h1 className="sr-only">Conversation</h1>
@@ -120,10 +158,8 @@ function ConversationView({
                   key={turn.key}
                   turn={turn}
                   active={selection?.turn === turn.key ? selection.citation.number : null}
-                  onOpen={(citation) => setSelection({ turn: turn.key, citation })}
-                  onAskAgain={
-                    index === count - 1 && !chat.busy ? () => void chat.ask(turn.question) : undefined
-                  }
+                  onOpen={open}
+                  onAskAgain={index === count - 1 && !chat.busy ? askAgain : undefined}
                 />
               ))}
             </div>
@@ -141,6 +177,7 @@ function ConversationView({
             media_type: selection.citation.media_type,
           }}
           citation={selection.citation}
+          visit={selection.visit}
           onClose={() => setSelection(null)}
         />
       ) : null}

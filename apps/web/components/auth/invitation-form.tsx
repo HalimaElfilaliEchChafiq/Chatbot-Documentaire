@@ -7,6 +7,7 @@ import { Field, Input } from '~/components/ui/field';
 import { acceptInvitation, type FormState } from '~/lib/server/actions';
 
 const MIN_PASSWORD = 12;
+const MAX_PASSWORD = 72;
 
 export function InvitationForm({ token }: { token: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(acceptInvitation, {});
@@ -21,6 +22,7 @@ export function InvitationForm({ token }: { token: string }) {
             type="password"
             autoComplete="new-password"
             minLength={MIN_PASSWORD}
+            maxLength={MAX_PASSWORD}
             required
             autoFocus
           />

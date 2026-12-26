@@ -1,7 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { type ChatMessage, type Citation, type Outcome, toApiError } from '~/lib/api/client';
+import {
+  ApiError,
+  type ChatMessage,
+  type Citation,
+  messageOf,
+  type Outcome,
+  toApiError,
+} from '~/lib/api/client';
 import { readEvents } from '~/lib/api/sse';
 
 export type Turn = {
@@ -77,15 +84,16 @@ export function useChat({ conversationId, onStarted }: ChatOptions) {
           if (event === 'start') onStarted(data.conversation_id as string);
           else if (event === 'stage') change(() => ({ stage: data.text as string }));
           else if (event === 'token') change((current) => ({ text: current.text + (data.text as string) }));
+          else if (event === 'replace') change(() => ({ text: data.text as string }));
           else if (event === 'done') change(() => data as Partial<Turn>);
-          else if (event === 'error') throw new Error(data.message as string);
+          else if (event === 'error') throw new ApiError(200, 'failed', data.message as string);
         }
         change((current) =>
           current.outcome ? {} : { error: 'The connection was lost. Ask again.', outcome: 'failed' },
         );
       } catch (error) {
         if (controller.signal.aborted) change(() => ({ outcome: 'stopped' }));
-        else change(() => ({ outcome: 'failed', error: (error as Error).message }));
+        else change(() => ({ outcome: 'failed', error: messageOf(error) }));
       } finally {
         change(() => ({ stage: null }));
         void queries.invalidateQueries({ queryKey: ['conversations'] });
@@ -94,5 +102,6 @@ export function useChat({ conversationId, onStarted }: ChatOptions) {
     [conversationId, onStarted, queries],
   );
 
-  return { turns, busy, ask, stop: () => running.current?.abort() };
+  const stop = useCallback(() => running.current?.abort(), []);
+  return { turns, busy, ask, stop };
 }

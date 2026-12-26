@@ -7,7 +7,7 @@ import { useTransition } from 'react';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { SCOPE_ICON, SCOPE_TEXT } from '~/components/ui/scope';
-import { ErrorState, SkeletonRows } from '~/components/ui/states';
+import { EmptyState, ErrorState, SkeletonRows } from '~/components/ui/states';
 import type { AccessEntry, Me, Person, Rule } from '~/lib/api/client';
 import { cn } from '~/lib/cn';
 import { mediaKind } from '~/lib/format';
@@ -17,6 +17,7 @@ type InspectorProps = {
   person: Person;
   me: Me;
   access: { data?: AccessEntry[]; error: Error | null; refetch: () => unknown };
+  explained: boolean;
 };
 
 const RULES: Rule[] = ['shared_from_above', 'owner', 'reports_to_you'];
@@ -66,7 +67,7 @@ function Entries({ entries, showOwner }: { entries: AccessEntry[]; showOwner: bo
   );
 }
 
-export function Inspector({ person, me, access }: InspectorProps) {
+export function Inspector({ person, me, access, explained }: InspectorProps) {
   const queries = useQueryClient();
   const [pending, start] = useTransition();
   const mayViewAs =
@@ -111,7 +112,11 @@ export function Inspector({ person, me, access }: InspectorProps) {
         ) : null}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {access.error ? (
+        {!explained ? (
+          <EmptyState icon={Lock} title={`${firstName}'s documents are not shown to you`}>
+            You can see the details for yourself and for the people below you.
+          </EmptyState>
+        ) : access.error ? (
           <ErrorState error={access.error} onRetry={() => void access.refetch()} />
         ) : !access.data ? (
           <SkeletonRows label="Loading access" />

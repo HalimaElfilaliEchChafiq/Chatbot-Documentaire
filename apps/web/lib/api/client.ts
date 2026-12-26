@@ -43,13 +43,23 @@ export class ApiError extends Error {
   }
 }
 
+const UNEXPECTED = 'Something went wrong. Check your connection and try again.';
+const SIGNED_OUT = 401;
+
+/** The sentence to show for a failure. Technical messages of the browser are never shown. */
+export const messageOf = (error: unknown) => (error instanceof ApiError ? error.message : UNEXPECTED);
+
+/** Sends a reader whose session has ended to the sign-in page, and back to the same place afterwards. */
+function signInAgain() {
+  const { pathname, search } = window.location;
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load also clears cached data
+  window.location.assign(`/sign-in?${new URLSearchParams({ ended: '1', next: pathname + search })}`);
+}
+
 export async function toApiError(response: Response): Promise<ApiError> {
+  if (response.status === SIGNED_OUT) signInAgain();
   const body = (await response.json().catch(() => null)) as { code?: string; message?: string } | null;
-  return new ApiError(
-    response.status,
-    body?.code ?? 'unknown',
-    body?.message ?? 'Something went wrong. Try again.',
-  );
+  return new ApiError(response.status, body?.code ?? 'unknown', body?.message ?? UNEXPECTED);
 }
 
 /** Calls the API through the application's own origin. */

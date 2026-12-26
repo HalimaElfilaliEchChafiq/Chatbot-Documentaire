@@ -41,7 +41,5 @@ export const Empty: StoryObj = {
   ),
 };
 export const Failure: StoryObj = {
-  render: () => (
-    <ErrorState error={new Error('The service is not reachable right now.')} onRetry={() => undefined} />
-  ),
+  render: () => <ErrorState message="The service is not reachable right now." onRetry={() => undefined} />,
 };

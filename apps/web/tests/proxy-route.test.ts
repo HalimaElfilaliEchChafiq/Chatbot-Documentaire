@@ -54,6 +54,16 @@ describe('API route', () => {
     },
   );
 
+  it('forwards a change that comes from the application itself', async () => {
+    const headers = { origin: ORIGIN, 'content-type': 'application/json' };
+    const request = new NextRequest(`${ORIGIN}/api/v1/chat`, { method: 'POST', body: '{"a":1}', headers });
+    expect((await POST(request, context('chat'))).status).toBe(200);
+    const [url, init] = upstream.mock.calls[0] as [string, RequestInit];
+    expect(url).toMatch(/\/v1\/chat$/);
+    expect(init.method).toBe('POST');
+    expect(await new Response(init.body).text()).toBe('{"a":1}');
+  });
+
   it('cannot be steered outside the API by the path', async () => {
     const response = await GET(new NextRequest(`${ORIGIN}/api/v1/x`), context('..', 'metrics'));
     expect(response.status).toBe(404);

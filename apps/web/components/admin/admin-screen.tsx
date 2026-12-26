@@ -1,10 +1,12 @@
 'use client';
 
+import { Lock } from 'lucide-react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Tabs } from 'radix-ui';
 
 import { PageHeader } from '~/components/ui/page-header';
-import { useRequests } from '~/lib/hooks/queries';
+import { EmptyState, SkeletonRows } from '~/components/ui/states';
+import { useMe, useRequests } from '~/lib/hooks/queries';
 
 import { AuditTab } from './audit-tab';
 import { EvaluationTab } from './evaluation-tab';
@@ -16,7 +18,21 @@ const TABS = [
   { value: 'evaluation', label: 'Evaluation', Content: EvaluationTab },
 ] as const;
 
+/** Members can type the address. The API refuses them anyway, so the page explains it instead of failing. */
 export function AdminScreen() {
+  const me = useMe();
+  if (!me.data) return <SkeletonRows />;
+  if (me.data.person.role === 'admin' && !me.data.viewing_as) return <Administration />;
+  return (
+    <EmptyState icon={Lock} title="This page is reserved for administrators">
+      {me.data.viewing_as
+        ? 'Stop viewing as a colleague to return to it.'
+        : 'Requests that you made for new colleagues are on the Access page.'}
+    </EmptyState>
+  );
+}
+
+function Administration() {
   const pathname = usePathname();
   const wanted = useSearchParams().get('tab');
   const tab = TABS.some(({ value }) => value === wanted) ? (wanted as string) : 'requests';

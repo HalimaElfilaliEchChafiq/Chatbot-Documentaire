@@ -7,14 +7,22 @@ import { Button } from '~/components/ui/button';
 import { Dialog } from '~/components/ui/dialog';
 import { Field, Input, NativeSelect } from '~/components/ui/field';
 import { useNotify } from '~/components/ui/toast';
-import { type AccessRequestCreate, api, type Person } from '~/lib/api/client';
+import { useRequests } from '~/lib/hooks/queries';
+import { RequestStatus } from '~/components/admin/request-status';
+import { type AccessRequestCreate, api, messageOf, type Person } from '~/lib/api/client';
 
-type RequestDialogProps = { open: boolean; onOpenChange: (open: boolean) => void; managers: Person[] };
+type RequestDialogProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  managers: Person[];
+  requester: string | undefined;
+};
 
 /** Asks for an account for a new colleague. An administrator decides; the invitation is sent after approval. */
-export function RequestDialog({ open, onOpenChange, managers }: RequestDialogProps) {
+export function RequestDialog({ open, onOpenChange, managers, requester }: RequestDialogProps) {
   const notify = useNotify();
   const queries = useQueryClient();
+  const earlier = useRequests().data?.filter((request) => request.requested_by_name === requester) ?? [];
   const [error, setError] = useState<string | null>(null);
   const send = useMutation({
     mutationFn: (body: AccessRequestCreate) => api('/access-requests', { method: 'POST', json: body }),
@@ -23,7 +31,7 @@ export function RequestDialog({ open, onOpenChange, managers }: RequestDialogPro
       onOpenChange(false);
       return queries.invalidateQueries({ queryKey: ['requests'] });
     },
-    onError: (failure) => setError(failure.message),
+    onError: (failure) => setError(messageOf(failure)),
   });
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -75,6 +83,24 @@ export function RequestDialog({ open, onOpenChange, managers }: RequestDialogPro
           </Button>
         </div>
       </form>
+      {earlier.length > 0 ? (
+        <section className="mt-5 border-t pt-4">
+          <h3 className="text-sm font-medium text-ink-soft">Your earlier requests</h3>
+          <ul className="mt-1 divide-y">
+            {earlier.map((request) => (
+              <li key={request.id} className="flex items-baseline justify-between gap-4 py-2">
+                <span className="min-w-0">
+                  {request.full_name}
+                  {request.note ? (
+                    <span className="block text-sm text-ink-faint">Note: {request.note}</span>
+                  ) : null}
+                </span>
+                <RequestStatus status={request.status} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </Dialog>
   );
 }

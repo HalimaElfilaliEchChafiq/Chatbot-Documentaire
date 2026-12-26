@@ -1,10 +1,14 @@
-export type Inline = { kind: 'text' | 'strong' | 'code'; text: string } | { kind: 'cite'; number: number };
+export type Inline =
+  | { kind: 'text' | 'code'; text: string }
+  | { kind: 'strong'; content: Inline[] }
+  | { kind: 'cite'; number: number };
 export type Block =
-  { kind: 'paragraph'; content: Inline[] } | { kind: 'list'; ordered: boolean; items: Inline[][] };
+  | { kind: 'paragraph'; content: Inline[] }
+  | { kind: 'list'; ordered: boolean; start: number; items: Inline[][] };
 
 const INLINE = /\[(\d{1,2})\]|\*\*(.+?)\*\*|`([^`]+)`/g;
 const BULLET = /^\s*[-*]\s+/;
-const NUMBERED = /^\s*\d{1,2}[.)]\s+/;
+const NUMBERED = /^\s*(\d{1,2})[.)]\s+/;
 
 export function parseInline(text: string): Inline[] {
   const parts: Inline[] = [];
@@ -13,7 +17,7 @@ export function parseInline(text: string): Inline[] {
     if (match.index > position) parts.push({ kind: 'text', text: text.slice(position, match.index) });
     const [whole, number, strong, code] = match;
     if (number) parts.push({ kind: 'cite', number: Number(number) });
-    else if (strong) parts.push({ kind: 'strong', text: strong });
+    else if (strong) parts.push({ kind: 'strong', content: parseInline(strong) });
     else if (code) parts.push({ kind: 'code', text: code });
     position = match.index + whole.length;
   }
@@ -31,12 +35,14 @@ export function parseAnswer(text: string): Block[] {
       open = false;
       continue;
     }
-    const ordered = NUMBERED.test(line);
+    const number = NUMBERED.exec(line)?.[1];
+    const ordered = number !== undefined;
     const last = blocks.at(-1);
     if (ordered || BULLET.test(line)) {
       const item = parseInline(line.replace(ordered ? NUMBERED : BULLET, ''));
       if (last?.kind === 'list' && last.ordered === ordered) last.items.push(item);
-      else blocks.push({ kind: 'list', ordered, items: [item] });
+      // A list that continues after other text keeps its numbers.
+      else blocks.push({ kind: 'list', ordered, start: Number(number ?? 1), items: [item] });
       open = false;
     } else if (open && last?.kind === 'paragraph') {
       last.content.push({ kind: 'text', text: ' ' }, ...parseInline(line));

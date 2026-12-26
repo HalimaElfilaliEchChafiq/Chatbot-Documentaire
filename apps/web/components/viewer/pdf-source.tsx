@@ -17,6 +17,12 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
   import.meta.url,
 ).toString();
 
+// Fonts, character maps and image decoders for files that do not bring their own.
+const PDF_OPTIONS = {
+  cMapUrl: '/pdfjs/cmaps/',
+  standardFontDataUrl: '/pdfjs/standard_fonts/',
+  wasmUrl: '/pdfjs/wasm/',
+};
 const PADDING = 32;
 const percent = (value: number) => `${value * 100}%`;
 
@@ -27,7 +33,7 @@ export default function PdfSource({ document, citation }: { document: SourceDocu
   const [width, setWidth] = useState(0);
   const [pages, setPages] = useState(0);
   const [page, setPage] = useState(citation?.page ?? 1);
-  const [failure, setFailure] = useState<Error | null>(null);
+  const [failure, setFailure] = useState(false);
   const boxes = citation?.boxes.filter((box) => box.page === page) ?? [];
 
   useEffect(() => {
@@ -36,7 +42,7 @@ export default function PdfSource({ document, citation }: { document: SourceDocu
     return () => observer.disconnect();
   }, []);
 
-  if (failure) return <ErrorState error={failure} onRetry={() => setFailure(null)} />;
+  if (failure) return <ErrorState message="The PDF could not be opened." onRetry={() => setFailure(false)} />;
   return (
     <div ref={frame} className="min-h-full bg-sunken">
       <div className="sticky top-0 z-10 flex items-center justify-center gap-2 border-b bg-surface py-1.5">
@@ -53,9 +59,10 @@ export default function PdfSource({ document, citation }: { document: SourceDocu
       {width > 0 ? (
         <Document
           file={fileUrl(document.id)}
+          options={PDF_OPTIONS}
           loading={<Skeleton className="m-4 aspect-[1/1.4] bg-surface" />}
           onLoadSuccess={({ numPages }) => setPages(numPages)}
-          onLoadError={() => setFailure(new Error('The PDF could not be opened.'))}
+          onLoadError={() => setFailure(true)}
           className="p-4"
         >
           <Page

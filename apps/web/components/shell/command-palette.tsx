@@ -1,6 +1,6 @@
 'use client';
 
-import { Command } from 'cmdk';
+import { Command, defaultFilter } from 'cmdk';
 import { FileText, Plus, Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Dialog } from 'radix-ui';
@@ -10,8 +10,13 @@ import { Avatar } from '~/components/ui/avatar';
 import { overlayClass } from '~/components/ui/dialog';
 import { ScopeBadge } from '~/components/ui/scope';
 import { useDocuments, usePeople } from '~/lib/hooks/queries';
+import { requestNewQuestion } from '~/lib/new-question';
 
 import { DESTINATIONS } from './destinations';
+
+/** Items are identified by their id but found by their words only. */
+const byWords = (value: string, search: string, keywords?: string[]) =>
+  defaultFilter(keywords?.join(' ') ?? value, search);
 
 const itemClass =
   'flex h-10 cursor-pointer items-center gap-3 rounded-md px-3 data-[selected=true]:bg-accent-soft [&_svg]:size-4 [&_svg]:text-ink-faint';
@@ -54,7 +59,7 @@ export function CommandPalette({ isAdmin }: { isAdmin: boolean }) {
           className="fixed top-[14vh] left-1/2 z-50 w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 animate-fade overflow-hidden rounded-lg border bg-surface shadow-overlay"
         >
           <Dialog.Title className="sr-only">Find a page, a document or a person</Dialog.Title>
-          <Command label="Find a page, a document or a person">
+          <Command label="Find a page, a document or a person" filter={byWords}>
             <div className="flex items-center gap-3 border-b px-4">
               <Search className="size-4 text-ink-faint" aria-hidden />
               <Command.Input
@@ -67,7 +72,13 @@ export function CommandPalette({ isAdmin }: { isAdmin: boolean }) {
                 Nothing you can open matches that.
               </Command.Empty>
               <Command.Group heading="Go to" className={groupClass}>
-                <Command.Item className={itemClass} onSelect={() => go('/ask')}>
+                <Command.Item
+                  className={itemClass}
+                  onSelect={() => {
+                    requestNewQuestion();
+                    go('/ask');
+                  }}
+                >
                   <Plus aria-hidden />
                   New question
                 </Command.Item>
@@ -84,7 +95,8 @@ export function CommandPalette({ isAdmin }: { isAdmin: boolean }) {
                 {documents.data?.map(({ id, title, scope }) => (
                   <Command.Item
                     key={id}
-                    value={`${title} ${id}`}
+                    value={id}
+                    keywords={[title]}
                     className={itemClass}
                     onSelect={() => go(`/library?document=${id}`)}
                   >
@@ -98,7 +110,8 @@ export function CommandPalette({ isAdmin }: { isAdmin: boolean }) {
                 {people.data?.map((person) => (
                   <Command.Item
                     key={person.id}
-                    value={`${person.full_name} ${person.title}`}
+                    value={person.id}
+                    keywords={[person.full_name, person.title]}
                     className={itemClass}
                     onSelect={() => go(`/access?person=${person.id}`)}
                   >

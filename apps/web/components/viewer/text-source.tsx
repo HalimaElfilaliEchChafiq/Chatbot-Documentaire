@@ -1,8 +1,9 @@
 'use client';
 
+import { FileClock } from 'lucide-react';
 import { useCallback } from 'react';
 
-import { ErrorState, SkeletonRows } from '~/components/ui/states';
+import { EmptyState, ErrorState, SkeletonRows } from '~/components/ui/states';
 import type { Citation } from '~/lib/api/client';
 import { cn } from '~/lib/cn';
 import { usePassages } from '~/lib/hooks/queries';
@@ -15,6 +16,13 @@ export function TextSource({ document, citation }: { document: SourceDocument; c
   const reveal = useCallback((node: HTMLElement | null) => node?.scrollIntoView({ block: 'center' }), []);
   if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (!data) return <SkeletonRows label="Loading the text" />;
+  if (data.length === 0) {
+    return (
+      <EmptyState icon={FileClock} title="No text yet">
+        The text appears here when the file has been processed.
+      </EmptyState>
+    );
+  }
   return (
     <div className="grid gap-4 p-4">
       {data.map((passage, index) => {

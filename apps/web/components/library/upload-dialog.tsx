@@ -3,27 +3,31 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { FileUp, X } from 'lucide-react';
 import { RadioGroup } from 'radix-ui';
-import { type DragEvent, useState } from 'react';
+import { type DragEvent, useEffect, useRef, useState } from 'react';
 
 import { Button, IconButton } from '~/components/ui/button';
 import { Dialog } from '~/components/ui/dialog';
 import { SCOPE_ICON, SCOPE_TEXT } from '~/components/ui/scope';
 import { useNotify } from '~/components/ui/toast';
-import { type Scope, toApiError } from '~/lib/api/client';
+import { messageOf, type Scope } from '~/lib/api/client';
+import { uploadDocument } from '~/lib/api/upload';
 import { cn } from '~/lib/cn';
 import { formatBytes, SCOPE_HELP, SCOPE_LABEL } from '~/lib/format';
 
 const SCOPES: Scope[] = ['personal', 'team', 'corporate'];
 const ACCEPT =
-  '.pdf,.docx,.pptx,.html,.md,.txt,.csv,.png,.jpg,.jpeg,.webp,.mp3,.wav,.m4a,.ogg,.flac,.mp4,.webm,.mov';
+  '.pdf,.docx,.pptx,.md,.txt,.csv,.png,.jpg,.jpeg,.webp,.mp3,.wav,.m4a,.ogg,.flac,.mp4,.webm,.mov';
 
 type Entry = { file: File; error?: string };
 
-export function ScopeChoice({ value, onChange }: { value: Scope; onChange: (scope: Scope) => void }) {
+type ScopeChoiceProps = { value: Scope; onChange: (scope: Scope) => void; disabled?: boolean };
+
+export function ScopeChoice({ value, onChange, disabled }: ScopeChoiceProps) {
   return (
     <RadioGroup.Root
       aria-label="Who can read it"
       value={value}
+      disabled={disabled}
       onValueChange={(next) => onChange(next as Scope)}
       className="divide-y rounded-md border border-line-strong"
     >
@@ -59,9 +63,12 @@ export function UploadDialog({
 }) {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [scope, setScope] = useState<Scope>('personal');
-  const [sending, setSending] = useState(false);
+  const [progress, setProgress] = useState<{ index: number; fraction: number } | null>(null);
+  const running = useRef<AbortController | null>(null);
+  const sending = progress !== null;
   const [over, setOver] = useState(false);
   const queries = useQueryClient();
+  useEffect(() => () => running.current?.abort(), []);
   const notify = useNotify();
   const add = (files: Iterable<File>) =>
     setEntries((all) => [...all, ...Array.from(files, (file) => ({ file }))]);
@@ -69,33 +76,43 @@ export function UploadDialog({
   const drop = (event: DragEvent) => {
     event.preventDefault();
     setOver(false);
+    if (sending) return;
     add(event.dataTransfer.files);
   };
 
   const send = async () => {
-    setSending(true);
+    const controller = new AbortController();
+    running.current = controller;
+    const { signal } = controller;
     const failed: Entry[] = [];
-    for (const { file } of entries) {
-      const body = new FormData();
-      body.set('file', file);
-      body.set('scope', scope);
+    let sent = 0;
+    for (const [index, { file }] of entries.entries()) {
+      const report = (fraction: number) => setProgress({ index, fraction });
+      report(0);
       try {
-        const response = await fetch('/api/v1/documents', { method: 'POST', body });
-        if (!response.ok) throw await toApiError(response);
+        await uploadDocument(file, { scope, signal, onProgress: report });
+        sent += 1;
       } catch (error) {
-        failed.push({ file, error: (error as Error).message });
+        if (signal.aborted) break;
+        failed.push({ file, error: messageOf(error) });
       }
     }
-    await queries.invalidateQueries({ queryKey: ['documents'] });
-    setSending(false);
-    setEntries(failed);
-    const sent = entries.length - failed.length;
     if (sent > 0) notify(sent === 1 ? 'File uploaded. Processing has started.' : `${sent} files uploaded.`);
+    await queries.invalidateQueries({ queryKey: ['documents'] });
+    if (signal.aborted) return;
+    setProgress(null);
+    setEntries(failed);
     if (failed.length === 0) onOpenChange(false);
   };
 
+  /** Closing the dialog also stops what is still being sent. */
+  const close = () => {
+    running.current?.abort();
+    onOpenChange(false);
+  };
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title="Upload documents">
+    <Dialog open={open} onOpenChange={close} title="Upload documents">
       <div className="grid gap-4">
         <label
           onDragOver={(event) => {
@@ -107,7 +124,8 @@ export function UploadDialog({
           className={cn(
             'flex cursor-pointer items-center gap-4 rounded-md border border-dashed border-line-strong p-5 transition-colors',
             'focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent hover:bg-sunken',
-            over && 'border-accent bg-accent-soft',
+            over && !sending && 'border-accent bg-accent-soft',
+            sending && 'cursor-not-allowed opacity-50',
           )}
         >
           <FileUp className="size-5 text-ink-soft" aria-hidden />
@@ -120,6 +138,7 @@ export function UploadDialog({
           <input
             type="file"
             multiple
+            disabled={sending}
             accept={ACCEPT}
             className="sr-only"
             onChange={(event) => {
@@ -139,6 +158,13 @@ export function UploadDialog({
                       {error}
                     </span>
                   ) : null}
+                  {progress?.index === index ? (
+                    <progress
+                      aria-label={`Sending ${file.name}`}
+                      className="mt-1 h-1 w-full accent-accent"
+                      value={progress.fraction}
+                    />
+                  ) : null}
                 </span>
                 <span className="font-mono text-xs text-ink-faint">{formatBytes(file.size)}</span>
                 <IconButton
@@ -154,12 +180,12 @@ export function UploadDialog({
         ) : null}
         <div className="grid gap-1.5">
           <p className="text-sm font-medium">Who can read it</p>
-          <ScopeChoice value={scope} onChange={setScope} />
+          <ScopeChoice value={scope} onChange={setScope} disabled={sending} />
         </div>
         <div className="flex justify-end gap-2">
-          <Button onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button onClick={close}>Cancel</Button>
           <Button variant="primary" disabled={entries.length === 0 || sending} onClick={() => void send()}>
-            {sending ? 'Uploading' : 'Upload'}
+            {progress ? `Uploading ${progress.index + 1} of ${entries.length}` : 'Upload'}
           </Button>
         </div>
       </div>

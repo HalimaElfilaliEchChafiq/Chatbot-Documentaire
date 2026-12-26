@@ -1,6 +1,7 @@
 import { CircleAlert, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
+import { messageOf } from '~/lib/api/client';
 import { cn } from '~/lib/cn';
 
 import { Button } from './button';
@@ -42,12 +43,14 @@ export function EmptyState({ icon: Icon, title, children, action, className }: E
   );
 }
 
-export function ErrorState({ error, onRetry }: { error: Error; onRetry?: () => void }) {
+type ErrorProps = { error?: Error; message?: string; onRetry?: () => void };
+
+export function ErrorState({ error, message = messageOf(error), onRetry }: ErrorProps) {
   return (
     <div role="alert" className="flex flex-col items-start gap-1 p-8">
       <CircleAlert className="mb-2 size-5 text-danger" aria-hidden />
       <p className="font-semibold">This could not be loaded</p>
-      <p className="max-w-md text-ink-soft">{error.message}</p>
+      <p className="max-w-md text-ink-soft">{message}</p>
       {onRetry ? (
         <Button size="sm" className="mt-3" onClick={onRetry}>
           Try again

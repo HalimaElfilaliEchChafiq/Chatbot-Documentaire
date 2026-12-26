@@ -3,12 +3,14 @@
 import { Menu, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useCallback, useRef, useState } from 'react';
 
 import { IconButton } from '~/components/ui/button';
 import { ErrorState } from '~/components/ui/states';
 import { cn } from '~/lib/cn';
 import { useMe } from '~/lib/hooks/queries';
+import { useEscape, useOverlay } from '~/lib/hooks/use-overlay';
+import { requestNewQuestion } from '~/lib/new-question';
 
 import { CommandPalette } from './command-palette';
 import { ConversationList } from './conversation-list';
@@ -20,9 +22,14 @@ import { ViewAsBanner } from './view-as-banner';
 export function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const me = useMe();
-  // The drawer remembers where it was opened, so following any link closes it.
-  const [openedAt, setOpenedAt] = useState<string | null>(null);
-  const drawerOpen = openedAt === pathname;
+  // On a phone the navigation is a drawer. Arriving on another page closes it.
+  const [drawer, setDrawer] = useState({ open: false, pathname });
+  if (drawer.pathname !== pathname) setDrawer({ open: false, pathname });
+  const drawerOpen = drawer.open;
+  const closeDrawer = useCallback(() => setDrawer((current) => ({ ...current, open: false })), []);
+  const navigation = useRef<HTMLElement>(null);
+  useOverlay(navigation, drawerOpen);
+  useEscape(drawerOpen, closeDrawer);
   const isAdmin = me.data?.person.role === 'admin' && !me.data.viewing_as;
 
   return (
@@ -40,12 +47,15 @@ export function Shell({ children }: { children: ReactNode }) {
             type="button"
             aria-label="Close menu"
             className="fixed inset-0 z-30 bg-night/45 md:hidden"
-            onClick={() => setOpenedAt(null)}
+            onClick={closeDrawer}
           />
         ) : null}
         <aside
+          ref={navigation}
+          tabIndex={-1}
+          {...(drawerOpen ? { role: 'dialog', 'aria-modal': true, 'aria-label': 'Menu' } : {})}
           className={cn(
-            'z-30 flex w-60 shrink-0 flex-col bg-night text-night-ink max-md:fixed max-md:inset-y-0 max-md:left-0',
+            'z-30 flex w-60 shrink-0 flex-col bg-night text-night-ink outline-none max-md:fixed max-md:inset-y-0 max-md:left-0',
             !drawerOpen && 'max-md:hidden',
           )}
         >
@@ -54,7 +64,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <IconButton
               label="Close menu"
               className="text-night-faint hover:bg-night-soft hover:text-white md:hidden"
-              onClick={() => setOpenedAt(null)}
+              onClick={closeDrawer}
             >
               <X />
             </IconButton>
@@ -68,6 +78,10 @@ export function Shell({ children }: { children: ReactNode }) {
                   key={href}
                   href={href}
                   aria-current={active ? 'page' : undefined}
+                  onClick={() => {
+                    closeDrawer();
+                    if (href === '/ask') requestNewQuestion();
+                  }}
                   className={cn(
                     'flex h-9 items-center gap-2.5 rounded-md px-2.5 font-medium transition-colors',
                     active
@@ -82,11 +96,11 @@ export function Shell({ children }: { children: ReactNode }) {
             })}
           </nav>
           <div className="min-h-0 flex-1">{me.data && !me.data.viewing_as ? <ConversationList /> : null}</div>
-          {me.data ? <UserMenu person={me.data.person} /> : null}
+          {me.data || me.error ? <UserMenu person={me.data?.person} /> : null}
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex h-12 items-center gap-2 border-b bg-surface px-2 md:hidden">
-            <IconButton label="Open menu" onClick={() => setOpenedAt(pathname)}>
+            <IconButton label="Open menu" onClick={() => setDrawer({ open: true, pathname })}>
               <Menu />
             </IconButton>
             <Logo />

@@ -1,6 +1,4 @@
-import { citationPlace } from '~/components/ask/turn';
-
-import { SCOPE_LABEL } from './format';
+import { citationPlace, SCOPE_LABEL } from './format';
 import type { Turn } from './hooks/use-chat';
 
 /** Writes a conversation as Markdown, with the sources of each answer. */

@@ -3,6 +3,7 @@
 import { ScrollText } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
+import { Button } from '~/components/ui/button';
 import { NativeSelect } from '~/components/ui/field';
 import { EmptyState, ErrorState, SkeletonRows } from '~/components/ui/states';
 import type { AuditEntry } from '~/lib/api/client';
@@ -21,7 +22,8 @@ const ACTIONS: Record<string, string> = {
   'person.moved': 'Changed a reporting line',
   'person.role_changed': 'Changed a role',
   'person.active_changed': 'Changed an account status',
-  'view_as.opened': 'Viewed as a colleague',
+  'person.invited_again': 'Sent an invitation again',
+  'view_as.used': 'Viewed as a colleague',
 };
 const OUTCOMES: Record<string, string> = {
   answered: 'answered',
@@ -63,9 +65,10 @@ export function AuditTab() {
   );
   if (audit.error) return <ErrorState error={audit.error} onRetry={() => void audit.refetch()} />;
   if (audit.isPending) return <SkeletonRows label="Loading the audit log" />;
-  const present = [...new Set(audit.data.map((entry) => entry.action))].sort();
-  const shown = audit.data.filter((entry) => action === ALL || entry.action === action);
-  if (audit.data.length === 0) return <EmptyState icon={ScrollText} title="Nothing recorded yet" />;
+  const entries = audit.data.pages.flat();
+  const present = [...new Set(entries.map((entry) => entry.action))].sort();
+  const shown = entries.filter((entry) => action === ALL || entry.action === action);
+  if (entries.length === 0) return <EmptyState icon={ScrollText} title="Nothing recorded yet" />;
   return (
     <>
       <div className="flex items-center gap-3 px-4 py-3 md:px-8">
@@ -85,7 +88,7 @@ export function AuditTab() {
             </option>
           ))}
         </NativeSelect>
-        <span className="text-sm text-ink-faint">Latest 200 entries. They cannot be edited or removed.</span>
+        <span className="text-sm text-ink-faint">Entries cannot be edited or removed.</span>
       </div>
       <div className="overflow-x-auto border-t" tabIndex={0} role="region" aria-label="Activity">
         <table className="w-full min-w-176 border-collapse">
@@ -116,6 +119,13 @@ export function AuditTab() {
           </tbody>
         </table>
       </div>
+      {audit.hasNextPage ? (
+        <div className="px-4 py-3 md:px-8">
+          <Button size="sm" disabled={audit.isFetchingNextPage} onClick={() => void audit.fetchNextPage()}>
+            Load older entries
+          </Button>
+        </div>
+      ) : null}
     </>
   );
 }

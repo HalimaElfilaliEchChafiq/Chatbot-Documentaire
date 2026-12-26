@@ -1,4 +1,4 @@
-import type { Rule, Scope } from './api/client';
+import type { Citation, Rule, Scope } from './api/client';
 
 const UNITS = ['B', 'KB', 'MB', 'GB'];
 const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -63,3 +63,10 @@ const KINDS: [RegExp, string][] = [
 ];
 export const mediaKind = (mediaType: string) =>
   KINDS.find(([pattern]) => pattern.test(mediaType))?.[1] ?? 'Text';
+
+/** Where in its document a cited passage sits: a time, a page or a section. */
+export function citationPlace(citation: Citation): string {
+  if (citation.t_start !== null) return formatTime(citation.t_start);
+  if (citation.page !== null) return `Page ${citation.page}`;
+  return citation.section ?? mediaKind(citation.media_type);
+}

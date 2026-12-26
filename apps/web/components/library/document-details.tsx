@@ -8,7 +8,7 @@ import { Button } from '~/components/ui/button';
 import { Dialog } from '~/components/ui/dialog';
 import { Field, Input } from '~/components/ui/field';
 import { useNotify } from '~/components/ui/toast';
-import { api, type LibraryDocument } from '~/lib/api/client';
+import { api, type LibraryDocument, messageOf } from '~/lib/api/client';
 import { explainRule, formatBytes, formatDate, formatTime, mediaKind } from '~/lib/format';
 
 import { ScopeChoice } from './upload-dialog';
@@ -24,7 +24,7 @@ function useDocumentChange(onDone: () => void) {
       notify(done);
       onDone();
     },
-    onError: (error) => notify(error.message, 'error'),
+    onError: (error) => notify(messageOf(error), 'error'),
   });
 }
 
