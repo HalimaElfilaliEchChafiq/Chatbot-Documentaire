@@ -5,6 +5,7 @@ import { useMemo, useRef, useState } from 'react';
 import { ErrorState, SkeletonRows } from '~/components/ui/states';
 import { type Citation, fileUrl } from '~/lib/api/client';
 import { cn } from '~/lib/cn';
+import { momentOf } from '~/lib/evidence';
 import { formatTime } from '~/lib/format';
 import { usePassages } from '~/lib/hooks/queries';
 import { withoutRepetition } from '~/lib/transcript';
@@ -21,7 +22,8 @@ type MediaSourceProps = { document: SourceDocument; citation?: Citation; sentenc
 /** A player that starts at the cited moment, with the transcript below as a way to move around. */
 export function MediaSource({ document, citation, sentence }: MediaSourceProps) {
   const player = useRef<MediaElement>(null);
-  const [time, setTime] = useState(citation?.t_start ?? 0);
+  const cited = citation ? momentOf(citation, sentence) : null;
+  const [time, setTime] = useState(cited?.start ?? 0);
   const { data, error, refetch } = usePassages(document.id);
   // The cited passage keeps a repeated sentence when that is the evidence.
   const passages = useMemo(
@@ -50,7 +52,7 @@ export function MediaSource({ document, citation, sentence }: MediaSourceProps) 
           kind={document.media_type.startsWith('video/') ? 'video' : 'audio'}
           src={fileUrl(document.id)}
           title={document.title}
-          citedAt={citation?.t_start ?? null}
+          cited={cited}
           time={time}
           onTime={setTime}
         />

@@ -1,4 +1,4 @@
-import { ArrowRight, CornerDownRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
@@ -28,24 +28,31 @@ export function Introduction({ searchable, onAsk, children }: IntroductionProps)
       <div className="mt-6">{children}</div>
       {suggestions.length > 0 ? (
         <div className="mt-6">
-          <h2 className="text-sm font-medium text-ink-soft">Topics in your newest documents</h2>
-          <ul className="mt-1 -ml-2.5">
-            {suggestions.map(({ document_id: id, question, topic, title }) => (
-              <li key={id}>
-                <button
-                  type="button"
-                  onClick={() => onAsk(question)}
-                  title={question}
-                  className="flex min-h-10 w-full items-start gap-2.5 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-sunken"
-                >
-                  <CornerDownRight className="mt-0.5 size-4 shrink-0 text-ink-faint" aria-hidden />
-                  <span className="flex min-w-0 flex-wrap gap-x-3">
+          <h2 className="text-sm font-medium text-ink-soft">Ask about</h2>
+          <ul className="mt-1 divide-y">
+            {suggestions.map(({ document_id: id, question, topic, title, scope }) => {
+              const Icon = SCOPE_ICON[scope];
+              return (
+                <li key={id}>
+                  <button
+                    type="button"
+                    onClick={() => onAsk(question)}
+                    title={question}
+                    className="group grid min-h-10 w-full grid-cols-[1fr_auto] items-center gap-x-4 py-2 text-left transition-colors hover:bg-sunken md:grid-cols-[14rem_1fr_auto]"
+                  >
                     <span className="font-medium">{topic}</span>
-                    <span className="text-ink-soft">{title}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
+                    <span className="flex min-w-0 items-center gap-2 text-ink-soft max-md:order-last max-md:col-span-2 max-md:text-sm">
+                      <Icon className={cn('size-3.5 shrink-0', SCOPE_TEXT[scope])} aria-hidden />
+                      <span className="truncate">{title}</span>
+                    </span>
+                    <ArrowRight
+                      className="size-4 text-ink-faint transition-colors group-hover:text-ink"
+                      aria-hidden
+                    />
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </div>
       ) : null}
@@ -54,10 +61,10 @@ export function Introduction({ searchable, onAsk, children }: IntroductionProps)
         {SCOPES.map((scope) => {
           const Icon = SCOPE_ICON[scope];
           return (
-            <li key={scope}>
+            <li key={scope} className="group">
               <Link
                 href={`/library?scope=${scope}`}
-                className="flex flex-col gap-1 px-4 py-3 transition-colors hover:bg-sunken max-md:px-3"
+                className="flex flex-col gap-1 px-4 py-3 transition-colors group-first:pl-0 hover:bg-sunken max-md:px-3"
               >
                 <span className={cn('flex items-center gap-1.5 text-sm font-medium', SCOPE_TEXT[scope])}>
                   <Icon className="size-3.5" aria-hidden />

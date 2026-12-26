@@ -25,7 +25,7 @@ import {
 import { ScopeText } from '~/components/ui/scope';
 import type { LibraryDocument } from '~/lib/api/client';
 import { cn } from '~/lib/cn';
-import { formatDate, mediaKind, OWNER_RULE, shortRule } from '~/lib/format';
+import { formatDate, mediaKind, shortRule } from '~/lib/format';
 
 import { Status } from './status';
 
@@ -38,12 +38,12 @@ const column = createColumnHelper<typeof features, LibraryDocument>();
 
 // Less important columns leave first when the preview or a narrow screen takes the space.
 const COLUMN_CLASS: Record<string, string> = {
-  title: 'w-[40%] @max-3xl:w-auto',
+  title: 'w-[33%] @max-3xl:w-auto',
   scope: 'w-[11%] @max-3xl:w-32 @max-lg:hidden',
   owner_name: 'w-[14%] @max-3xl:hidden',
   kind: 'w-[10%] @max-4xl:hidden',
   created_at: 'w-[11%] @max-4xl:hidden',
-  access: 'w-[14%] pr-8 @max-3xl:w-44 @max-md:hidden',
+  access: 'w-[21%] pr-8 @max-3xl:w-52 @max-md:hidden',
 };
 const KIND_ICON: Record<string, LucideIcon> = {
   Audio: Mic,
@@ -57,9 +57,15 @@ const waiting = ({ status }: LibraryDocument) => status !== 'ready';
 /** On narrow screens a second line carries what the hidden columns would say. */
 function Title({ document }: { document: LibraryDocument }) {
   const { title, scope, owner_name: owner } = document;
+  const kind = mediaKind(document.media_type);
+  const Icon = KIND_ICON[kind] ?? FileText;
   return (
     <span className="block py-1.5">
-      <span className="block truncate font-medium">{title}</span>
+      <span className="flex items-center gap-2">
+        <span className="min-w-0 flex-1 truncate font-medium">{title}</span>
+        <Icon className="hidden size-4 shrink-0 text-ink-faint @max-4xl:block" aria-hidden />
+        <span className="sr-only @4xl:hidden">, {kind}</span>
+      </span>
       <span className="hidden items-center gap-2 text-sm text-ink-soft @max-lg:flex">
         <ScopeText scope={scope} />
         <span className="min-w-0 flex-1 truncate">{shortRule(document.access_reason, owner)}</span>
@@ -90,7 +96,7 @@ function Access({ document }: { document: LibraryDocument }) {
   if (waiting(document)) return <Status document={document} />;
   return (
     <span className="block truncate text-ink-soft">
-      {OWNER_RULE[document.access_reason]}
+      {shortRule(document.access_reason, document.owner_name)}
       <span className="sr-only">. Ready</span>
     </span>
   );
@@ -147,10 +153,24 @@ export function DocumentTable({ documents, selectedId, onSelect }: DocumentTable
     getRowId: (document) => document.id,
     initialState: { sorting: NEWEST_FIRST },
   });
+  const added = table.getColumn('created_at');
+  const newestFirst = added?.getIsSorted() !== 'asc';
   return (
     <div className="@container">
+      <button
+        type="button"
+        onClick={() => added?.toggleSorting(newestFirst ? false : true)}
+        className="hidden h-10 w-full items-center gap-1.5 border-b px-4 text-sm font-medium text-ink-soft @max-md:flex"
+      >
+        {newestFirst ? 'Newest first' : 'Oldest first'}
+        {newestFirst ? (
+          <ArrowDown className="size-3.5" aria-hidden />
+        ) : (
+          <ArrowUp className="size-3.5" aria-hidden />
+        )}
+      </button>
       <table className="w-full table-fixed border-collapse">
-        <thead className="sticky top-0 z-10 bg-canvas">
+        <thead className="sticky top-0 z-10 bg-canvas @max-md:hidden">
           {table.getHeaderGroups().map((group) => (
             <tr key={group.id} className="border-b">
               {group.headers.map((header) => {
@@ -174,7 +194,7 @@ export function DocumentTable({ documents, selectedId, onSelect }: DocumentTable
                       {sorted === 'desc' ? <ArrowDown className="size-3.5" aria-hidden /> : null}
                       {sorted ? null : (
                         <ChevronsUpDown
-                          className="size-3.5 opacity-40 transition-opacity group-hover:opacity-100"
+                          className="size-3.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
                           aria-hidden
                         />
                       )}

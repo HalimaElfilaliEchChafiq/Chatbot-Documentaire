@@ -57,7 +57,7 @@ function Sources({
                 <span className="flex items-baseline gap-3">
                   <span className="min-w-0 flex-1 truncate font-medium">{citation.title}</span>
                   <span className="max-w-[45%] truncate font-mono text-xs text-ink-faint">
-                    {citationPlace(citation)}
+                    {citationPlace(citation, quotes.get(citation.number) ?? null)}
                   </span>
                 </span>
                 {quotes.get(citation.number) ? (

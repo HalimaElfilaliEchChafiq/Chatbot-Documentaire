@@ -1,31 +1,39 @@
 'use client';
 
-import { useEffect, useMemo, useRef } from 'react';
+import { Fragment, useEffect, useMemo, useRef } from 'react';
 
 import { Avatar } from '~/components/ui/avatar';
-import type { Person } from '~/lib/api/client';
+import { SCOPE_ICON, SCOPE_TEXT } from '~/components/ui/scope';
+import type { AccessEntry, Person } from '~/lib/api/client';
 import { cn } from '~/lib/cn';
 import { layoutTree, type Relation, type TreeNode } from '~/lib/org-tree';
 
 const NODE = { width: 248, height: 52 };
 const COLUMN = 312;
 const ROW = 68;
+// A chart with few rows has room for the files of each person.
+const FEW_ROWS = 4;
+const ROW_WITH_FILES = 180;
+const SHOWN_FILES = 3;
 const MARGIN = 24;
 
 type OrgChartProps = {
   people: Person[];
   selectedId: string | null;
   relations: Map<string, Relation>;
-  /** Number of documents each person contributes to the selected one. */
-  contributions: Map<string, number>;
+  /** The documents that the selected person can open, by the colleague they come from. */
+  granted: Map<string, AccessEntry[]>;
   onSelect: (id: string) => void;
 };
 
-const position = (node: TreeNode) => ({ x: MARGIN + node.depth * COLUMN, y: MARGIN + node.row * ROW });
+const position = (node: TreeNode, row: number) => ({
+  x: MARGIN + node.depth * COLUMN,
+  y: MARGIN + node.row * row,
+});
 
-function connector(parent: TreeNode, child: TreeNode): string {
-  const from = position(parent);
-  const to = position(child);
+function connector(parent: TreeNode, child: TreeNode, row: number): string {
+  const from = position(parent, row);
+  const to = position(child, row);
   const startX = from.x + NODE.width;
   const startY = from.y + NODE.height / 2;
   const endY = to.y + NODE.height / 2;
@@ -34,14 +42,16 @@ function connector(parent: TreeNode, child: TreeNode): string {
 }
 
 /** An arrowhead where the right arrives: at the person below for corporate files, above for team files. */
-function arrowhead(parent: TreeNode, child: TreeNode, tone: 'corporate' | 'team'): string {
-  const { x, y } = position(tone === 'corporate' ? child : parent);
+function arrowhead(parent: TreeNode, child: TreeNode, tone: 'corporate' | 'team', row: number): string {
+  const { x, y } = position(tone === 'corporate' ? child : parent, row);
   const middle = y + NODE.height / 2;
   return tone === 'corporate' ? `M${x} ${middle}l-8 -5v10z` : `M${x + NODE.width} ${middle}l8 -5v10z`;
 }
 
+type Tone = 'corporate' | 'team' | 'none';
+
 /** A line is part of the path when rights flow through it to the selected person. */
-function lineTone(parent: Relation | undefined, child: Relation | undefined): 'corporate' | 'team' | 'none' {
+function lineTone(parent: Relation | undefined, child: Relation | undefined): Tone {
   if (parent === 'above' && (child === 'above' || child === 'self')) return 'corporate';
   if ((parent === 'self' || parent === 'below') && child === 'below') return 'team';
   return 'none';
@@ -112,30 +122,81 @@ function NodeButton({
   );
 }
 
-// The outline shows with its side line what the chart shows with connectors.
-const BRANCH: Record<Relation, string> = {
-  above: 'border-l-2 border-corporate',
-  self: 'border-l-2 border-team',
-  below: 'border-l-2 border-team',
-  unrelated: 'border-l',
+const BAR: Record<Tone, string> = {
+  corporate: 'bg-corporate',
+  team: 'bg-team',
+  none: 'bg-line-strong/60',
 };
+const strongest = (tones: Tone[]): Tone => tones.find((tone) => tone !== 'none') ?? 'none';
 
-function Outline({ nodes, ...shared }: { nodes: TreeNode[] } & Omit<OrgChartProps, 'people'>) {
+/** The line from the person above to this one, with the arrowhead of the chart. Later siblings continue it. */
+function Branch({
+  tone,
+  passing,
+  first,
+  last,
+}: {
+  tone: Tone;
+  passing: Tone;
+  first: boolean;
+  last: boolean;
+}) {
+  const thickness = (value: Tone) => (value === 'none' ? 1 : 2);
+  const above = strongest([tone, passing]);
   return (
-    <ul className="grid gap-1.5">
-      {nodes.map((node) => (
-        <li key={node.person.id} className="grid gap-1.5">
+    <span aria-hidden>
+      <span className={cn('absolute -top-1.5 left-2 h-7', BAR[above])} style={{ width: thickness(above) }} />
+      {last ? null : (
+        <span
+          className={cn('absolute top-5.5 bottom-0 left-2', BAR[passing])}
+          style={{ width: thickness(passing) }}
+        />
+      )}
+      <span className={cn('absolute top-5.5 left-2 w-4', BAR[tone])} style={{ height: thickness(tone) }} />
+      {tone === 'corporate' ? (
+        <svg viewBox="0 0 8 10" className="absolute top-4.5 left-4 h-2.5 w-2 fill-corporate">
+          <path d="M8 5L0 0v10z" />
+        </svg>
+      ) : null}
+      {first && above === 'team' ? (
+        <svg viewBox="0 0 10 8" className="absolute -top-1.5 left-1 h-2 w-2.5 fill-team">
+          <path d="M5 0L0 8h10z" />
+        </svg>
+      ) : null}
+    </span>
+  );
+}
+
+type OutlineProps = { nodes: TreeNode[]; parent?: TreeNode } & Omit<OrgChartProps, 'people'>;
+
+function Outline({ nodes, parent, ...shared }: OutlineProps) {
+  const { relations, granted, selectedId, onSelect } = shared;
+  const tones = nodes.map(({ person }) =>
+    parent ? lineTone(relations.get(parent.person.id), relations.get(person.id)) : 'none',
+  );
+  return (
+    <ul className={cn('grid', parent ? 'pl-2' : 'gap-3')}>
+      {nodes.map((node, index) => (
+        <li key={node.person.id} className={cn('relative min-w-0', parent && 'pt-0 pb-1.5 pl-6 last:pb-0')}>
+          {parent ? (
+            <Branch
+              tone={tones[index] ?? 'none'}
+              passing={strongest(tones.slice(index + 1))}
+              first={index === 0}
+              last={index === nodes.length - 1}
+            />
+          ) : null}
           <NodeButton
             person={node.person}
-            relation={shared.relations.get(node.person.id) ?? 'unrelated'}
-            count={shared.contributions.get(node.person.id) ?? 0}
-            selected={node.person.id === shared.selectedId}
-            onSelect={shared.onSelect}
-            className="h-11 min-w-0"
+            relation={relations.get(node.person.id) ?? 'unrelated'}
+            count={granted.get(node.person.id)?.length ?? 0}
+            selected={node.person.id === selectedId}
+            onSelect={onSelect}
+            className="relative h-11 w-full"
           />
           {node.children.length > 0 ? (
-            <div className={cn('ml-4 pl-3', BRANCH[shared.relations.get(node.person.id) ?? 'unrelated'])}>
-              <Outline nodes={node.children} {...shared} />
+            <div className="pt-1.5">
+              <Outline nodes={node.children} parent={node} {...shared} />
             </div>
           ) : null}
         </li>
@@ -144,13 +205,35 @@ function Outline({ nodes, ...shared }: { nodes: TreeNode[] } & Omit<OrgChartProp
   );
 }
 
+/** The first files that a person passes on, shown when the chart is small enough to leave room for them. */
+function Files({ entries, style }: { entries: AccessEntry[]; style: React.CSSProperties }) {
+  const named = entries.filter(({ title }) => title !== null).slice(0, SHOWN_FILES);
+  const more = entries.length - named.length;
+  return (
+    <ul className="absolute grid grid-cols-1 gap-0.5 px-2 text-sm text-ink-soft" style={style}>
+      {named.map(({ document_id: id, title, scope }) => {
+        const Icon = SCOPE_ICON[scope];
+        return (
+          <li key={id} className="flex h-5 min-w-0 items-center gap-2">
+            <Icon className={cn('size-3.5 shrink-0', SCOPE_TEXT[scope])} aria-hidden />
+            <span className="truncate">{title}</span>
+          </li>
+        );
+      })}
+      {more > 0 ? <li className="h-5 pl-5.5 text-ink-faint">and {more} more</li> : null}
+    </ul>
+  );
+}
+
 /** The organisation as a chart, or as an indented outline on narrow screens. */
 export function OrgChart({ people, ...shared }: OrgChartProps) {
-  const { selectedId, relations, contributions, onSelect } = shared;
+  const { selectedId, relations, granted, onSelect } = shared;
   const tree = useMemo(() => layoutTree(people), [people]);
   const canvas = useRef<HTMLDivElement>(null);
+  const withFiles = tree.rows <= FEW_ROWS;
+  const row = withFiles ? ROW_WITH_FILES : ROW;
   const width = MARGIN * 2 + tree.depth * COLUMN + NODE.width;
-  const height = MARGIN * 2 + (tree.rows - 1) * ROW + NODE.height;
+  const height = MARGIN * 2 + (tree.rows - 1) * row + (withFiles ? ROW_WITH_FILES : NODE.height);
 
   useEffect(() => {
     const node = canvas.current?.querySelector(`[data-person="${selectedId}"]`);
@@ -163,9 +246,9 @@ export function OrgChart({ people, ...shared }: OrgChartProps) {
         const tone = lineTone(relations.get(node.person.id), relations.get(child.person.id));
         return {
           id: child.person.id,
-          path: connector(node, child),
+          path: connector(node, child, row),
           tone,
-          head: tone === 'none' ? null : { path: arrowhead(node, child, tone), className: HEAD[tone] },
+          head: tone === 'none' ? null : { path: arrowhead(node, child, tone, row), className: HEAD[tone] },
         };
       }),
     )
@@ -194,18 +277,23 @@ export function OrgChart({ people, ...shared }: OrgChartProps) {
             )}
           </svg>
           {tree.nodes.map((node) => {
-            const { x, y } = position(node);
+            const { x, y } = position(node, row);
+            const entries = granted.get(node.person.id) ?? [];
             return (
-              <NodeButton
-                key={node.person.id}
-                person={node.person}
-                relation={relations.get(node.person.id) ?? 'unrelated'}
-                count={contributions.get(node.person.id) ?? 0}
-                selected={node.person.id === selectedId}
-                onSelect={onSelect}
-                className="absolute"
-                style={{ left: x, top: y, width: NODE.width, height: NODE.height }}
-              />
+              <Fragment key={node.person.id}>
+                <NodeButton
+                  person={node.person}
+                  relation={relations.get(node.person.id) ?? 'unrelated'}
+                  count={entries.length}
+                  selected={node.person.id === selectedId}
+                  onSelect={onSelect}
+                  className="absolute"
+                  style={{ left: x, top: y, width: NODE.width, height: NODE.height }}
+                />
+                {withFiles && entries.length > 0 ? (
+                  <Files entries={entries} style={{ left: x, top: y + NODE.height + 8, width: NODE.width }} />
+                ) : null}
+              </Fragment>
             );
           })}
         </div>

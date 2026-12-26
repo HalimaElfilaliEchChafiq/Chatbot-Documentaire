@@ -1,3 +1,4 @@
+import { evidenceOf } from './evidence';
 import { citationPlace, SCOPE_LABEL } from './format';
 import type { Turn } from './hooks/use-chat';
 
@@ -6,7 +7,8 @@ export function toMarkdown(turns: Turn[]): string {
   return turns
     .map((turn) => {
       const sources = turn.citations.map(
-        (item) => `${item.number}. ${item.title}, ${citationPlace(item)} (${SCOPE_LABEL[item.scope]})`,
+        (item) =>
+          `${item.number}. ${item.title}, ${citationPlace(item, evidenceOf(turn.text, item))} (${SCOPE_LABEL[item.scope]})`,
       );
       return [
         `## ${turn.question}`,
@@ -18,9 +20,14 @@ export function toMarkdown(turns: Turn[]): string {
     .concat('\n');
 }
 
-export function downloadText(filename: string, text: string) {
+/** Spreadsheets run text that starts like a formula, so such text gets a leading apostrophe. */
+const csvCell = (text: string) => `"${(/^[=+@\t\r-]/.test(text) ? `'${text}` : text).replaceAll('"', '""')}"`;
+
+export const toCsv = (rows: string[][]) => rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
+
+export function downloadText(filename: string, text: string, type = 'text/markdown') {
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([text], { type: 'text/markdown' }));
+  link.href = URL.createObjectURL(new Blob([text], { type }));
   link.download = filename;
   link.click();
   URL.revokeObjectURL(link.href);

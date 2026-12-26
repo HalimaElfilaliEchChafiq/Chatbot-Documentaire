@@ -1,3 +1,5 @@
+import type { Citation } from './api/client';
+
 /** Finds the sentence of a cited passage that supports a statement of the answer. */
 
 const CITED = /\[(\d{1,2})\]/g;
@@ -94,6 +96,18 @@ type Source = { number: number; quote: string };
 /** The sentence of a source that supports what the answer says with its number. */
 export const evidenceOf = (answer: string, { number, quote }: Source) =>
   supportingSentence(quote, claimOf(answer, number));
+
+export type Moment = { start: number; end: number | null };
+
+/** When the supporting sentence of a recording is spoken. Without a sentence, when the whole passage is. */
+export function momentOf(citation: Citation, sentence: string | null): Moment | null {
+  if (citation.t_start === null) return null;
+  const at = sentence ? citation.quote.indexOf(sentence) : -1;
+  if (at < 0 || !sentence) return { start: citation.t_start, end: citation.t_end };
+  const start = citation.cues.findLast(([position]) => position <= at)?.[1] ?? citation.t_start;
+  const next = citation.cues.find(([position]) => position >= at + sentence.length);
+  return { start, end: next?.[1] ?? citation.t_end };
+}
 
 type Place = { node: Text; offset: number };
 

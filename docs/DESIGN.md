@@ -110,3 +110,19 @@ A reviewer who had seen only the screens and this brief graded them. These are t
 | Evaluation | The most important result had the same weight as the others        | The number of leaks is large and compared with the rules switched off |
 | Evaluation | Bars did not show targets or uncertainty together                  | A mark for the target and an error bar for the 95% interval           |
 | Sign-in    | The drawing had no labels                                          | Owner, manager and director are named, and arrows show the direction  |
+
+### Fourth pass, after a third independent review
+
+| Screen     | Finding                                                               | Change                                                                      |
+| ---------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Evaluation | The error bar cut the result bar, which seemed to end too early       | A dot for the result, a band for its interval, a labelled line for a target |
+| Evaluation | The reader had to search for what needs attention                     | A sentence at the top names the targets that were missed                    |
+| Recordings | The cited time was that of the passage, not of the sentence           | Every sentence keeps its own time; the cited words are marked on the track  |
+| Access     | On a phone the lines did not touch the people and showed no direction | The same connectors and arrowheads as in the chart                          |
+| Access     | A small team left the chart almost empty                              | Charts with few rows list the files of each person                          |
+| Requests   | An administrator approved a number, not a list                        | The documents are listed, and the reporting line is drawn as in the chart   |
+| Audit      | Hidden titles made different files look the same                      | A document number, a filter by day and an export                            |
+| Ask        | Topics such as "Where we are" mean nothing alone                      | Vague headings are left out; topic, scope and document stand in columns     |
+| Library    | On a phone the order could not be seen, and the file type was missing | A control for newest or oldest first, and an icon for the type              |
+| Shell      | "Ask" and the open question were both marked as selected              | "Ask" stands for a new question; a stored one is marked in its own list     |
+| Admin      | Pages stopped at two thirds of a wide screen                          | Lists use the full width, and the evaluation has two columns                |

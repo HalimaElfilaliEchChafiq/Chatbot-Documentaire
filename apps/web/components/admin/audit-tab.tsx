@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  Download,
   Eye,
   FileText,
   type LucideIcon,
@@ -24,6 +25,7 @@ import { NativeSelect } from '~/components/ui/field';
 import { EmptyState, ErrorState, SkeletonRows } from '~/components/ui/states';
 import type { AuditEntry, Scope } from '~/lib/api/client';
 import { cn } from '~/lib/cn';
+import { downloadText, toCsv } from '~/lib/export';
 import { formatClock, formatDate, SCOPE_LABEL } from '~/lib/format';
 import { useAudit, useDocuments, usePeople, useRequests } from '~/lib/hooks/queries';
 
@@ -52,6 +54,7 @@ const OUTCOMES: Record<string, string> = {
 // Entries that change who can see what, or that show the company through the eyes of somebody else.
 const SENSITIVE = /^(view_as|person|document\.deleted|access\.(approved|rejected))/;
 const ALL = 'all';
+const REFERENCE_LENGTH = 8;
 const SYSTEM = 'System';
 const counted = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`;
 
@@ -65,7 +68,7 @@ function describe({ detail, actor_name: actor, ...entry }: AuditEntry, names: Ma
     const read = Array.isArray(detail.documents) ? detail.documents.length : 0;
     if (read === 0) return `${outcome}.`;
     const cited = typeof detail.cited === 'number' && detail.cited > 0 ? `, ${detail.cited} cited` : '';
-    return `${outcome}. ${counted(read, 'document')} read${cited}.`;
+    return `${outcome}. ${counted(read, 'document')} consulted${cited}.`;
   }
   if (entry.target_type === 'document') {
     if (target) return target;
@@ -76,6 +79,24 @@ function describe({ detail, actor_name: actor, ...entry }: AuditEntry, names: Ma
   return target ?? '';
 }
 
+/** The start of the document's number. It tells two files apart without showing a title. */
+const reference = ({ target_type: type, target_id: id }: AuditEntry) =>
+  type === 'document' ? (id?.slice(0, REFERENCE_LENGTH) ?? '') : '';
+
+const HEADINGS = ['Time', 'Person', 'Viewing as', 'Activity', 'Detail', 'Document'];
+
+function toRows(entries: AuditEntry[], names: Map<string, string>): string[][] {
+  const rows = entries.map((entry) => [
+    entry.at,
+    entry.actor_name ?? SYSTEM,
+    entry.viewing_as_name ?? '',
+    labelOf(entry.action),
+    describe(entry, names),
+    entry.target_type === 'document' ? (entry.target_id ?? '') : '',
+  ]);
+  return [HEADINGS, ...rows];
+}
+
 export function AuditTab() {
   const audit = useAudit();
   const documents = useDocuments();
@@ -83,6 +104,7 @@ export function AuditTab() {
   const requests = useRequests();
   const [action, setAction] = useState(ALL);
   const [actor, setActor] = useState(ALL);
+  const [day, setDay] = useState(ALL);
   const titles = useMemo(
     () =>
       new Map([
@@ -99,15 +121,28 @@ export function AuditTab() {
   const entries = audit.data.pages.flat();
   const present = [...new Set(entries.map((entry) => entry.action))].sort();
   const actors = [...new Set(entries.map((entry) => entry.actor_name ?? SYSTEM))].sort();
+  const days = [...new Set(entries.map((entry) => formatDate(entry.at)))];
   const shown = entries.filter(
     (entry) =>
       (action === ALL || entry.action === action) &&
+      (day === ALL || formatDate(entry.at) === day) &&
       (actor === ALL || (entry.actor_name ?? SYSTEM) === actor),
   );
   if (entries.length === 0) return <EmptyState icon={ScrollText} title="Nothing recorded yet" />;
   return (
-    <div className="max-w-6xl px-4 py-6 md:px-8">
-      <div className="mb-4 flex flex-wrap items-end gap-3">
+    <div className="pt-5 pb-6">
+      <div className="mb-4 flex flex-wrap items-center gap-3 px-4 md:px-8">
+        <NativeSelect
+          aria-label="Day"
+          className="w-40"
+          value={day}
+          onChange={(event) => setDay(event.target.value)}
+        >
+          <option value={ALL}>Any day</option>
+          {days.map((name) => (
+            <option key={name}>{name}</option>
+          ))}
+        </NativeSelect>
         <NativeSelect
           aria-label="Activity"
           className="w-60"
@@ -132,42 +167,49 @@ export function AuditTab() {
             <option key={name}>{name}</option>
           ))}
         </NativeSelect>
-        <p className="min-w-60 flex-1 self-center text-sm text-ink-soft">
-          Titles appear only for documents that you can open yourself. Entries cannot be edited or removed.
+        <p className="min-w-60 flex-1 text-sm text-ink-soft">
+          Entries cannot be edited or removed. A title appears only when you can open the document yourself.
         </p>
+        <Button
+          size="sm"
+          onClick={() => downloadText('audit-log.csv', toCsv(toRows(shown, titles)), 'text/csv')}
+        >
+          <Download />
+          Export {shown.length === 1 ? 'this entry' : `these ${shown.length}`}
+        </Button>
       </div>
-      <div
-        className="overflow-x-auto rounded-lg border bg-surface"
-        tabIndex={0}
-        role="region"
-        aria-label="Entries"
-      >
+      <div className="overflow-x-auto border-y bg-surface" tabIndex={0} role="region" aria-label="Entries">
         <table className="w-full min-w-176 border-collapse">
           <thead>
             <tr className="border-b text-left text-sm text-ink-soft">
-              <th className="w-28 py-2 pr-2 pl-5 font-medium">Time</th>
-              <th className="w-52 p-2 font-medium">Person</th>
-              <th className="w-64 p-2 font-medium">Activity</th>
-              <th className="py-2 pr-5 pl-2 font-medium">Detail</th>
+              <th className="w-32 py-2 pr-2 pl-4 font-medium md:pl-8">Time</th>
+              <th className="w-64 p-2 font-medium">Person</th>
+              <th className="w-72 p-2 font-medium">Activity</th>
+              <th className="p-2 font-medium">Detail</th>
+              <th className="w-36 py-2 pr-4 pl-2 font-medium md:pr-8">Document</th>
             </tr>
           </thead>
           <tbody>
             {shown.map((entry, index) => {
-              const day = formatDate(entry.at);
+              const date = formatDate(entry.at);
               const Icon = ACTIONS[entry.action]?.icon ?? ScrollText;
               const sensitive = SENSITIVE.test(entry.action);
               const before = shown[index - 1];
               return (
                 <Fragment key={entry.id}>
-                  {before && formatDate(before.at) === day ? null : (
+                  {before && formatDate(before.at) === date ? null : (
                     <tr className="border-b bg-canvas">
-                      <th colSpan={4} scope="rowgroup" className="py-1.5 pl-5 text-left text-sm font-medium">
-                        {day}
+                      <th
+                        colSpan={5}
+                        scope="rowgroup"
+                        className="py-1.5 pl-4 text-left text-sm font-medium md:pl-8"
+                      >
+                        {date}
                       </th>
                     </tr>
                   )}
                   <tr className="h-10 border-b last:border-0">
-                    <td className="py-1.5 pr-2 pl-5 font-mono text-xs text-ink-faint">
+                    <td className="py-1.5 pr-2 pl-4 font-mono text-xs text-ink-faint md:pl-8">
                       <time dateTime={entry.at}>{formatClock(entry.at)}</time>
                     </td>
                     <td className="p-2 py-1.5">
@@ -187,7 +229,10 @@ export function AuditTab() {
                         {labelOf(entry.action)}
                       </span>
                     </td>
-                    <td className="py-1.5 pr-5 pl-2 text-ink-soft">{describe(entry, titles)}</td>
+                    <td className="p-2 py-1.5 text-ink-soft">{describe(entry, titles)}</td>
+                    <td className="py-1.5 pr-4 pl-2 font-mono text-xs text-ink-faint md:pr-8">
+                      {reference(entry)}
+                    </td>
                   </tr>
                 </Fragment>
               );
@@ -196,7 +241,7 @@ export function AuditTab() {
         </table>
       </div>
       {audit.hasNextPage ? (
-        <div className="mt-3">
+        <div className="mt-3 px-4 md:px-8">
           <Button size="sm" disabled={audit.isFetchingNextPage} onClick={() => void audit.fetchNextPage()}>
             Load older entries
           </Button>

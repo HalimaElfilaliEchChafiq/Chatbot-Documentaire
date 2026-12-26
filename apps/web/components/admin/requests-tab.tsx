@@ -15,20 +15,36 @@ import { useAccess, usePeople, useRequests } from '~/lib/hooks/queries';
 
 import { RequestStatus } from './request-status';
 
+// With more requests than this, the lists of documents start closed.
+const OPEN_AT_MOST = 3;
+
 /** A new colleague starts with the corporate files of everyone above, so with those of the manager and upwards. */
-function FirstDocuments({ request }: { request: AccessRequest }) {
+function FirstDocuments({ request, open }: { request: AccessRequest; open: boolean }) {
   const { data } = useAccess(request.manager_id, true);
   if (!data) return null;
-  const count = data.filter(({ scope, rule }) => scope === 'corporate' && rule !== 'reports_to_you').length;
+  const files = data.filter(({ scope, rule }) => scope === 'corporate' && rule !== 'reports_to_you');
   return (
-    <p className="mt-1 flex items-center gap-1.5 font-medium text-corporate">
-      <Building2 className="size-3.5" aria-hidden />
-      Will be able to open {count} corporate {count === 1 ? 'document' : 'documents'}
-    </p>
+    <details open={open} className="group mt-3">
+      <summary className="flex w-fit cursor-pointer list-none items-center gap-2 font-medium text-ink">
+        <Building2 className="size-4 text-corporate" aria-hidden />
+        Will be able to open {files.length} corporate {files.length === 1 ? 'document' : 'documents'}
+        <ChevronRight
+          className="size-4 text-ink-faint transition-transform group-open:rotate-90"
+          aria-hidden
+        />
+      </summary>
+      <ul className="mt-1.5 grid gap-x-6 gap-y-1 pl-6 text-sm sm:grid-cols-2 xl:grid-cols-3">
+        {files.map(({ document_id: id, title }) => (
+          <li key={id} className="truncate">
+            {title ?? 'A file whose title you may not see'}
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
-/** The reporting line from the top of the company to the new colleague. */
+/** The reporting line, drawn like the path in the chart: corporate files travel along it to the new colleague. */
 function Line({ people, managerId, name }: { people: Person[]; managerId: string; name: string }) {
   const above: Person[] = [];
   for (let next: string | null = managerId; next;) {
@@ -38,16 +54,19 @@ function Line({ people, managerId, name }: { people: Person[]; managerId: string
   }
   return (
     <p
-      aria-label={`Reports to ${above.at(-1)?.full_name ?? 'nobody'}`}
-      className="flex flex-wrap items-center gap-1"
+      role="img"
+      aria-label={`${[...above.map(({ full_name: manager }) => manager), name].join(', then ')}`}
+      className="flex flex-wrap items-center gap-y-1.5 text-sm font-medium text-ink"
     >
       {above.map(({ id, full_name: manager }) => (
-        <span key={id} className="flex items-center gap-1">
-          {manager}
-          <ChevronRight className="size-3.5 text-ink-faint" aria-hidden />
+        <span key={id} className="flex items-center">
+          <span className="rounded-sm border border-corporate bg-corporate-soft px-2 py-0.5">{manager}</span>
+          <svg viewBox="0 0 28 10" className="h-2.5 w-7 fill-corporate">
+            <path d="M0 4h20v2H0zM28 5l-8-5v10z" />
+          </svg>
         </span>
       ))}
-      <span className="font-medium text-ink">{name}</span>
+      <span className="rounded-sm border border-dashed border-ink px-2 py-0.5">{name}</span>
     </p>
   );
 }
@@ -97,38 +116,36 @@ export function RequestsTab() {
       </EmptyState>
     );
   }
+  const waiting = data.filter(({ status }) => status === 'pending').length;
   return (
-    <div className="max-w-6xl px-4 py-6 md:px-8">
-      <ul className="divide-y rounded-lg border bg-surface">
+    <div>
+      <ul className="divide-y border-b bg-surface">
         {data.map((request) => {
           const invited = personOf(request);
           return (
-            <li key={request.id} className="flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
-              <div className="min-w-60 flex-1">
+            <li key={request.id} className="flex flex-wrap items-start gap-x-8 gap-y-3 px-4 py-5 md:px-8">
+              <div className="w-72">
                 <p className="text-lg font-semibold">{request.full_name}</p>
                 <p className="text-ink-soft">
                   {request.title}, {request.department}
                 </p>
                 <p className="font-mono text-xs text-ink-faint">{request.email}</p>
-              </div>
-              <div className="min-w-72 flex-2 text-ink-soft">
-                <Line people={people.data ?? []} managerId={request.manager_id} name={request.full_name} />
-                {request.status === 'pending' ? <FirstDocuments request={request} /> : null}
-                <p className="text-sm text-ink-faint">
+                <p className="mt-2 text-sm text-ink-faint">
                   Requested by {request.requested_by_name},{' '}
                   <time dateTime={request.created_at}>{formatMoment(request.created_at)}</time>
                 </p>
-                {request.note ? <p className="text-sm text-ink-faint">Note: {request.note}</p> : null}
+              </div>
+              <div className="min-w-72 flex-1 text-ink-soft">
+                <Line people={people.data ?? []} managerId={request.manager_id} name={request.full_name} />
+                {request.status === 'pending' ? (
+                  <FirstDocuments request={request} open={waiting <= OPEN_AT_MOST} />
+                ) : null}
+                {request.note ? <p className="mt-2 text-sm">Note: {request.note}</p> : null}
               </div>
               <div className="flex w-52 justify-end gap-2">
                 {request.status === 'pending' ? (
                   <>
-                    <Button
-                      size="sm"
-                      variant="quiet"
-                      disabled={decide.isPending}
-                      onClick={() => startDeclining(request)}
-                    >
+                    <Button size="sm" disabled={decide.isPending} onClick={() => startDeclining(request)}>
                       Decline
                     </Button>
                     <Button

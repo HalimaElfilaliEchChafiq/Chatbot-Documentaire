@@ -26,6 +26,8 @@ export type Citation = {
   page: number | null;
   t_start: number | null;
   t_end: number | null;
+  /** Where each spoken sentence starts: its position in the quote and its time in seconds. */
+  cues: [number, number][];
   boxes: Box[];
   quote: string;
   relevance: number;

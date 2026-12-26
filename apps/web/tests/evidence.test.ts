@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { citationsLast, claimOf, rangesOf, supportingSentence } from '~/lib/evidence';
+import { citationsLast, claimOf, momentOf, rangesOf, supportingSentence } from '~/lib/evidence';
+
+import { citation } from './helpers';
 
 const PASSAGE =
   'Lock your screen when you leave. Report a lost laptop or phone to the security desk within one hour. ' +
@@ -83,5 +85,31 @@ describe('rangesOf', () => {
   it('returns nothing for text that is not there', () => {
     expect(rangesOf(page('Something else'), 'The first controller stops.')).toEqual([]);
     expect(rangesOf(page('Something else'), '...')).toEqual([]);
+  });
+});
+
+describe('the moment of a cited sentence', () => {
+  const quote = 'Good morning. How many arms? About 12 a week. Thanks.';
+  const spoken = citation(1, {
+    quote,
+    t_start: 52,
+    t_end: 70,
+    cues: [
+      [0, 52],
+      [quote.indexOf('How'), 57],
+      [quote.indexOf('About'), 60],
+      [quote.indexOf('Thanks'), 66],
+    ],
+  });
+
+  it('is when the sentence is spoken, not when its passage starts', () => {
+    expect(momentOf(spoken, 'How many arms? About 12 a week.')).toEqual({ start: 57, end: 66 });
+    expect(momentOf(spoken, 'Thanks.')).toEqual({ start: 66, end: 70 });
+  });
+
+  it('is the whole passage when no sentence stands out', () => {
+    expect(momentOf(spoken, null)).toEqual({ start: 52, end: 70 });
+    expect(momentOf(spoken, 'Never said.')).toEqual({ start: 52, end: 70 });
+    expect(momentOf(citation(2), 'The limit is 40.')).toBeNull();
   });
 });

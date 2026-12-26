@@ -4,6 +4,7 @@ import { Maximize, Pause, Play } from 'lucide-react';
 import { type KeyboardEvent, type RefObject, useState } from 'react';
 
 import { cn } from '~/lib/cn';
+import type { Moment } from '~/lib/evidence';
 import { formatTime } from '~/lib/format';
 
 const SPEEDS = [1, 1.25, 1.5, 2];
@@ -18,14 +19,14 @@ type PlayerProps = {
   kind: 'audio' | 'video';
   src: string;
   title: string;
-  /** The cited moment, where the player starts and which stays marked on the time line. */
-  citedAt: number | null;
+  /** The cited words, where the player starts and which stay marked on the time line. */
+  cited: Moment | null;
   time: number;
   onTime: (seconds: number) => void;
 };
 
 /** Sound or video with the controls of the product instead of those of the browser. */
-export function Player({ ref, kind, src, title, citedAt, time, onTime }: PlayerProps) {
+export function Player({ ref, kind, src, title, cited, time, onTime }: PlayerProps) {
   const [duration, setDuration] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -66,7 +67,7 @@ export function Player({ ref, kind, src, title, citedAt, time, onTime }: PlayerP
         className={cn(kind === 'video' ? 'block max-h-[36vh] w-full cursor-pointer' : 'hidden')}
         onLoadedMetadata={(event) => {
           setDuration(event.currentTarget.duration);
-          if (citedAt) event.currentTarget.currentTime = citedAt;
+          if (cited) event.currentTarget.currentTime = cited.start;
         }}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
@@ -95,11 +96,14 @@ export function Player({ ref, kind, src, title, citedAt, time, onTime }: PlayerP
                 style={{ transform: `scaleX(${duration ? time / duration : 0})` }}
               />
             </div>
-            {citedAt !== null && duration > 0 ? (
+            {cited && duration > 0 ? (
               <span
                 aria-hidden
-                className="absolute -top-0.5 h-1.5 w-1 -translate-x-1/2 rounded-sm bg-highlight"
-                style={{ left: `${(citedAt / duration) * 100}%` }}
+                className="absolute h-1.5 min-w-1 rounded-sm bg-highlight"
+                style={{
+                  left: `${(cited.start / duration) * 100}%`,
+                  width: `${(((cited.end ?? cited.start) - cited.start) / duration) * 100}%`,
+                }}
               />
             ) : null}
             <input
@@ -136,10 +140,11 @@ export function Player({ ref, kind, src, title, citedAt, time, onTime }: PlayerP
           ) : null}
         </div>
       )}
-      {citedAt !== null && !failed ? (
+      {cited && !failed ? (
         <p className="flex items-center gap-2 px-4 pb-3 text-xs text-night-faint">
-          <span className="h-3 w-1 rounded-sm bg-highlight" aria-hidden />
-          Cited passage starts at {formatTime(citedAt)}
+          <span className="h-1.5 w-4 rounded-sm bg-highlight" aria-hidden />
+          Cited words, {formatTime(cited.start)}
+          {cited.end ? ` to ${formatTime(cited.end)}` : ''}
         </p>
       ) : null}
     </div>

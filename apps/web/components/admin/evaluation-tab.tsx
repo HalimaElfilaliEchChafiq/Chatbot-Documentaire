@@ -6,7 +6,7 @@ import { Gauge } from 'lucide-react';
 import { EmptyState, ErrorState, SkeletonRows } from '~/components/ui/states';
 import { api } from '~/lib/api/client';
 import { cn } from '~/lib/cn';
-import { type Estimate, evaluationSchema } from '~/lib/evaluation';
+import { type Estimate, type Evaluation, evaluationSchema } from '~/lib/evaluation';
 import { formatDate } from '~/lib/format';
 
 /** Set in the project plan, before anything was measured. */
@@ -18,28 +18,41 @@ const TARGETS: Record<string, number> = {
 
 const percent = (value: number) => `${(value * 100).toFixed(0)}%`;
 
-/** A bar from zero. The error bar across its end is the 95% confidence interval, the tick above it the target. */
-function EstimateBar({ estimate, muted, target }: { estimate: Estimate; muted?: boolean; target?: number }) {
+type EstimateProps = { estimate: Estimate; muted?: boolean; target?: number };
+
+/** A scale from 0% to 100%. The dot is the result, the band its 95% confidence interval, the line the target. */
+function EstimatePlot({ estimate, muted, target }: EstimateProps) {
   return (
-    <div aria-hidden className="relative flex h-6 items-center">
-      <div className="h-2.5 w-full rounded-sm bg-sunken">
-        <div
-          className={cn('h-full rounded-sm', muted ? 'bg-line-strong' : 'bg-accent')}
-          style={{ width: percent(estimate.value) }}
-        />
-      </div>
+    <div aria-hidden className="relative h-6">
+      <div className="absolute inset-x-0 top-1/2 h-px bg-line-strong/60" />
       <div
-        className="absolute flex h-2 items-center border-x-2 border-ink outline outline-white"
+        className={cn(
+          'absolute top-1/2 h-2 -translate-y-1/2 rounded-sm',
+          muted ? 'bg-line-strong/50' : 'bg-accent/35',
+        )}
         style={{ left: percent(estimate.low), width: percent(estimate.high - estimate.low) }}
-      >
-        <div className="h-0.5 w-full bg-ink" />
-      </div>
+      />
       {target ? (
-        <div
-          className="absolute -top-1 h-2.5 w-1 -translate-x-1/2 rounded-sm bg-warning"
-          style={{ left: percent(target) }}
-        />
+        <>
+          <div
+            className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-warning"
+            style={{ left: percent(target) }}
+          />
+          <span
+            className="absolute bottom-full -translate-x-1/2 text-xs leading-4 font-medium text-warning"
+            style={{ left: percent(target) }}
+          >
+            {percent(target)}
+          </span>
+        </>
       ) : null}
+      <div
+        className={cn(
+          'absolute top-1/2 size-3 -translate-1/2 rounded-full',
+          muted ? 'bg-ink-faint' : 'bg-accent',
+        )}
+        style={{ left: percent(estimate.value) }}
+      />
     </div>
   );
 }
@@ -51,7 +64,7 @@ function LeakBar({ label, count, of, good }: { label: string; count: number; of:
       <span className="font-medium">{label}</span>
       <div className="h-6 rounded-sm bg-sunken" aria-hidden>
         <div
-          className={cn('h-full rounded-sm', good ? 'bg-accent' : 'bg-danger')}
+          className={cn('h-full rounded-sm', good ? 'bg-accent' : 'bg-line-strong')}
           style={{ width: percent(count / of) }}
         />
       </div>
@@ -82,6 +95,26 @@ function Target({ value, target }: { value: number; target?: number }) {
   );
 }
 
+/** What an administrator should know before reading any chart. */
+function Summary({ report }: { report: Evaluation }) {
+  const measured = report.answers.filter(({ name }) => TARGETS[name]);
+  const missed = measured.filter(({ name, result }) => result.value < (TARGETS[name] ?? 0));
+  return (
+    <p className="max-w-4xl text-lg text-pretty min-[1800px]:col-span-2">
+      <strong className="font-semibold">
+        {report.leakage.leaks === 0 ? 'No protected passage was found.' : 'Protected passages were found.'}
+      </strong>{' '}
+      {measured.length - missed.length} of {measured.length} answer targets reached
+      {missed.length > 0
+        ? `. Below target: ${missed
+            .map(({ name, result }) => `${name.toLowerCase()} (${percent(result.value)})`)
+            .join(', ')}`
+        : ''}
+      . <span className="text-ink-soft">Measured on {formatDate(report.generated_at)}.</span>
+    </p>
+  );
+}
+
 export function EvaluationTab() {
   const { data, error, isPending, refetch } = useQuery({
     queryKey: ['evaluation'],
@@ -99,86 +132,92 @@ export function EvaluationTab() {
 
   const { leakage } = data;
   return (
-    <div className="grid max-w-6xl gap-10 px-4 py-6 md:px-8">
-      <section aria-labelledby="leakage">
-        <h2 id="leakage" className="text-lg font-semibold">
-          Access leaks
-        </h2>
-        <p className="mt-1 mb-4 flex items-end gap-4">
-          <span
-            className={cn(
-              'text-[4rem] leading-none font-semibold tracking-tight tabular-nums',
-              leakage.leaks > 0 ? 'text-danger' : 'text-success',
-            )}
-          >
-            {leakage.leaks}
-          </span>
-          <span className="max-w-md pb-1 text-pretty text-ink-soft">
-            of {leakage.queries.toLocaleString('en')} hostile searches returned a passage that the person may
-            not read.
-          </span>
-        </p>
-        <div className="grid gap-2">
-          <LeakBar label="With the access rules" count={leakage.leaks} of={leakage.queries} good />
-          <LeakBar
-            label="With the rules switched off"
-            count={leakage.leaks_without_rules}
-            of={leakage.queries}
-          />
-        </div>
-      </section>
-      <section aria-labelledby="retrieval">
-        <h2 id="retrieval" className="text-lg font-semibold">
-          Finding the right passage
-        </h2>
-        <p className="mb-3 max-w-3xl text-pretty text-ink-soft">
-          How often the source of the answer is among the first five passages, over{' '}
-          {data.retrieval[0]?.recall_at_5.n} questions. Rank score is the mean reciprocal rank: 1 means that
-          the source always comes first.
-        </p>
-        <div className="overflow-x-auto" tabIndex={0} role="region" aria-labelledby="retrieval">
-          <table className="w-full min-w-176 border-collapse whitespace-nowrap">
-            <thead>
-              <tr className="border-b text-left text-sm text-ink-soft">
-                <th className="w-60 py-2 font-medium lg:w-106">Method</th>
-                <th className="py-2 font-medium" colSpan={2}>
-                  Found in the first five
-                </th>
-                <th className="py-2 font-medium">95% interval</th>
-                <th className="py-2 pl-8 text-right font-medium">Rank score</th>
-                <th className="py-2 pl-8 text-right font-medium">95% found within</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.retrieval.map((row) => (
-                <tr key={row.name} className="h-11 border-b">
-                  <td className={cn('pr-4', row.chosen && 'font-semibold')}>
-                    {row.name}
-                    {row.chosen ? <span className="font-normal text-ink-faint">, in use</span> : null}
-                  </td>
-                  <td className="w-15 pr-3 tabular-nums">{percent(row.recall_at_5.value)}</td>
-                  <td className="min-w-40 pr-6">
-                    <EstimateBar estimate={row.recall_at_5} muted={!row.chosen} />
-                  </td>
-                  <td>
-                    <Interval estimate={row.recall_at_5} />
-                  </td>
-                  <td className="text-right tabular-nums">{row.mrr_at_10.value.toFixed(2)}</td>
-                  <td className="text-right tabular-nums">{row.latency_p95_ms.toFixed(0)} ms</td>
+    <div className="grid max-w-6xl items-start gap-x-16 gap-y-10 px-4 py-6 min-[1800px]:max-w-none min-[1800px]:grid-cols-2 md:px-8">
+      <Summary report={data} />
+      <div className="grid min-w-0 gap-10">
+        <section aria-labelledby="leakage">
+          <h2 id="leakage" className="text-lg font-semibold">
+            Access leaks
+          </h2>
+          <p className="mt-1 mb-4 flex items-end gap-4">
+            <span
+              className={cn(
+                'text-[4rem] leading-none font-semibold tracking-tight tabular-nums',
+                leakage.leaks > 0 ? 'text-danger' : 'text-success',
+              )}
+            >
+              {leakage.leaks}
+            </span>
+            <span className="max-w-md pb-1 text-pretty text-ink-soft">
+              of {leakage.queries.toLocaleString('en')} hostile searches returned a passage that the person
+              may not read.
+            </span>
+          </p>
+          <div className="grid gap-2">
+            <LeakBar label="With the access rules" count={leakage.leaks} of={leakage.queries} good />
+            <LeakBar
+              label="Test without the rules"
+              count={leakage.leaks_without_rules}
+              of={leakage.queries}
+            />
+          </div>
+        </section>
+        <section aria-labelledby="retrieval">
+          <h2 id="retrieval" className="text-lg font-semibold">
+            Finding the right passage
+          </h2>
+          <p className="mb-3 max-w-3xl text-pretty text-ink-soft">
+            How often the source of the answer is among the first five passages, over{' '}
+            {data.retrieval[0]?.recall_at_5.n} questions. Rank score is the mean reciprocal rank: 1 means that
+            the source always comes first.
+          </p>
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-labelledby="retrieval">
+            <table className="w-full min-w-176 border-collapse whitespace-nowrap">
+              <thead>
+                <tr className="border-b text-left text-sm text-ink-soft">
+                  <th className="w-60 py-2 font-medium lg:w-106">Method</th>
+                  <th className="py-2 font-medium" colSpan={2}>
+                    Found in the first five
+                  </th>
+                  <th className="py-2 font-medium">95% interval</th>
+                  <th className="py-2 pl-8 text-right font-medium">Rank score</th>
+                  <th className="py-2 pl-8 text-right font-medium">95% take less than</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+              </thead>
+              <tbody>
+                {data.retrieval.map((row) => (
+                  <tr key={row.name} className="h-11 border-b">
+                    <td className={cn('pr-4', row.chosen && 'font-semibold')}>
+                      {row.name}
+                      {row.chosen ? <span className="font-normal text-ink-faint">, in use</span> : null}
+                    </td>
+                    <td className="w-15 pr-3 tabular-nums">{percent(row.recall_at_5.value)}</td>
+                    <td className="min-w-40 pr-6">
+                      <EstimatePlot estimate={row.recall_at_5} muted={!row.chosen} />
+                    </td>
+                    <td>
+                      <Interval estimate={row.recall_at_5} />
+                    </td>
+                    <td className="text-right">{row.mrr_at_10.value.toFixed(2)}</td>
+                    <td className="text-right tabular-nums">{row.latency_p95_ms.toFixed(0)} ms</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
       <section aria-labelledby="answers">
         <h2 id="answers" className="text-lg font-semibold">
           Answer quality
         </h2>
-        <p className="text-ink-soft">The mark above a bar is a target that was set before the measurement.</p>
-        <dl className="mt-1 divide-y">
+        <p className="text-ink-soft">
+          Each scale runs from 0% to 100%. The dot is the result, the band its 95% interval, the amber line a
+          target set before the measurement.
+        </p>
+        <dl className="mt-3 divide-y">
           {data.answers.map(({ name, meaning, result }) => (
-            <div key={name} className="grid items-center gap-x-6 gap-y-1 py-3 md:grid-cols-[25rem_1fr]">
+            <div key={name} className="grid items-center gap-x-6 gap-y-1 py-4 md:grid-cols-[22rem_1fr]">
               <dt>
                 <span className="font-medium">{name}</span>
                 <span className="ml-2 text-sm text-ink-faint">{result.n} questions</span>
@@ -187,7 +226,7 @@ export function EvaluationTab() {
               </dt>
               <dd className="grid grid-cols-[3rem_1fr_6.5rem] items-center gap-3">
                 <span className="tabular-nums">{percent(result.value)}</span>
-                <EstimateBar estimate={result} target={TARGETS[name]} />
+                <EstimatePlot estimate={result} target={TARGETS[name]} />
                 <Interval estimate={result} />
               </dd>
             </div>
@@ -200,8 +239,7 @@ export function EvaluationTab() {
         </h2>
         <p className="text-ink-soft">
           Measured on {formatDate(data.generated_at)}. Answers by <Name>{data.answer_model}</Name>, judged by{' '}
-          <Name>{data.judge_model}</Name>, on {data.hardware}, commit <Name>{data.commit}</Name>. The dark
-          line on a bar is its 95% interval.
+          <Name>{data.judge_model}</Name>, on {data.hardware}, commit <Name>{data.commit}</Name>.
         </p>
       </section>
     </div>

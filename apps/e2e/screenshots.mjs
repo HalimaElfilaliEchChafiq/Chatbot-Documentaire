@@ -12,7 +12,14 @@ mkdirSync(output, { recursive: true });
 const browser = await chromium.launch({ channel: process.env.E2E_CHANNEL });
 
 async function signIn(name, viewport) {
-  const page = await (await browser.newContext({ viewport, reducedMotion: 'reduce' })).newPage();
+  const page = await (
+    await browser.newContext({
+      viewport,
+      reducedMotion: 'reduce',
+      isMobile: viewport === PHONE,
+      hasTouch: viewport === PHONE,
+    })
+  ).newPage();
   await page.goto(`${site}/sign-in`);
   if (!name) return page;
   await page.getByLabel('Work email').fill(`${name}@northwind.example`);

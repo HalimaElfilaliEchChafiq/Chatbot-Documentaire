@@ -1,3 +1,4 @@
+import { momentOf } from './evidence';
 import type { Citation, Rule, Scope } from './api/client';
 
 const UNITS = ['B', 'KB', 'MB', 'GB'];
@@ -10,9 +11,11 @@ const moment = new Intl.DateTimeFormat('en-GB', {
   minute: '2-digit',
 });
 
-export const formatDate = (iso: string) => day.format(new Date(iso));
+// British English writes September with four letters and every other month with three.
+const shortMonth = (text: string) => text.replace('Sept', 'Sep');
+export const formatDate = (iso: string) => shortMonth(day.format(new Date(iso)));
 export const formatClock = (iso: string) => clock.format(new Date(iso));
-export const formatMoment = (iso: string) => moment.format(new Date(iso));
+export const formatMoment = (iso: string) => shortMonth(moment.format(new Date(iso)));
 
 export function formatBytes(bytes: number): string {
   const power = Math.min(Math.floor(Math.log(Math.max(bytes, 1)) / Math.log(1024)), UNITS.length - 1);
@@ -54,13 +57,6 @@ export function explainRule(rule: Rule, ownerName: string): string {
   return `Corporate file of ${ownerName}, who is above you`;
 }
 
-/** The same reason next to a column that names the owner. */
-export const OWNER_RULE: Record<Rule, string> = {
-  owner: 'You own it',
-  reports_to_you: 'Owner reports to you',
-  shared_from_above: 'Owner is above you',
-};
-
 /** The same reason in a few words. */
 export function shortRule(rule: Rule, ownerName: string): string {
   if (rule === 'owner') return 'You own it';
@@ -82,8 +78,9 @@ export const mediaKind = (mediaType: string) =>
   KINDS.find(([pattern]) => pattern.test(mediaType))?.[1] ?? 'Text';
 
 /** Where in its document a cited passage sits: a time, a page or a section. */
-export function citationPlace(citation: Citation): string {
-  if (citation.t_start !== null) return formatTime(citation.t_start);
+export function citationPlace(citation: Citation, sentence: string | null = null): string {
+  const moment = momentOf(citation, sentence);
+  if (moment) return formatTime(moment.start);
   if (citation.page !== null) return `Page ${citation.page}`;
   return citation.section ?? mediaKind(citation.media_type);
 }

@@ -1,13 +1,15 @@
 'use client';
 
-import { ArrowLeft, ArrowRight, Lock, UserPlus } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronRight, Lock, type LucideIcon, UserPlus } from 'lucide-react';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 import { Button } from '~/components/ui/button';
 import { PageHeader } from '~/components/ui/page-header';
+import { SCOPE_ICON, SCOPE_TEXT } from '~/components/ui/scope';
 import { ErrorState, SkeletonRows } from '~/components/ui/states';
-import type { Person } from '~/lib/api/client';
+import type { AccessEntry, Person, Scope } from '~/lib/api/client';
+import { cn } from '~/lib/cn';
 import { useAccess, useMe, usePeople } from '~/lib/hooks/queries';
 import { type Relation, relationsTo } from '~/lib/org-tree';
 
@@ -15,31 +17,43 @@ import { Inspector } from './inspector';
 import { OrgChart } from './org-chart';
 import { RequestDialog } from './request-dialog';
 
+function Direction({ scope, icon: Arrow }: { scope: Scope; icon: LucideIcon }) {
+  const Icon = SCOPE_ICON[scope];
+  return (
+    <span className={cn('flex shrink-0 items-center gap-0.5 *:size-4', SCOPE_TEXT[scope])} aria-hidden>
+      <Icon />
+      <Arrow className="max-md:rotate-90" />
+    </span>
+  );
+}
+
 /** The chart runs from left to right, so the arrows do as well. */
 function Rules() {
   return (
     <>
       <li className="flex items-center gap-2">
-        <ArrowRight className="size-4 shrink-0 text-corporate" aria-hidden />
-        Corporate files reach everyone who reports to the owner
+        <Direction scope="corporate" icon={ArrowRight} />
+        Corporate files reach everyone below the owner
       </li>
       <li className="flex items-center gap-2">
-        <ArrowLeft className="size-4 shrink-0 text-team" aria-hidden />
-        Team files reach the managers of the owner
+        <Direction scope="team" icon={ArrowLeft} />
+        Team files reach the managers above the owner
       </li>
       <li className="flex items-center gap-2">
         <Lock className="size-4 shrink-0 text-personal" aria-hidden />
-        Personal files stay with their owner
+        Personal files stay with the owner
       </li>
       <li className="flex items-center gap-2">
         <span className="rounded-sm bg-corporate px-1.5 text-xs font-medium text-white" aria-hidden>
           3
         </span>
-        Files that the selected person gets from this colleague
+        Files from this colleague
       </li>
     </>
   );
 }
+
+const STACKED = '(max-width: 1023px)';
 
 export function AccessScreen() {
   const people = usePeople();
@@ -63,12 +77,18 @@ export function AccessScreen() {
     () => (selected && people.data ? relationsTo(selected.id, people.data) : new Map()),
     [selected, people.data],
   );
-  const contributions = useMemo(() => {
-    const counts = new Map<string, number>();
+  const granted = useMemo(() => {
+    const entries = new Map<string, AccessEntry[]>();
     for (const entry of access.data ?? [])
-      counts.set(entry.granted_by, (counts.get(entry.granted_by) ?? 0) + 1);
-    return counts;
+      entries.set(entry.granted_by, [...(entries.get(entry.granted_by) ?? []), entry]);
+    return entries;
   }, [access.data]);
+  const details = useRef<HTMLDivElement>(null);
+  const select = (id: string) => {
+    window.history.replaceState(null, '', `${pathname}?person=${id}`);
+    // On a narrow screen the details stand below the chart, where a change would go unnoticed.
+    if (window.matchMedia(STACKED).matches) details.current?.scrollIntoView({ block: 'start' });
+  };
   const team = useMemo(() => {
     const mine = (person: Person) => ['self', 'below'].includes(relationToSelf.get(person.id) ?? '');
     return (people.data ?? []).filter((person) => person.is_active && mine(person));
@@ -96,8 +116,11 @@ export function AccessScreen() {
       <ul className="flex flex-wrap gap-x-6 gap-y-1 px-8 pb-3 text-sm text-ink-soft max-md:hidden">
         <Rules />
       </ul>
-      <details className="px-4 pb-3 text-sm text-ink-soft md:hidden">
-        <summary className="cursor-pointer py-1 font-medium text-ink">How access works</summary>
+      <details className="group px-4 pb-3 text-sm text-ink-soft md:hidden">
+        <summary className="flex cursor-pointer list-none items-center gap-1 py-1 font-medium text-ink">
+          How access works
+          <ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden />
+        </summary>
         <ul className="mt-1 grid gap-1">
           <Rules />
         </ul>
@@ -109,15 +132,17 @@ export function AccessScreen() {
               people={people.data}
               selectedId={selected.id}
               relations={relations}
-              contributions={contributions}
-              onSelect={(id) => window.history.replaceState(null, '', `${pathname}?person=${id}`)}
+              granted={granted}
+              onSelect={select}
             />
           ) : (
             <SkeletonRows label="Loading the organisation" />
           )}
         </section>
         {selected && me.data ? (
-          <Inspector person={selected} me={me.data} access={access} explained={explained} />
+          <div ref={details} className="flex shrink-0">
+            <Inspector person={selected} me={me.data} access={access} explained={explained} />
+          </div>
         ) : null}
       </div>
       {requesting ? (

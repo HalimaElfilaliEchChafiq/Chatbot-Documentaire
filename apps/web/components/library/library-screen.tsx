@@ -8,6 +8,7 @@ import { Button } from '~/components/ui/button';
 import { Input } from '~/components/ui/field';
 import { PageHeader } from '~/components/ui/page-header';
 import { Segmented } from '~/components/ui/segmented';
+import { SCOPE_ICON } from '~/components/ui/scope';
 import { EmptyState, ErrorState, SkeletonRows } from '~/components/ui/states';
 import { SourcePanel } from '~/components/viewer/source-panel';
 import type { Scope } from '~/lib/api/client';
@@ -77,6 +78,7 @@ export function LibraryScreen() {
             options={FILTERS.map((value) => ({
               value,
               label: value === 'all' ? 'All' : SCOPE_LABEL[value],
+              icon: value === 'all' ? undefined : SCOPE_ICON[value],
               count: value === 'all' ? all.length : all.filter((document) => document.scope === value).length,
             }))}
           />

@@ -2,10 +2,9 @@ import { ArrowRight, PencilLine, SearchX } from 'lucide-react';
 import Link from 'next/link';
 
 import { Button } from '~/components/ui/button';
-import { SCOPE_ICON, SCOPE_TEXT } from '~/components/ui/scope';
+import { ScopeText } from '~/components/ui/scope';
 import type { Scope } from '~/lib/api/client';
-import { cn } from '~/lib/cn';
-import { SCOPE_LABEL, SCOPES } from '~/lib/format';
+import { SCOPES } from '~/lib/format';
 
 export type Searchable = Record<Scope, number>;
 
@@ -24,11 +23,9 @@ export function Refusal({ searchable, onRephrase }: RefusalProps) {
             <ul className="mt-2 flex flex-wrap gap-x-6 gap-y-1">
               <li className="text-ink-soft">Your search covers</li>
               {SCOPES.map((scope) => {
-                const Icon = SCOPE_ICON[scope];
                 return (
                   <li key={scope} className="flex items-center gap-1.5">
-                    <Icon className={cn('size-3.5', SCOPE_TEXT[scope])} aria-hidden />
-                    <span className="text-ink-soft">{SCOPE_LABEL[scope]}</span>
+                    <ScopeText scope={scope} />
                     <span className="font-medium tabular-nums">{searchable[scope]}</span>
                   </li>
                 );
@@ -39,7 +36,7 @@ export function Refusal({ searchable, onRephrase }: RefusalProps) {
       </div>
       <div className="border-t py-3 pr-4 pl-12">
         <p className="text-ink-soft">
-          Try the words that the document itself would use, or ask your manager who holds this information.
+          Try the words that the document itself would use, or ask your manager who to contact.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           {onRephrase ? (

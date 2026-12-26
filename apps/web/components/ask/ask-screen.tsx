@@ -23,7 +23,6 @@ type Selection = { turn: string; citation: Citation; sentence: string | null; vi
 // Within this distance of the end the page follows the answer while it is written.
 const FOLLOW_PX = 120;
 
-/** Answers belong to the person they were written for, so changing that person starts an empty page. */
 /** Why the reader may open the source. */
 function Reason({ documentId }: { documentId: string }) {
   const source = useDocuments().data?.find(({ id }) => id === documentId);
@@ -35,6 +34,7 @@ function Reason({ documentId }: { documentId: string }) {
   );
 }
 
+/** Answers belong to the person they were written for, so changing that person starts an empty page. */
 export function AskScreen() {
   const me = useMe();
   return <AskSession key={me.data?.viewing_as?.id ?? 'self'} />;
@@ -160,7 +160,7 @@ function ConversationView({
             onClick={() => downloadText('orgrag-conversation.md', toMarkdown(turns))}
           >
             <Download />
-            Export
+            Export conversation
           </Button>
         </div>
       ) : null}

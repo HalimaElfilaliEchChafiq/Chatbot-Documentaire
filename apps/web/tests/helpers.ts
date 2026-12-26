@@ -24,6 +24,7 @@ export const citation = (number: number, extra: Partial<Citation> = {}): Citatio
   page: 3,
   t_start: null,
   t_end: null,
+  cues: [],
   boxes: [],
   quote: 'The limit is 40.',
   relevance: 0.9,

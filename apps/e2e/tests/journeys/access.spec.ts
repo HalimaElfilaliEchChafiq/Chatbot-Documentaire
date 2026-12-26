@@ -66,7 +66,7 @@ test('an administrator views the company as somebody else, read-only', async ({ 
   await expect(page.getByRole('link', { name: 'Admin' })).toHaveCount(0);
 
   await page.getByRole('link', { name: 'Library' }).click();
-  await expect(page.getByText('Depth camera evaluation')).toBeVisible();
+  await expect(page.getByRole('row', { name: /Depth camera evaluation/i })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Upload' })).toHaveCount(0);
   await expect(page.getByRole('radio', { name: /Personal/ })).toHaveText(/^Personal\s*0$/);
 

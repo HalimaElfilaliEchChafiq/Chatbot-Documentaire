@@ -72,7 +72,8 @@ export function Shell({ children }: { children: ReactNode }) {
           <CommandPalette isAdmin={isAdmin} />
           <nav aria-label="Main" className="grid gap-0.5 p-2">
             {DESTINATIONS.filter((item) => !item.adminOnly || isAdmin).map(({ href, label, icon: Icon }) => {
-              const active = pathname.startsWith(href);
+              // A stored question is marked in the list below, so "Ask" stands for a new one.
+              const active = href === '/ask' ? pathname === href : pathname.startsWith(href);
               return (
                 <Link
                   key={href}

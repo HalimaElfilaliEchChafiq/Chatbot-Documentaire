@@ -32,7 +32,7 @@ function heading(rule: Rule, name: string, isReader: boolean): { title: string; 
   if (rule === 'owner') {
     return {
       title: isReader ? 'Owned by you' : `Owned by ${name}`,
-      why: 'The owner can always open their own files.',
+      why: isReader ? 'You can always open your own files.' : 'An owner can always open their own files.',
     };
   }
   return {
@@ -67,7 +67,7 @@ function Entries({ entries }: { entries: AccessEntry[] }) {
           return (
             <li key={entry.document_id} className="flex min-h-8 items-center gap-2.5 py-1">
               <Icon className={cn('size-3.5 shrink-0', SCOPE_TEXT[entry.scope])} aria-hidden />
-              <span className="min-w-0 flex-1 truncate">{entry.title}</span>
+              <span className="line-clamp-2 min-w-0 flex-1">{entry.title}</span>
               <span className="shrink-0 text-xs text-ink-faint">{mediaKind(entry.media_type)}</span>
             </li>
           );
@@ -94,9 +94,9 @@ export function Inspector({ person, me, access, explained }: InspectorProps) {
   return (
     <aside
       aria-label={`Access of ${person.full_name}`}
-      className="flex shrink-0 flex-col border-l bg-surface max-lg:border-t max-lg:border-l-0 lg:w-96"
+      className="flex w-full flex-col border-l bg-surface max-lg:border-t max-lg:border-l-0 lg:w-96"
     >
-      <div className="border-b p-5">
+      <div className="border-b p-5 max-md:px-4">
         <div className="flex items-center gap-3">
           <Avatar name={person.full_name} className="size-10 text-sm" />
           <div className="min-w-0">
@@ -148,7 +148,7 @@ export function Inspector({ person, me, access, explained }: InspectorProps) {
             if (entries.length === 0) return null;
             const { title, why } = heading(rule, firstName, isReader);
             return (
-              <section key={rule} className="border-b px-5 py-4 last:border-0">
+              <section key={rule} className="border-b px-5 py-4 last:border-0 max-md:px-4">
                 <h3 className="flex items-baseline justify-between font-semibold">
                   {title}
                   <span className="font-mono text-sm font-normal text-ink-faint">{entries.length}</span>
