@@ -6,7 +6,7 @@ from typing import Any
 from orgrag.core.config import Settings
 
 MAX_PAIR_TOKENS = 640
-GPU_BATCH = 32
+GPU_BATCH = 16
 CPU_BATCH = 8
 
 

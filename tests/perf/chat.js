@@ -5,8 +5,8 @@ import exec from 'k6/execution';
 import http from 'k6/http';
 import { Rate, Trend } from 'k6/metrics';
 
-const AUTH = __ENV.AUTH_URL || 'http://host.docker.internal:59999';
-const API = __ENV.API_URL || 'http://host.docker.internal:8100';
+const AUTH = __ENV.AUTH_URL || 'http://auth:9999';
+const API = __ENV.API_URL || 'http://api:8000';
 const PASSWORD = __ENV.DEMO_PASSWORD || 'northwind-demo';
 const PEOPLE = JSON.parse(open('../../corpus/people.json')).map(({ name }) =>
   name.toLowerCase().replace(' ', '.'),
@@ -57,6 +57,9 @@ export default function (tokens) {
   const event = /event: done\r?\ndata: (.*)/.exec(response.body || '');
   const succeeded = check(response, { 'answer completed': () => documents.status === 200 && event !== null });
   failures.add(!succeeded);
+  if (!succeeded) {
+    console.error(`library: ${documents.status} ${documents.error}, chat: ${response.status} ${response.error}`);
+  }
   if (event) {
     const { timings } = JSON.parse(event[1]);
     if (timings.first_token_s) firstToken.add(timings.first_token_s);

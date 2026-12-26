@@ -12,6 +12,8 @@ from orgrag.eval.compare import graphics_memory, say
 from orgrag.eval.provenance import provenance
 
 K6_IMAGE = "grafana/k6:2.4.0"
+# Inside the network of the stack, so that the port forwarding of Docker Desktop is not measured.
+NETWORK = "orgrag_default"
 
 
 def main() -> None:
@@ -25,7 +27,7 @@ def main() -> None:
     password = os.environ.get("ORGRAG_DEMO_PASSWORD", "northwind-demo")
     with tempfile.TemporaryDirectory() as folder:
         command = [
-            "docker", "run", "--rm", "--user", "0", "--add-host", "host.docker.internal:host-gateway",
+            "docker", "run", "--rm", "--user", "0", "--network", NETWORK,
             "-v", f"{repository}:/repository:ro", "-v", f"{folder}:/results",
             "-e", f"DURATION={options.duration}", "-e", f"DEMO_PASSWORD={password}",
             K6_IMAGE, "run", "--quiet", "/repository/tests/perf/chat.js",

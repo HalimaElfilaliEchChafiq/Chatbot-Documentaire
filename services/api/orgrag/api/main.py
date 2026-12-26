@@ -30,10 +30,12 @@ from orgrag.retrieval.rerank import Reranker
 from orgrag.retrieval.search import Retriever
 
 
-async def warm_up(embedder: Embedder, model: LanguageModel) -> None:
+async def warm_up(embedder: Embedder, reranker: Reranker, model: LanguageModel) -> None:
     """Load the models, so that the first question does not wait for them."""
     try:
         await embedder.query("Ready?")
+        if reranker.enabled:
+            await reranker.score("Ready?", ["Ready."])
         async for _ in model.stream([{"role": "user", "content": "Ready?"}], 1):
             pass
     except (httpx.HTTPError, ModelError) as error:
@@ -52,7 +54,7 @@ def _lifespan(settings: Settings) -> Callable[[FastAPI], AbstractAsyncContextMan
             embedder, model = Embedder(settings, http), create_model(settings, http)
             answerer = Answerer(settings, Retriever(settings, database, embedder, reranker), model)
             app.state.services = Services(settings, database, TokenVerifier(settings, http), answerer)
-            warming = asyncio.create_task(warm_up(embedder, model))
+            warming = asyncio.create_task(warm_up(embedder, reranker, model))
             yield
             warming.cancel()
         await database.close()
