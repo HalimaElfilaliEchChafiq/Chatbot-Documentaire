@@ -97,6 +97,18 @@ type Source = { number: number; quote: string };
 export const evidenceOf = (answer: string, { number, quote }: Source) =>
   supportingSentence(quote, claimOf(answer, number));
 
+/** A quoted table row without its column marks: the first cell names the row. */
+export function readable(quote: string): string {
+  if (!/^\|.*\|$/.test(quote.trim())) return quote;
+  const [name, ...cells] = quote
+    .trim()
+    .slice(1, -1)
+    .split('|')
+    .map((cell) => cell.trim())
+    .filter(Boolean);
+  return cells.length > 0 ? `${name}: ${cells.join(', ')}` : (name ?? quote);
+}
+
 export type Moment = { start: number; end: number | null };
 
 /** When the supporting sentence of a recording is spoken. Without a sentence, when the whole passage is. */

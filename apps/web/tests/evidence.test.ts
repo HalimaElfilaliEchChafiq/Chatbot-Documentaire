@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { citationsLast, claimOf, momentOf, rangesOf, supportingSentence } from '~/lib/evidence';
+import { citationsLast, claimOf, momentOf, rangesOf, readable, supportingSentence } from '~/lib/evidence';
 
 import { citation } from './helpers';
 
@@ -111,5 +111,17 @@ describe('the moment of a cited sentence', () => {
     expect(momentOf(spoken, null)).toEqual({ start: 52, end: 70 });
     expect(momentOf(spoken, 'Never said.')).toEqual({ start: 52, end: 70 });
     expect(momentOf(citation(2), 'The limit is 40.')).toBeNull();
+  });
+});
+
+describe('a quote in the list of sources', () => {
+  it('reads a table row as text', () => {
+    expect(readable('| Brakes | fail, rear right pad worn to 2 mm |')).toBe(
+      'Brakes: fail, rear right pad worn to 2 mm',
+    );
+  });
+
+  it('leaves a sentence as it is', () => {
+    expect(readable('The limit is 40.')).toBe('The limit is 40.');
   });
 });

@@ -7,7 +7,7 @@ import { Skeleton } from '~/components/ui/states';
 import { useNotify } from '~/components/ui/toast';
 import type { Citation } from '~/lib/api/client';
 import { cn } from '~/lib/cn';
-import { evidenceOf } from '~/lib/evidence';
+import { evidenceOf, readable } from '~/lib/evidence';
 import { citationPlace } from '~/lib/format';
 import type { Turn } from '~/lib/hooks/use-chat';
 
@@ -62,7 +62,7 @@ function Sources({
                 </span>
                 {quotes.get(citation.number) ? (
                   <span className="mt-0.5 line-clamp-2 text-ink-soft">
-                    &ldquo;{quotes.get(citation.number)}&rdquo;
+                    &ldquo;{readable(quotes.get(citation.number) ?? '')}&rdquo;
                   </span>
                 ) : null}
               </span>
