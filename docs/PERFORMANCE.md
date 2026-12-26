@@ -16,11 +16,11 @@ This page explains where the time and the memory go. [RESULTS.md](RESULTS.md) ho
 
 | Stage               |               Processor |             Graphics card | Factor |
 | ------------------- | ----------------------: | ------------------------: | -----: |
-| Reading PDFs        |   0.97 pages per second |     2.95 pages per second |    3.0 |
-| Transcribing speech |     9.9 times real time |      45.9 times real time |    4.6 |
-| Embedding           | 1.5 passages per second |  63.3 passages per second |   42.2 |
-| Reranking           | 2.9 passages per second | 126.0 passages per second |   43.4 |
-| Writing answers     |  16.6 tokens per second |    70.3 tokens per second |    4.2 |
+| Reading PDFs        |   0.98 pages per second |     2.97 pages per second |    3.0 |
+| Transcribing speech |     9.9 times real time |      47.1 times real time |    4.8 |
+| Embedding           | 2.0 passages per second |  63.4 passages per second |   31.7 |
+| Reranking           | 3.0 passages per second | 127.6 passages per second |   42.5 |
+| Writing answers     |  16.4 tokens per second |    66.5 tokens per second |    4.1 |
 
 Reading PDFs misses the target of 5 pages per second. Docling finds the layout and the tables of every page before it takes the text, and the measurement includes scanned pages, which need text recognition. A plain text extractor would do less work, but it loses tables, headings and scans.
 
@@ -45,7 +45,12 @@ The steps that shortened the wait:
 
 ## Graphics memory
 
-With all models loaded and ten people asking, the peak was 6,361 MiB of 8,151 MiB. This leaves about 1.7 GB for other programs. Transcription loads its model only while a recording is processed.
+| Situation                                     |      Peak | Free of 8,151 MiB |
+| --------------------------------------------- | --------: | ----------------: |
+| Ten people ask at the same time               | 6,361 MiB |         1,790 MiB |
+| Files are processed while the browser records | 7,544 MiB |           607 MiB |
+
+The worker keeps only one kind of reading model loaded, uses whole-number weights for speech, and frees everything after a minute without work. Processing files still leaves little room, because the models that answer questions stay loaded at the same time. On a card with less memory, set a smaller language model with `ORGRAG_GPU_LLM_MODEL`.
 
 ## Web pages
 
