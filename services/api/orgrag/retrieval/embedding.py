@@ -12,8 +12,8 @@ from orgrag.core.config import Settings
 
 DIMENSIONS = 1024
 BATCH = 32
-# The longest passage has 420 tokens. A larger context only reserves graphics memory.
-CONTEXT_TOKENS = 1024
+# A passage has at most 420 words, which fit in this context in any language. More only reserves graphics memory.
+CONTEXT_TOKENS = 2048
 QUERY_INSTRUCTION = "Instruct: Given a question about company documents, retrieve passages that answer it\nQuery: "
 
 
