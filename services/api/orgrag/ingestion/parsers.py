@@ -1,5 +1,6 @@
 """Turns files into blocks: Docling for documents and images, faster-whisper for speech."""
 
+import sys
 from collections.abc import Callable
 from functools import lru_cache
 from pathlib import Path
@@ -126,11 +127,20 @@ def _whisper(device: str, model: str) -> Any:
 
 
 def release_models() -> None:
-    """Free the speech model, so that its video memory is available to the language model again."""
+    """Free the layout and speech models, so that their video memory is available to the language model again."""
     import gc
 
     _whisper.cache_clear()
+    _converter.cache_clear()
     gc.collect()
+    release_video_memory()
+
+
+def release_video_memory() -> None:
+    """Return memory that PyTorch keeps for later to the graphics card."""
+    torch = sys.modules.get("torch")
+    if torch is not None and torch.cuda.is_available():
+        torch.cuda.empty_cache()
 
 
 def group_words(words: list[tuple[float, float, str]], limit: float = SEGMENT_SECONDS) -> list[Block]:

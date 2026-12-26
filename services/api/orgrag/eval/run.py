@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+import gc
 import json
 import sys
 import tempfile
@@ -19,6 +20,7 @@ from orgrag.eval.provenance import provenance
 from orgrag.eval.stats import Estimate, percentile
 from orgrag.generation.answer import Answerer
 from orgrag.generation.llm import create_model
+from orgrag.ingestion.parsers import release_models, release_video_memory
 from orgrag.retrieval.embedding import Embedder
 from orgrag.retrieval.rerank import Reranker
 from orgrag.retrieval.search import Retriever
@@ -97,6 +99,7 @@ async def evaluate(settings: Settings, repository: Path, judge_model: str) -> di
             say(f"leakage: {leaks}")
             await dataset.empty(admin)
             passages = await dataset.load_corpus(admin, repository / "corpus", settings, Worker(settings, system, http))
+            release_models()
             say(f"corpus loaded: {passages} passages")
 
             questions = dataset.load_questions(repository / "evaluation" / "gold.json")
@@ -113,7 +116,12 @@ async def evaluate(settings: Settings, repository: Path, judge_model: str) -> di
             replies = await quality.collect_replies(
                 Answerer(settings, retriever, create_model(settings, http)), questions
             )
-            await http.post(f"{settings.ollama_url}/api/generate", json={"model": settings.llm_model, "keep_alive": 0})
+            # The judge needs the memory of everything that answered.
+            del retriever, deep, reranker
+            gc.collect()
+            release_video_memory()
+            for model in (settings.llm_model, settings.embed_model):
+                await http.post(f"{settings.ollama_url}/api/generate", json={"model": model, "keep_alive": 0})
             await quality.judge(http, settings, judge_model, replies)
         finally:
             await admin.close()

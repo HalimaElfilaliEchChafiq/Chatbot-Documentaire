@@ -51,7 +51,6 @@ def transcription(files: Sequence[Path], device: str) -> dict[str, Any]:
     for path in files:
         seconds += parse_speech(path, device, "", lambda _: None).duration_s or 0
     rate = seconds / (time.perf_counter() - started)
-    release_models()
     return {"rate": round(rate, 1), "unit": "times real time", "amount": round(seconds)}
 
 
@@ -137,6 +136,7 @@ def main() -> None:
         row: dict[str, Any] = {"stage": name}
         for device in DEVICES:
             row[device] = measure(device)
+            release_models()
         row["speedup"] = round(row["cuda"]["rate"] / row["cpu"]["rate"], 1)
         say(json.dumps(row))
         rows.append(row)
