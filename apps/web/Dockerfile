@@ -12,7 +12,9 @@ FROM node:24.24.0-alpine3.25
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0
 WORKDIR /app
 # The runtime needs Node only. Removing the package managers also removes their known vulnerabilities.
-RUN apk upgrade --no-cache && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /opt/yarn*
+# One more try after a pause, because a short network failure would stop the whole build.
+RUN (apk upgrade --no-cache || (sleep 15 && apk upgrade --no-cache)) \
+  && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /opt/yarn*
 COPY --from=build --chown=node:node /repo/apps/web/.next/standalone ./
 COPY --from=build --chown=node:node /repo/apps/web/.next/static apps/web/.next/static
 COPY --from=build --chown=node:node /repo/apps/web/public apps/web/public
