@@ -21,7 +21,7 @@ Measured on synthetic company documents in English. The ranges are 95 percent co
 | Question                                              | OrgRAG           | Compared with                                                   |
 | ----------------------------------------------------- | ---------------- | --------------------------------------------------------------- |
 | Did a hostile search find a protected passage?        | 0 of 760         | 760 of 760 with the access rules switched off                   |
-| Is the right document among the first 5 results?      | 96% (87 to 99)   | Keywords 80%, embeddings 94%, both fused 91%                    |
+| Which share of the right documents is in the first 5? | 96% (87 to 99)   | Keywords 80%, embeddings 94%, both fused 91%                    |
 | How high does the right document rank (MRR at 10)?    | 0.934            | Keywords 0.659, embeddings 0.838, both fused 0.747              |
 | Do the cited passages support every statement?        | 96% (87 to 99)   | 54 answers, checked by a second language model                  |
 | Does the assistant refuse when nothing is documented? | 100% (78 to 100) | 14 questions                                                    |
