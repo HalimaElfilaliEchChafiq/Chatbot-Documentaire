@@ -123,13 +123,17 @@ def model_selection(report: Row, calibration: Row | None) -> str:
     return "\n".join(lines)
 
 
-def performance(stages: Row, load: Row | None) -> str:
-    """Write the speed report."""
-    lines = ["# Speed", "", "## Processor against graphics card", ""]
-    lines += table(["Stage", "Processor", "Graphics card", "Factor"], [
+def stage_table(stages: Row) -> list[str]:
+    """Compare each stage on the processor and on the graphics card."""
+    return table(["Stage", "Processor", "Graphics card", "Factor"], [
         [row["stage"], f"{row['cpu']['rate']} {row['cpu']['unit']}", f"{row['cuda']['rate']} {row['cuda']['unit']}",
          row["speedup"]] for row in stages["stages"]
     ])  # fmt: skip
+
+
+def performance(stages: Row, load: Row | None) -> str:
+    """Write the speed report."""
+    lines = ["# Speed", "", "## Processor against graphics card", "", *stage_table(stages)]
     lines += [origin(stages["origin"]), ""]
     if load:
         lines += [f"## {load['users']} people at the same time", ""]
@@ -150,6 +154,50 @@ def performance(stages: Row, load: Row | None) -> str:
     return "\n".join(lines)
 
 
+def results(reports: dict[str, Row | None]) -> str:
+    """List every published number with the baseline it is compared with and the run it comes from."""
+    lines = [
+        "# Results", "",
+        "`orgrag-publish` writes this page from the reports. Ranges are 95 percent bootstrap intervals. The questions, "
+        "documents and recordings are synthetic, so read the differences between methods rather than the absolute "
+        "values.", "",
+    ]  # fmt: skip
+    if quality := reports["rag_eval"]:
+        leaks, found = quality["leakage"], {row["name"]: row for row in quality["retrieval"]}
+        keyword, dense, chosen = (found[name] for name in ("Keyword only (BM25)", "Meaning only (embeddings)",
+                                                           "Hybrid with reranker"))  # fmt: skip
+        lines += ["## Access and answers", ""]
+        lines += table(["Measure", "Result", "Compared with"], [
+            ["Hostile searches that found a protected passage", f"{leaks['leaks']} of {leaks['queries']}",
+             f"{leaks['leaks_without_rules']} of {leaks['queries']} without the access rules"],
+            ["Recall at 5", share(chosen["recall_at_5"]),
+             f"keywords {share(keyword['recall_at_5'])}, embeddings {share(dense['recall_at_5'])}"],
+            ["MRR at 10", f"{chosen['mrr_at_10']['value']:.3f}",
+             f"keywords {keyword['mrr_at_10']['value']:.3f}, embeddings {dense['mrr_at_10']['value']:.3f}"],
+            *([f"{row['name']}: {row['meaning'][0].lower()}{row['meaning'][1:].rstrip('.')}", share(row["result"]),
+               f"{row['result']['n']} questions"] for row in quality["answers"]),
+        ])  # fmt: skip
+        lines += [origin(quality), "Report: [rag_eval.md](../reports/rag_eval.md).", ""]
+    if load := reports["load_test"]:
+        lines += ["## Speed under load", ""]
+        lines += table(["Measure", "Median", "p95"], [
+            ["Time to first word", f"{load['first_token_s']['med']:.2f} s", f"{load['first_token_s']['p(95)']:.2f} s"],
+            ["Complete answer", f"{load['answer_s']['med']:.2f} s", f"{load['answer_s']['p(95)']:.2f} s"],
+        ])  # fmt: skip
+        lines += [
+            f"{load['users']} people asked questions at the same time. {origin(load['origin'])}",
+            "Report: [performance.md](../reports/performance.md).", "",
+        ]  # fmt: skip
+    if stages := reports["performance"]:
+        lines += ["## Processor against graphics card", "", *stage_table(stages), origin(stages["origin"]),
+                  "Report: [performance.md](../reports/performance.md).", ""]  # fmt: skip
+    if selection := reports["model_selection"]:
+        lines += ["## Model comparisons", "", "Report: [model_selection.md](../reports/model_selection.md).", ""]
+        lines += [f"- **{SECTIONS[key][0]}.** {origin(value['origin'])}" for key, value in selection.items()]
+        lines += [""]
+    return "\n".join(lines)
+
+
 def main() -> None:
     """Command-line entry point: orgrag-publish."""
     parser = argparse.ArgumentParser(prog="orgrag-publish")
@@ -166,6 +214,8 @@ def main() -> None:
     if stages := read("performance.json"):
         text = performance(stages, read("load_test.json"))
         (reports / "performance.md").write_text(text, encoding="utf-8", newline="\n")
+    raw = {name: read(f"{name}.json") for name in ("rag_eval", "load_test", "performance", "model_selection")}
+    (reports.parent / "docs" / "RESULTS.md").write_text(results(raw), encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":
