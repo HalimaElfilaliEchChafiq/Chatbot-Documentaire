@@ -10,12 +10,22 @@ const COMMON = new Set(
 );
 const MIN_SHARED = 2;
 
-/** Puts source numbers after the punctuation, as in printed text: "95 Nm [1]." becomes "95 Nm.[1]". */
+const CODE = /(`[^`]*`)/;
+const LATE_CITATION = /((?:\s*\[\d{1,2}\])+)([.,;:!?])(?!\d)/g;
+
+/** Puts source numbers after the punctuation, as in printed text: "95 Nm [1]." becomes "95 Nm.[1]". Code stays. */
 export const citationsLast = (text: string) =>
-  text.replace(
-    /((?:\s*\[\d{1,2}\])+)([.,;:!?])(?!\d)/g,
-    (_, cited: string, mark: string) => `${mark}${cited.replace(/\s+/g, '')}`,
-  );
+  text
+    .split(CODE)
+    .map((part, index) =>
+      index % 2 === 1
+        ? part
+        : part.replace(
+            LATE_CITATION,
+            (_, cited: string, mark: string) => `${mark}${cited.replace(/\s+/g, '')}`,
+          ),
+    )
+    .join('');
 
 export const sentences = (text: string) =>
   text
@@ -23,12 +33,14 @@ export const sentences = (text: string) =>
     .map((sentence) => sentence.trim())
     .filter(Boolean);
 
-/** The words that carry meaning. Numbers always count, because a figure is what a reader checks first. */
+const isFigure = (term: string) => /^\d/.test(term);
+
+/** The words that carry meaning, and every figure in one piece, so that "1,500" and "1500" are the same. */
 const terms = (text: string) =>
   new Set(
-    (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter(
-      (word) => /\d/.test(word) || (word.length > 2 && !COMMON.has(word)),
-    ),
+    (text.toLowerCase().match(/\d+(?:[.,]\d+)*|[\p{L}\p{N}]+/gu) ?? [])
+      .map((term) => (isFigure(term) ? term.replaceAll(',', '') : term))
+      .filter((term) => /\d/.test(term) || (term.length > 2 && !COMMON.has(term))),
   );
 
 /** The statements of an answer that point to one source. */
@@ -39,31 +51,49 @@ export function claimOf(answer: string, number: number): string {
     .replace(CITED, '');
 }
 
-/** The sentences of a passage. A question is kept together with the sentence that answers it, as in a meeting. */
+/** The sentences of a passage. Questions are kept together with the sentence that answers them, as in a meeting. */
 function statements(passage: string): string[] {
-  const parts = sentences(passage);
-  return parts.flatMap((part, index) => {
-    if (parts[index - 1]?.endsWith('?')) return [];
-    const reply = part.endsWith('?') ? parts[index + 1] : undefined;
-    if (!reply) return [part];
-    const start = passage.indexOf(part);
-    return [passage.slice(start, passage.indexOf(reply, start + part.length) + reply.length)];
-  });
+  const found: string[] = [];
+  let start = -1;
+  let end = 0;
+  for (const part of sentences(passage)) {
+    const at = passage.indexOf(part, end);
+    end = at + part.length;
+    if (start < 0) start = at;
+    if (part.endsWith('?')) continue;
+    found.push(passage.slice(start, end));
+    start = -1;
+  }
+  if (start >= 0) found.push(passage.slice(start, end));
+  return found;
 }
 
-/** The sentence closest to the claim, or null when none is clearly about it. */
+/**
+ * The sentence closest to the claim, or null when none is clearly about it. Figures decide first: a sentence with
+ * another figure would seem to contradict the answer.
+ */
 export function supportingSentence(passage: string, claim: string): string | null {
   const wanted = terms(claim);
-  let best: string | null = null;
-  let bestScore = 0;
+  const needsFigure = [...wanted].some(isFigure);
+  let best: { sentence: string; figures: number; score: number } | null = null;
   for (const sentence of statements(passage)) {
     const own = terms(sentence);
-    const shared = [...own].filter((word) => wanted.has(word)).length;
-    const score = shared / Math.sqrt(own.size || 1);
-    if (shared >= MIN_SHARED && score > bestScore) [best, bestScore] = [sentence, score];
+    const shared = [...own].filter((term) => wanted.has(term));
+    const figures = shared.filter(isFigure).length;
+    if (shared.length < MIN_SHARED || (needsFigure && figures === 0)) continue;
+    const score = shared.length / Math.sqrt(own.size);
+    if (!best || figures > best.figures || (figures === best.figures && score > best.score)) {
+      best = { sentence, figures, score };
+    }
   }
-  return best;
+  return best?.sentence ?? null;
 }
+
+type Source = { number: number; quote: string };
+
+/** The sentence of a source that supports what the answer says with its number. */
+export const evidenceOf = (answer: string, { number, quote }: Source) =>
+  supportingSentence(quote, claimOf(answer, number));
 
 type Place = { node: Text; offset: number };
 

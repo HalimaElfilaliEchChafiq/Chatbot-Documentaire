@@ -21,19 +21,19 @@ export function Refusal({ searchable, onRephrase }: RefusalProps) {
         <div className="min-w-0 flex-1">
           <p className="text-lg font-semibold">No answer in the documents you can open</p>
           {searchable ? (
-            <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1">
-              <dt className="text-ink-soft">Searched</dt>
+            <ul className="mt-2 flex flex-wrap gap-x-6 gap-y-1">
+              <li className="text-ink-soft">Your search covers</li>
               {SCOPES.map((scope) => {
                 const Icon = SCOPE_ICON[scope];
                 return (
-                  <div key={scope} className="flex items-center gap-1.5">
+                  <li key={scope} className="flex items-center gap-1.5">
                     <Icon className={cn('size-3.5', SCOPE_TEXT[scope])} aria-hidden />
-                    <dt className="text-ink-soft">{SCOPE_LABEL[scope]}</dt>
-                    <dd className="font-mono">{searchable[scope]}</dd>
-                  </div>
+                    <span className="text-ink-soft">{SCOPE_LABEL[scope]}</span>
+                    <span className="font-mono">{searchable[scope]}</span>
+                  </li>
                 );
               })}
-            </dl>
+            </ul>
           ) : null}
         </div>
       </div>
@@ -52,7 +52,7 @@ export function Refusal({ searchable, onRephrase }: RefusalProps) {
           {total > 0 ? (
             <Button size="sm" variant="quiet" asChild>
               <Link href="/library">
-                See the {total} documents you can open
+                {total === 1 ? 'See the document you can open' : `See the ${total} documents you can open`}
                 <ArrowRight />
               </Link>
             </Button>

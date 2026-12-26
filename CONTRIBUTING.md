@@ -41,3 +41,7 @@ On macOS and Linux, load the settings with `source scripts/environment.sh`.
 - Icons come from Lucide.
 - Text is English, plain and free of emojis.
 - Python passes `ruff` and `mypy --strict`. TypeScript is strict and has no `any`.
+
+## Database changes
+
+Each file in `db/migrations` runs once per database. Until the 1.0.0 release, these files describe the first schema and may change; after a change, start again with `docker compose down -v`. From 1.0.0 on, a released file never changes: add a file with the next number.

@@ -21,19 +21,24 @@ const PdfSource = dynamic(() => import('./pdf-source'), {
 export type SourceDocument = Pick<LibraryDocument, 'id' | 'title' | 'scope' | 'media_type'>;
 
 /**
- * `claim` is the statement that the source supports. `visit` counts how often a citation was chosen, so that choosing the same one again returns to
+ * `sentence` is the part of the passage that supports the answer. `visit` counts how often a citation was chosen, so that choosing the same one again returns to
  * its place.
  */
-type SourceProps = { document: SourceDocument; citation?: Citation; claim?: string; visit?: number };
+type SourceProps = {
+  document: SourceDocument;
+  citation?: Citation;
+  sentence?: string | null;
+  visit?: number;
+};
 const COVERS_PAGE = '(width < 64rem)';
 
 /** Shows the original document in the form that suits its type, opened at the cited place. */
-export function SourceContent({ document, citation, claim = '', visit = 0 }: SourceProps) {
+export function SourceContent({ document, citation, sentence = null, visit = 0 }: SourceProps) {
   const key = `${document.id}:${citation?.chunk_id ?? ''}:${visit}`;
   if (document.media_type === 'application/pdf')
-    return <PdfSource key={key} document={document} citation={citation} claim={claim} />;
+    return <PdfSource key={key} document={document} citation={citation} sentence={sentence} />;
   if (/^(audio|video)\//.test(document.media_type)) {
-    return <MediaSource key={key} document={document} citation={citation} claim={claim} />;
+    return <MediaSource key={key} document={document} citation={citation} sentence={sentence} />;
   }
   return (
     <>
@@ -41,14 +46,14 @@ export function SourceContent({ document, citation, claim = '', visit = 0 }: Sou
         // eslint-disable-next-line @next/next/no-img-element -- served by the API behind the session, not optimisable
         <img src={fileUrl(document.id)} alt={document.title} className="min-h-64 w-full border-b bg-sunken" />
       ) : null}
-      <TextSource key={key} document={document} citation={citation} claim={claim} />
+      <TextSource key={key} document={document} citation={citation} sentence={sentence} />
     </>
   );
 }
 
 type SourcePanelProps = SourceProps & { onClose: () => void; children?: ReactNode };
 
-export function SourcePanel({ document, citation, claim, visit, onClose, children }: SourcePanelProps) {
+export function SourcePanel({ document, citation, sentence, visit, onClose, children }: SourcePanelProps) {
   const panel = useRef<HTMLElement>(null);
   const covering = useMediaQuery(COVERS_PAGE);
   useOverlay(panel, covering);
@@ -82,7 +87,7 @@ export function SourcePanel({ document, citation, claim, visit, onClose, childre
       </header>
       {children}
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <SourceContent document={document} citation={citation} claim={claim} visit={visit} />
+        <SourceContent document={document} citation={citation} sentence={sentence} visit={visit} />
       </div>
     </aside>
   );

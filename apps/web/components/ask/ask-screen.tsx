@@ -8,7 +8,7 @@ import { Button } from '~/components/ui/button';
 import { ErrorState, Skeleton } from '~/components/ui/states';
 import { SourcePanel } from '~/components/viewer/source-panel';
 import type { Citation } from '~/lib/api/client';
-import { claimOf } from '~/lib/evidence';
+import { evidenceOf } from '~/lib/evidence';
 import { downloadText, toMarkdown } from '~/lib/export';
 import { useConversation, useDocuments, useMe } from '~/lib/hooks/queries';
 import { toTurns, type Turn, useChat } from '~/lib/hooks/use-chat';
@@ -18,7 +18,7 @@ import { Composer } from './composer';
 import { Introduction } from './introduction';
 import { TurnView } from './turn';
 
-type Selection = { turn: string; citation: Citation; claim: string; visit: number };
+type Selection = { turn: string; citation: Citation; sentence: string | null; visit: number };
 // Within this distance of the end the page follows the answer while it is written.
 const FOLLOW_PX = 120;
 
@@ -91,7 +91,7 @@ function ConversationView({
       setSelection((current) => ({
         turn: turn.key,
         citation,
-        claim: claimOf(turn.text, citation.number),
+        sentence: evidenceOf(turn.text, citation),
         visit: (current?.visit ?? 0) + 1,
       })),
     [],
@@ -103,11 +103,13 @@ function ConversationView({
     const count = (scope: string) => ready?.filter((document) => document.scope === scope).length ?? 0;
     return ready && { personal: count('personal'), team: count('team'), corporate: count('corporate') };
   }, [documents]);
-  const [draft, setDraft] = useState({ key: 0, text: '' });
-  const rephrase = useCallback(
-    (question: string) => setDraft((current) => ({ key: current.key + 1, text: question })),
-    [],
-  );
+  const [draft, setDraft] = useState('');
+  const field = useRef<HTMLTextAreaElement>(null);
+  const rephrase = useCallback((question: string) => {
+    // Words that are already in the field are worth more than the earlier question.
+    setDraft((current) => (current.trim() ? current : question));
+    field.current?.focus();
+  }, []);
 
   const scroller = useRef<HTMLDivElement>(null);
   const end = useRef<HTMLDivElement>(null);
@@ -127,8 +129,9 @@ function ConversationView({
   const composer = (
     <>
       <Composer
-        key={draft.key}
-        draft={draft.text}
+        ref={field}
+        text={draft}
+        onText={setDraft}
         busy={chat.busy}
         followUp={count > 0}
         onAsk={askAgain}
@@ -203,7 +206,7 @@ function ConversationView({
             media_type: selection.citation.media_type,
           }}
           citation={selection.citation}
-          claim={selection.claim}
+          sentence={selection.sentence}
           visit={selection.visit}
           onClose={() => setSelection(null)}
         />

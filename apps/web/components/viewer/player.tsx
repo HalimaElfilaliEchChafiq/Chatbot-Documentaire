@@ -1,13 +1,15 @@
 'use client';
 
-import { Pause, Play } from 'lucide-react';
-import { type RefObject, useState } from 'react';
+import { Maximize, Pause, Play } from 'lucide-react';
+import { type KeyboardEvent, type RefObject, useState } from 'react';
 
 import { cn } from '~/lib/cn';
 import { formatTime } from '~/lib/format';
 
 const SPEEDS = [1, 1.25, 1.5, 2];
 const STEP_SECONDS = 0.1;
+const JUMP_SECONDS = 5;
+const JUMPS: Record<string, number> = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 };
 
 export type MediaElement = HTMLVideoElement & HTMLAudioElement;
 
@@ -34,6 +36,18 @@ export function Player({ ref, kind, src, title, citedAt, time, onTime }: PlayerP
     if (!media) return;
     if (media.paused) media.play().catch(() => undefined);
     else media.pause();
+  };
+  const moveTo = (seconds: number) => {
+    const target = Math.min(Math.max(seconds, 0), duration);
+    if (ref.current) ref.current.currentTime = target;
+    onTime(target);
+  };
+  // Dragging is precise. The arrow keys jump, because single steps would take minutes.
+  const jump = (event: KeyboardEvent) => {
+    const direction = JUMPS[event.key];
+    if (!direction) return;
+    event.preventDefault();
+    moveTo(time + direction * JUMP_SECONDS);
   };
   const changeSpeed = () => {
     const next = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length] ?? 1;
@@ -96,11 +110,8 @@ export function Player({ ref, kind, src, title, citedAt, time, onTime }: PlayerP
               max={duration || 1}
               step={STEP_SECONDS}
               value={Math.min(time, duration || 1)}
-              onChange={(event) => {
-                const seconds = Number(event.target.value);
-                if (ref.current) ref.current.currentTime = seconds;
-                onTime(seconds);
-              }}
+              onKeyDown={jump}
+              onChange={(event) => moveTo(Number(event.target.value))}
               className="absolute inset-0 scrubber w-full"
             />
           </div>
@@ -113,6 +124,16 @@ export function Player({ ref, kind, src, title, citedAt, time, onTime }: PlayerP
           >
             {speed}x
           </button>
+          {kind === 'video' ? (
+            <button
+              type="button"
+              aria-label="Full screen"
+              onClick={() => void ref.current?.requestFullscreen()}
+              className="grid size-7 shrink-0 place-items-center rounded-sm transition-colors hover:bg-night-soft focus-visible:outline-highlight"
+            >
+              <Maximize className="size-4" aria-hidden />
+            </button>
+          ) : null}
         </div>
       )}
       {citedAt !== null && !failed ? (

@@ -7,7 +7,7 @@ import { Skeleton } from '~/components/ui/states';
 import { useNotify } from '~/components/ui/toast';
 import type { Citation } from '~/lib/api/client';
 import { cn } from '~/lib/cn';
-import { claimOf, supportingSentence } from '~/lib/evidence';
+import { evidenceOf } from '~/lib/evidence';
 import { citationPlace } from '~/lib/format';
 import type { Turn } from '~/lib/hooks/use-chat';
 
@@ -27,13 +27,7 @@ function Sources({
 }) {
   // What each source says, in its own words, so that a reader can judge it without opening it.
   const quotes = useMemo(
-    () =>
-      new Map(
-        turn.citations.map(({ number, quote }) => [
-          number,
-          supportingSentence(quote, claimOf(turn.text, number)),
-        ]),
-      ),
+    () => new Map(turn.citations.map((citation) => [citation.number, evidenceOf(turn.text, citation)])),
     [turn.citations, turn.text],
   );
   const scopes = [...new Set(turn.citations.map((citation) => citation.scope))];

@@ -11,6 +11,7 @@ describe('citationsLast', () => {
     expect(citationsLast('It is 95 Nm [1]. Test it [2][3], then stop [4]')).toBe(
       'It is 95 Nm.[1] Test it,[2][3] then stop [4]',
     );
+    expect(citationsLast('Read `limits[1].max` first [2].')).toBe('Read `limits[1].max` first.[2]');
   });
 });
 
@@ -33,6 +34,27 @@ describe('supportingSentence', () => {
     const talk = 'They stopped twice. How many arms can the team do in a week? About 12 arms a week. Thanks.';
     expect(supportingSentence(talk, 'The service team can do about 12 arms per week.')).toBe(
       'How many arms can the team do in a week? About 12 arms a week.',
+    );
+  });
+
+  it('collects several questions before their answer and leaves the next sentence out', () => {
+    const talk = 'How many arms? How long? The team can do about 12 arms a week. The team was asked twice.';
+    expect(supportingSentence(talk, 'The team can do 12 arms a week.')).toBe(
+      'How many arms? How long? The team can do about 12 arms a week.',
+    );
+    expect(supportingSentence('Any surprises? Did the torque test fail?', 'The torque test failed.')).toBe(
+      'Any surprises? Did the torque test fail?',
+    );
+  });
+
+  it('never points to a sentence with another figure', () => {
+    const limits =
+      'The torque limit for the wrist is 40 Nm. The torque limit is 95 Nm for the shoulder, elbow and base joints ' +
+      'when the arm carries its full rated payload.';
+    expect(supportingSentence(limits, 'The torque limit is 95 Nm.')).toMatch(/95 Nm/);
+    expect(supportingSentence(limits, 'The torque limit is 70 Nm.')).toBeNull();
+    expect(supportingSentence('Up to 1,500 euros need approval.', 'Costs of 1500 euros need approval.')).toBe(
+      'Up to 1,500 euros need approval.',
     );
   });
 

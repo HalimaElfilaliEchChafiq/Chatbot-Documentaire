@@ -10,10 +10,10 @@ import { usePassages } from '~/lib/hooks/queries';
 import { Marked } from './marked';
 import type { SourceDocument } from './source-panel';
 
-type TextSourceProps = { document: SourceDocument; citation?: Citation; claim: string };
+type TextSourceProps = { document: SourceDocument; citation?: Citation; sentence: string | null };
 
 /** The extracted text of a document, with the cited sentence marked. */
-export function TextSource({ document, citation, claim }: TextSourceProps) {
+export function TextSource({ document, citation, sentence }: TextSourceProps) {
   const { data, error, refetch } = usePassages(document.id);
   const reveal = useCallback((node: HTMLElement | null) => node?.scrollIntoView({ block: 'center' }), []);
   if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
@@ -36,7 +36,7 @@ export function TextSource({ document, citation, claim }: TextSourceProps) {
               <h3 className="mb-1 text-sm font-medium text-ink-faint">{passage.section}</h3>
             ) : null}
             <p className="leading-6 whitespace-pre-wrap">
-              {cited ? <Marked text={passage.content} claim={claim} /> : passage.content}
+              {cited ? <Marked text={passage.content} sentence={sentence} /> : passage.content}
             </p>
           </section>
         );

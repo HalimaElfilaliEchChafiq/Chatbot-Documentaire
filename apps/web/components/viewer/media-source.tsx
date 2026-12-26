@@ -16,14 +16,24 @@ import type { SourceDocument } from './source-panel';
 // A player stops at the nearest frame, which can lie just before the requested second.
 const SEEK_TOLERANCE = 0.25;
 
-type MediaSourceProps = { document: SourceDocument; citation?: Citation; claim: string };
+type MediaSourceProps = { document: SourceDocument; citation?: Citation; sentence: string | null };
 
 /** A player that starts at the cited moment, with the transcript below as a way to move around. */
-export function MediaSource({ document, citation, claim }: MediaSourceProps) {
+export function MediaSource({ document, citation, sentence }: MediaSourceProps) {
   const player = useRef<MediaElement>(null);
   const [time, setTime] = useState(citation?.t_start ?? 0);
   const { data, error, refetch } = usePassages(document.id);
-  const passages = useMemo(() => data && withoutRepetition(data), [data]);
+  // The cited passage keeps a repeated sentence when that is the evidence.
+  const passages = useMemo(
+    () =>
+      data &&
+      withoutRepetition(data).map((passage, index) =>
+        passage.id === citation?.chunk_id && sentence && !passage.content.includes(sentence)
+          ? (data[index] ?? passage)
+          : passage,
+      ),
+    [data, citation, sentence],
+  );
   // Passages overlap by a sentence. The one that started last is being spoken.
   const speaking = passages?.findLast(({ t_start }) => (t_start ?? 0) <= time + SEEK_TOLERANCE)?.id;
   const seek = (seconds: number) => {
@@ -71,7 +81,7 @@ export function MediaSource({ document, citation, claim }: MediaSourceProps) {
                 <span className="pt-0.5 font-mono text-xs text-accent">{formatTime(start)}</span>
                 <span className="leading-6">
                   {passage.id === citation?.chunk_id ? (
-                    <Marked text={passage.content} claim={claim} />
+                    <Marked text={passage.content} sentence={sentence} />
                   ) : (
                     passage.content
                   )}
