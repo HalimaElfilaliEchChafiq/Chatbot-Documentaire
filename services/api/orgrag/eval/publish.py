@@ -68,6 +68,14 @@ def speech(rows: Sequence[Row]) -> list[str]:
     ])  # fmt: skip
 
 
+def serving(rows: Sequence[Row]) -> list[str]:
+    """Compare servers for the language model."""
+    return table(["Server", "Reading the prompt", "Writing the answer", "Graphics memory"], [
+        [row["name"], f"{row['prompt_tokens_per_s']:.0f} tokens per s", f"{row['reply_tokens_per_s']:.0f} tokens per s",
+         f"{row['memory_mib']} MiB"] for row in rows
+    ])  # fmt: skip
+
+
 def documents(rows: Sequence[Row]) -> list[str]:
     """Compare ways to read documents."""
     return table(["Reader", "Wrong words, PDFs", "Wrong words, scans", "Table rows kept", "Pages per s", "Memory"], [
@@ -76,6 +84,28 @@ def documents(rows: Sequence[Row]) -> list[str]:
         for row in rows
     ])  # fmt: skip
 
+
+DECISIONS = {
+    "embeddings": "**In use: Qwen3-Embedding 0.6B.** The intervals overlap, so the rule points to the smallest model, "
+    "EmbeddingGemma. It is not used because its licence adds a use policy, while Qwen3-Embedding is under Apache 2.0. "
+    "BGE-M3 is equally free and ranks the first hit higher. The reranker decides the final order, so that advantage "
+    "does not reach the answer.",
+    "rerankers": "**In use: bge-reranker-v2-m3.** No candidate meets the limit of 150 ms on this computer, so the rule "
+    "names no winner. The fastest one is used, and with 30 candidates instead of 50. The other two take several times "
+    "as long for differences inside the intervals.",
+    "language": "**In use with a graphics card: Qwen3.5 4B.** Qwen3.5 9B handles the most questions, but its "
+    "first word comes too late, because it does not fit in graphics memory next to the other models. "
+    "Gemma 4 E4B handles the same share as Qwen3.5 4B, which starts sooner and uses less memory.",
+    "speech": "**In use: Whisper large-v3-turbo on a graphics card, Whisper small on a processor.** On the processor, "
+    "no model reaches 20 times real time, and the fastest one is used. Qwen3-ASR was not measured, so nothing here "
+    "says how it compares.",
+    "documents": "**In use: Docling.** PaddleOCR-VL makes the fewest mistakes, so the rule points to it. It is not "
+    "used because it needs about ten seconds per page and 2 GB of graphics memory that the language model needs. "
+    "Scans are therefore read less accurately than they could be. MinerU was not measured.",
+    "serving": "**In use: Ollama.** The llama.cpp server is faster by less than the margin of the rule. "
+    "It also uses less graphics memory, so it is the better choice for a smaller card. "
+    "`ORGRAG_LLM_PROVIDER=openai` connects to it.",
+}
 
 SECTIONS: dict[str, tuple[str, str, Callable[[Sequence[Row]], list[str]]]] = {
     "embeddings": (
@@ -109,6 +139,12 @@ SECTIONS: dict[str, tuple[str, str, Callable[[Sequence[Row]], list[str]]]] = {
         "compared with the text they were made from. Page numbers and footers are ignored.",
         documents,
     ),
+    "serving": (
+        "Server for the language model",
+        "Rule: Ollama stays, unless the llama.cpp server writes at least 20 percent faster. Both load the same file of "
+        "Qwen3.5 4B with the same context.",
+        serving,
+    ),
 }
 
 
@@ -132,7 +168,8 @@ def model_selection(report: Row, calibration: Row | None) -> str:
     lines = ["# Model selection", "", "Each rule was fixed before the measurement. Intervals are 95 percent.", ""]
     for key, (title, rule, render) in SECTIONS.items():
         if key in report:
-            lines += [f"## {title}", "", rule, "", *render(report[key]["rows"]), origin(report[key]["origin"]), ""]
+            lines += [f"## {title}", "", rule, "", *render(report[key]["rows"]), DECISIONS[key], "",
+                      origin(report[key]["origin"]), ""]  # fmt: skip
     if calibration:
         lines += threshold(calibration)
     return "\n".join(lines)

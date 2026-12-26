@@ -36,6 +36,7 @@ The judge comes from another model family than the answers, so it does not grade
 | Reranking  | Qwen3-Reranker 0.6B   | `e61197ed4502` | Apache 2.0                       |
 | Reranking  | mxbai-rerank-large-v2 | `ca7e1ee484c3` | Apache 2.0                       |
 | Speech     | Parakeet TDT 0.6B v3  | `541d1f99c6b0` | CC BY 4.0                        |
+| Documents  | PaddleOCR-VL 1.8      | `7ce6ff8e4aac` | Apache 2.0                       |
 
 ## Where the files are
 
