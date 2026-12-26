@@ -17,12 +17,13 @@ from typing import Any
 import httpx
 
 from orgrag.core.config import Settings, get_settings
-from orgrag.eval.compare import graphics_memory, say
+from orgrag.eval.compare import free_graphics_memory, graphics_memory, say
 from orgrag.eval.provenance import provenance
 from orgrag.eval.speed import MIN_WORDS, PROMPT_WORDS, REPLY_TOKENS, ROUNDS, ollama
 from orgrag.eval.stats import percentile
 
 START_SECONDS = 120
+COPY = "orgrag-serving-test"
 NANOSECONDS = 1e9
 
 type Timing = tuple[float, float]
@@ -66,12 +67,14 @@ def row(name: str, ask: Callable[[str], Timing], prompts: Sequence[str]) -> dict
 
 
 def with_ollama(settings: Settings, prompts: Sequence[str]) -> dict[str, Any]:
-    """Measure Ollama."""
+    """Measure Ollama with a copy of the model without its image part, which the application does not load either."""
+    digest = model_file(settings).name.replace("-", ":")
+    ollama(settings, "/api/create", {"model": COPY, "files": {"model.gguf": digest}, "stream": False})
     options = {"temperature": 0, "num_ctx": settings.llm_context, "num_predict": REPLY_TOKENS}
 
     def ask(prompt: str) -> Timing:
         reply = ollama(settings, "/api/generate", {
-            "model": settings.llm_model, "prompt": prompt, "raw": True, "stream": False, "options": options,
+            "model": COPY, "prompt": prompt, "raw": True, "stream": False, "options": options,
         })  # fmt: skip
         return (
             reply["prompt_eval_count"] / reply["prompt_eval_duration"] * NANOSECONDS,
@@ -79,7 +82,8 @@ def with_ollama(settings: Settings, prompts: Sequence[str]) -> dict[str, Any]:
         )
 
     result = row("Ollama", ask, prompts)
-    ollama(settings, "/api/generate", {"model": settings.llm_model, "keep_alive": 0})
+    free_graphics_memory(settings)
+    httpx.request("DELETE", f"{settings.ollama_url}/api/delete", json={"model": COPY}).raise_for_status()
     return result
 
 
@@ -128,7 +132,7 @@ def main() -> None:
     )
     words = " ".join(part for part in text.split("\n\n") if len(part.split()) > MIN_WORDS).split()
     prompts = excerpts(words)
-    ollama(settings, "/api/generate", {"model": settings.embed_model, "keep_alive": 0})
+    free_graphics_memory(settings)
     rows = [with_ollama(settings, prompts), with_llama_server(settings, options.llama_server, prompts)]
     say(json.dumps(rows))
     path = options.repository / "reports" / "model_selection.json"

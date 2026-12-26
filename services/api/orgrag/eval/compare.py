@@ -47,6 +47,7 @@ RERANKERS = {
 }
 LANGUAGE_MODELS = ("qwen3.5:9b", "gemma4:e4b", "qwen3.5:4b")
 CANDIDATES = 50
+UNLOAD_SECONDS = 60
 DEPTH = 10
 
 
@@ -63,6 +64,20 @@ def graphics_memory() -> int:
         return int(subprocess.run(query, check=True, capture_output=True, text=True).stdout)  # noqa: S603
     except (FileNotFoundError, subprocess.CalledProcessError):
         return 0
+
+
+def free_graphics_memory(settings: Settings) -> None:
+    """Unload every model that Ollama still holds, so that each measurement starts from the same state."""
+    loaded = httpx.get(f"{settings.ollama_url}/api/ps", timeout=60).raise_for_status().json()["models"]
+    for model in loaded:
+        body = {"model": model["name"], "keep_alive": 0}
+        httpx.post(f"{settings.ollama_url}/api/generate", json=body, timeout=60).raise_for_status()
+    deadline = time.monotonic() + UNLOAD_SECONDS
+    while loaded and time.monotonic() < deadline:
+        time.sleep(0.5)
+        loaded = httpx.get(f"{settings.ollama_url}/api/ps", timeout=60).raise_for_status().json()["models"]
+    if loaded:
+        raise RuntimeError("Ollama did not unload its models.")
 
 
 def gain(passages: Sequence[Passage], question: Question) -> float:
@@ -308,6 +323,7 @@ def main() -> None:
     options = parser.parse_args()
     origin = provenance(options.repository)
     settings = get_settings().model_copy(update={"db_name": dataset.EVALUATION_DATABASE})
+    free_graphics_memory(settings)
     result = asyncio.run(compare(settings, options.repository, options.parts))
     if "speech" in options.parts:
         result["speech"] = speech(options.repository / "corpus")

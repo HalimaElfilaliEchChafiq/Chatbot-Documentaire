@@ -10,7 +10,7 @@ from typing import Any
 import httpx
 
 from orgrag.core.config import Settings, get_settings
-from orgrag.eval.compare import graphics_memory, say
+from orgrag.eval.compare import free_graphics_memory, graphics_memory, say
 from orgrag.eval.dataset import SUFFIX
 from orgrag.eval.provenance import provenance
 from orgrag.eval.stats import percentile
@@ -112,6 +112,7 @@ def main() -> None:
     repository = parser.parse_args().repository
     origin = provenance(repository)
     settings = get_settings()
+    free_graphics_memory(settings)
     corpus = repository / "corpus"
     manifest = json.loads((corpus / "manifest.json").read_text(encoding="utf-8"))
 
