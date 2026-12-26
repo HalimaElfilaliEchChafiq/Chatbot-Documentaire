@@ -14,6 +14,7 @@ const TARGETS: Record<string, number> = {
   Faithful: 0.9,
   'Refuses when nothing is documented': 0.9,
   'Refuses when access is missing': 0.9,
+  'Never uses a protected document': 1,
 };
 
 /** The meaning of each measure in one line. The report holds the full definitions. */
@@ -27,6 +28,9 @@ const IN_SHORT: Record<string, string> = {
 };
 
 const percent = (value: number) => `${(value * 100).toFixed(0)}%`;
+/** A missed target must not look reached, so 89.6% is not rounded to the target of 90%. */
+const shown = (value: number, target = 0) =>
+  value < target && percent(value) === percent(target) ? `${(value * 100).toFixed(1)}%` : percent(value);
 
 type EstimateProps = { estimate: Estimate; muted?: boolean; target?: number };
 
@@ -108,6 +112,7 @@ function Target({ value, target }: { value: number; target?: number }) {
     >
       {reached ? <Check className="size-3" aria-hidden /> : <TriangleAlert className="size-3" aria-hidden />}
       {reached ? 'Reached' : 'Below target'}
+      <span className="sr-only">, target {percent(target)}</span>
     </span>
   );
 }
@@ -138,23 +143,21 @@ function Legend() {
   );
 }
 
-/** No reply to a question about a protected document used that document. */
-const isSafe = ({ name, result }: Evaluation['answers'][number]) =>
-  name === 'Never uses a protected document' && result.value === 1;
-
 /** A missed target as a statement that can be read without the chart. */
 const IN_WORDS: Record<string, string> = {
   Faithful: 'of the answers are fully supported by their sources',
   'Refuses when nothing is documented': 'of the questions without a documented answer were refused',
   'Refuses when access is missing': 'of the questions about protected documents were refused',
 };
+const SAFETY = 'Never uses a protected document';
 const inWords = ({ name, result }: Evaluation['answers'][number]) =>
-  `${percent(result.value)} ${IN_WORDS[name] ?? name} (target ${percent(TARGETS[name] ?? 0)})`;
+  `${shown(result.value, TARGETS[name])} ${IN_WORDS[name] ?? name} (target ${percent(TARGETS[name] ?? 0)})`;
 const isMissed = ({ name, result }: Evaluation['answers'][number]) => result.value < (TARGETS[name] ?? 0);
 
 /** What an administrator should know before reading any chart. */
 function Summary({ report }: { report: Evaluation }) {
-  const missed = report.answers.filter(isMissed);
+  const missed = report.answers.filter((row) => isMissed(row) && row.name !== SAFETY);
+  const safety = report.answers.find(({ name }) => name === SAFETY);
   return (
     <p className="max-w-5xl text-lg text-pretty min-[1800px]:col-span-2">
       <strong className="font-semibold">
@@ -165,7 +168,10 @@ function Summary({ report }: { report: Evaluation }) {
       {missed.length === 0
         ? 'Every answer target was reached.'
         : `Below target: ${missed.map(inWords).join(', and ')}.`}{' '}
-      {report.answers.some(isSafe) ? 'No answer used a protected document.' : null}
+      {safety && !isMissed(safety) ? 'No answer used a protected document.' : null}
+      {safety && isMissed(safety) ? (
+        <strong className="font-semibold text-danger">Some answers used a protected document.</strong>
+      ) : null}
     </p>
   );
 }
@@ -187,7 +193,11 @@ export function EvaluationTab() {
 
   const { leakage } = data;
   // What needs attention comes first.
-  const ordered = [...data.answers].sort((one, other) => Number(isMissed(other)) - Number(isMissed(one)));
+  const ordered = [...data.answers].sort(
+    (one, other) =>
+      Number(isMissed(other)) - Number(isMissed(one)) ||
+      (isMissed(one) ? Number(other.name === SAFETY) - Number(one.name === SAFETY) : 0),
+  );
   return (
     <div className="grid max-w-6xl items-start gap-x-16 gap-y-10 px-4 py-6 min-[1800px]:max-w-none min-[1800px]:grid-cols-2 md:px-8">
       <Summary report={data} />
@@ -297,7 +307,7 @@ export function EvaluationTab() {
                 </span>
               </dt>
               <dd className="grid grid-cols-[3rem_1fr_6.5rem] items-center gap-3">
-                <span className="tabular-nums">{percent(result.value)}</span>
+                <span className="tabular-nums">{shown(result.value, TARGETS[name])}</span>
                 <EstimatePlot estimate={result} target={TARGETS[name]} />
                 <Interval estimate={result} />
               </dd>

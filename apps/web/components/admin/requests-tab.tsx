@@ -19,13 +19,11 @@ import { RequestStatus } from './request-status';
 const OPEN_AT_MOST = 3;
 
 /** A new colleague starts with the corporate files of everyone above, so with those of the manager and upwards. */
-function FirstDocuments({ request, line, open }: { request: AccessRequest; line: string[]; open: boolean }) {
+function FirstDocuments({ request, line, open }: { request: AccessRequest; line: Person[]; open: boolean }) {
   const { data } = useAccess(request.manager_id, true);
   if (!data) return null;
   const files = data.filter(({ scope, rule }) => scope === 'corporate' && rule !== 'reports_to_you');
-  const sharers = [...new Set(files.map(({ granted_by_name: name }) => name))].sort(
-    (one, other) => line.indexOf(one) - line.indexOf(other),
-  );
+  const sharers = line.filter(({ id }) => files.some(({ granted_by: sharer }) => sharer === id));
   return (
     <details open={open} className="group mt-3">
       <summary className="flex w-fit cursor-pointer list-none items-center gap-2 font-medium text-ink">
@@ -37,12 +35,12 @@ function FirstDocuments({ request, line, open }: { request: AccessRequest; line:
         />
       </summary>
       <dl className="mt-2 grid gap-y-2 pl-6 text-sm">
-        {sharers.map((name) => (
-          <div key={name} className="grid gap-x-4 md:grid-cols-[9rem_1fr]">
+        {sharers.map(({ id: sharerId, full_name: name }) => (
+          <div key={sharerId} className="grid gap-x-4 md:grid-cols-[9rem_1fr]">
             <dt className="font-medium text-ink">{name}</dt>
             <dd className="text-pretty">
               {files
-                .filter(({ granted_by_name: sharer }) => sharer === name)
+                .filter(({ granted_by: sharer }) => sharer === sharerId)
                 .map(({ document_id: id, title }) => (
                   <span key={id} className="mr-5 inline-block">
                     {title ?? 'A file whose title you may not see'}
@@ -156,11 +154,7 @@ export function RequestsTab() {
               <div className="min-w-72 flex-1 text-ink-soft">
                 <Line above={above} name={request.full_name} />
                 {request.status === 'pending' ? (
-                  <FirstDocuments
-                    request={request}
-                    line={above.map(({ full_name: name }) => name)}
-                    open={waiting <= OPEN_AT_MOST}
-                  />
+                  <FirstDocuments request={request} line={above} open={waiting <= OPEN_AT_MOST} />
                 ) : null}
                 {request.note ? <p className="mt-2 text-sm">Note: {request.note}</p> : null}
               </div>

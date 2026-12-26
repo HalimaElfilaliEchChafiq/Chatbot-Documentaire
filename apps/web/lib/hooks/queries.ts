@@ -20,7 +20,12 @@ export const useDocuments = () =>
   useQuery({ queryKey: ['documents'], queryFn: () => api<LibraryDocument[]>('/documents') });
 /** Questions that the reader's own documents answer. */
 export const useSuggestions = () =>
-  useQuery({ queryKey: ['suggestions'], queryFn: () => api<Suggestion[]>('/chat/suggestions') });
+  useQuery({
+    queryKey: ['suggestions'],
+    queryFn: () => api<Suggestion[]>('/chat/suggestions'),
+    // A document may have been deleted or made personal since the last visit.
+    staleTime: 0,
+  });
 export const useConversations = (enabled = true) =>
   useQuery({ queryKey: ['conversations'], queryFn: () => api<Conversation[]>('/conversations'), enabled });
 export const useAccess = (personId: string | undefined, allowed: boolean) =>
