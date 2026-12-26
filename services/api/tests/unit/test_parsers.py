@@ -1,6 +1,7 @@
 """Turning converted documents and transcripts into blocks. The heavy converters are replaced, their output is not."""
 
 import sys
+from functools import lru_cache
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
@@ -157,3 +158,34 @@ def test_only_one_kind_of_reading_model_stays_loaded(monkeypatch: pytest.MonkeyP
     parsers.parse(tmp_path / "report.pdf", "application/pdf", "cuda", "", lambda _: None)
 
     assert released == [{"speech": False}, {"layout": False}]
+
+
+def test_the_processor_keeps_both_kinds_of_reading_models(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    released: list[dict[str, bool]] = []
+    parsed = parsers.ParsedDocument([Block("Text")])
+    monkeypatch.setattr(parsers, "release_models", lambda **kinds: released.append(kinds))
+    monkeypatch.setattr(parsers, "parse_speech", lambda *_: parsed)
+    monkeypatch.setattr(parsers, "parse_document", lambda *_: parsed)
+
+    parsers.parse(tmp_path / "meeting.mp3", "audio/mpeg", "cpu", "", lambda _: None)
+    parsers.parse(tmp_path / "report.pdf", "application/pdf", "cpu", "", lambda _: None)
+
+    assert released == []
+
+
+def test_releasing_one_kind_of_model_keeps_the_other(monkeypatch: pytest.MonkeyPatch) -> None:
+    speech, layout = lru_cache(object), lru_cache(object)
+    emptied: list[bool] = []
+    monkeypatch.setattr(parsers, "_whisper", speech)
+    monkeypatch.setattr(parsers, "converter", layout)
+    monkeypatch.setattr(parsers, "release_video_memory", lambda: emptied.append(True))
+    speech()
+    layout()
+
+    parsers.release_models(speech=False)
+    assert (speech.cache_info().currsize, layout.cache_info().currsize) == (1, 0)
+    parsers.release_models(speech=False)
+    assert emptied == [True], "nothing was loaded, so there was nothing to free"
+    layout()
+    parsers.release_models(layout=False)
+    assert (speech.cache_info().currsize, layout.cache_info().currsize) == (0, 1)

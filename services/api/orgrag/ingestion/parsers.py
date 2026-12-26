@@ -216,14 +216,16 @@ def parse_speech(path: Path, device: str, model: str, progress: Progress) -> Par
 
 def parse(path: Path, media_type: str, device: str, whisper_model: str, progress: Progress) -> ParsedDocument:
     """Parse any supported file, or raise `UnreadableFileError`."""
-    # The card also holds the models that answer questions, so only one kind of reading model stays loaded.
+    # A graphics card also holds the models that answer questions, so only one kind of reading model stays loaded there.
+    crowded = device == "cuda"
     if media_type.startswith(("audio/", "video/")):
-        release_models(speech=False)
+        if crowded:
+            release_models(speech=False)
         parsed = parse_speech(path, device, whisper_model, progress)
         problem = "No speech was found in this recording."
     else:
         readers = {"text/plain": parse_text, "text/csv": parse_table}
-        if media_type not in readers:
+        if crowded and media_type not in readers:
             release_models(layout=False)
         parsed = readers[media_type](path) if media_type in readers else parse_document(path, device)
         problem = "No text was found in this file."
