@@ -66,7 +66,7 @@ AGENTS.md
 .claude/
 .mission/
 
-# Demo video, its sources and raw measurements. docs/RESULTS.md holds the published figures.
+# Local media and raw measurements. docs/RESULTS.md holds the published figures.
 /reports/*
 !/reports/.gitkeep
 /docs/demo/

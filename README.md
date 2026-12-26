@@ -10,8 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://halima-elfilali-portfolio.netlify.app/projects/orgrag"><img alt="The org chart shows which documents a person can open and why" src="docs/screenshots/access.png" width="860"></a><br>
-  <a href="https://halima-elfilali-portfolio.netlify.app/projects/orgrag">Watch the 3-minute demo</a>
+  <img alt="The org chart shows which documents a person can open and why" src="docs/screenshots/access.png" width="860">
 </p>
 
 ## Results at a glance
