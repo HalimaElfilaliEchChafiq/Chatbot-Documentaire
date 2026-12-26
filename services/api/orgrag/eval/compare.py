@@ -286,6 +286,8 @@ async def compare(settings: Settings, repository: Path, parts: Sequence[str]) ->
     async with httpx.AsyncClient() as http:
         comparison = Comparison(settings, database, admin, http)
         try:
+            if {"embeddings", "rerankers", "language"} & set(parts):
+                await dataset.require_corpus(database, questions)
             if "embeddings" in parts:
                 result["embeddings"] = await comparison.embeddings(answerable)
             if "rerankers" in parts:

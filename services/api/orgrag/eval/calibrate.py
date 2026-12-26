@@ -37,6 +37,7 @@ async def calibrate(settings: Settings, repository: Path) -> dict[str, Any]:
     rows = []
     async with httpx.AsyncClient() as http:
         try:
+            await dataset.require_corpus(database, questions)
             reranker = Reranker(settings)
             reranker.load()
             retriever = Retriever(settings, database, Embedder(settings, http), reranker)

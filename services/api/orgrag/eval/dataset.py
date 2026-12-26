@@ -5,6 +5,7 @@ import io
 import json
 import re
 import shutil
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -15,7 +16,8 @@ import asyncpg
 
 from orgrag.core.auth import Identity
 from orgrag.core.config import Settings
-from orgrag.ingestion.files import detect_type
+from orgrag.core.db import Database
+from orgrag.ingestion.files import detect_type, stored_name
 from orgrag.retrieval.search import Passage
 from orgrag.worker import Worker
 
@@ -116,6 +118,14 @@ async def empty(admin: "asyncpg.Connection[asyncpg.Record]") -> None:
     await admin.execute("truncate app.people, app.documents, app.chunks, app.jobs, app.audit_log cascade")
 
 
+async def require_corpus(database: Database, questions: Sequence[Question]) -> None:
+    """Stop when the people who ask see no passages. Without this check an empty database scores zero everywhere."""
+    for key in sorted({question.asker for question in questions}):
+        async with database.session(identity(key)) as connection:
+            if not await connection.fetchval("select exists (select from app.chunks)"):
+                raise RuntimeError(f"{key} sees no passages. Run orgrag-evaluate first: it loads the corpus.")
+
+
 async def load_corpus(
     admin: "asyncpg.Connection[asyncpg.Record]", corpus: Path, settings: Settings, worker: Worker
 ) -> int:
@@ -137,7 +147,7 @@ async def load_corpus(
             raise RuntimeError(f"unsupported file {source.name}")
         folder = settings.files_dir / str(document_id(entry["slug"]))
         folder.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source, folder / source.name)
+        shutil.copyfile(source, folder / stored_name(file_type.media_type))
         await admin.execute(
             """insert into app.documents (id, owner_id, owner_path, title, filename, scope, media_type, size_bytes,
                                           sha256)
