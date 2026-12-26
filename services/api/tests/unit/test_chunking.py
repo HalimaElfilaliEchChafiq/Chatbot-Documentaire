@@ -78,3 +78,34 @@ def test_nothing_in_nothing_out() -> None:
 
 def test_box_dictionary_is_rounded() -> None:
     assert Box(1, 0.123456, 0, 1, 0.99999).as_dict() == {"page": 1, "l": 0.1235, "t": 0, "r": 1, "b": 1.0}
+
+
+def test_a_table_is_split_exactly_at_the_limit() -> None:
+    rows = [f"| {number} | v |" for number in range(4)]  # Five tokens each, and the header has fifteen.
+    header = "| k | v |\n|---|---|"
+    size = count_tokens(header)
+    parts = chunk_blocks([Block("\n".join([header, *rows]), keep_whole=True)], max_tokens=size + 10)
+    assert [part.content for part in parts] == ["\n".join([header, *rows[:2]]), "\n".join([header, *rows[2:]])]
+
+
+def test_a_chunk_may_be_exactly_as_long_as_the_limit() -> None:
+    text = "One two three. Four five six. Seven eight nine."
+    assert [chunk.content for chunk in chunk_blocks([Block(text)], max_tokens=8, overlap_tokens=0)] == [
+        "One two three. Four five six.", "Seven eight nine.",
+    ]  # fmt: skip
+    # The overlap takes a sentence only when all of it fits, and never pushes the next one over the limit.
+    assert chunk_blocks([Block(text)], max_tokens=8, overlap_tokens=4)[1].content == "Four five six. Seven eight nine."
+    assert chunk_blocks([Block(text)], max_tokens=8, overlap_tokens=3)[1].content == "Seven eight nine."
+
+
+def test_a_new_section_starts_without_overlap() -> None:
+    first, second = chunk_blocks([Block("One two.", section="A"), Block("Three four.", section="B")])
+    assert (first.content, first.section, second.content, second.section) == ("One two.", "A", "Three four.", "B")
+
+
+def test_speech_segments_and_tables_are_not_cut_into_sentences() -> None:
+    spoken = Block("Good morning. We start.", t_start=0.0, t_end=3.0)
+    assert [chunk.content for chunk in chunk_blocks([spoken, spoken], max_tokens=6)] == ["Good morning. We start."] * 2
+    table = Block("| a | b |\n|---|---|\n| 1 | 2 |", keep_whole=True)
+    (chunk,) = chunk_blocks([Block("Before."), table, Block("After.")])
+    assert chunk.content == f"Before.\n{table.text}\nAfter."

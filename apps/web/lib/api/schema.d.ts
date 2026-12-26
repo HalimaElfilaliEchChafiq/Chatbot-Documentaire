@@ -4,1524 +4,1524 @@
  */
 
 export interface paths {
-  '/v1/me': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Me
+         * @description Return the caller, and the person they are viewing as.
+         */
+        get: operations["read_me_v1_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /**
-     * Read Me
-     * @description Return the caller, and the person they are viewing as.
-     */
-    get: operations['read_me_v1_me_get'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/v1/people': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List People
+         * @description List the part of the org chart the caller may see.
+         */
+        get: operations["list_people_v1_people_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /**
-     * List People
-     * @description List the part of the org chart the caller may see.
-     */
-    get: operations['list_people_v1_people_get'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/v1/people/{person_id}/access': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/people/{person_id}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Explain Access
+         * @description List what a person can open, and which node of the org chart grants it.
+         */
+        get: operations["explain_access_v1_people__person_id__access_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /**
-     * Explain Access
-     * @description List what a person can open, and which node of the org chart grants it.
-     */
-    get: operations['explain_access_v1_people__person_id__access_get'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/v1/people/{person_id}': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/people/{person_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Person
+         * @description Move a person, change their role or deactivate them. Administrators only, enforced by the database.
+         */
+        patch: operations["update_person_v1_people__person_id__patch"];
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    /**
-     * Update Person
-     * @description Move a person, change their role or deactivate them. Administrators only, enforced by the database.
-     */
-    patch: operations['update_person_v1_people__person_id__patch'];
-    trace?: never;
-  };
-  '/v1/people/{person_id}/invitation': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/people/{person_id}/invitation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resend Invitation
+         * @description Send the invitation again. Administrators only, enforced by the database.
+         */
+        post: operations["resend_invitation_v1_people__person_id__invitation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /**
-     * Resend Invitation
-     * @description Send the invitation again. Administrators only, enforced by the database.
-     */
-    post: operations['resend_invitation_v1_people__person_id__invitation_post'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/v1/documents': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Documents
+         * @description List every document the caller may open.
+         */
+        get: operations["list_documents_v1_documents_get"];
+        put?: never;
+        /**
+         * Upload Document
+         * @description Store a file and queue it for processing.
+         */
+        post: operations["upload_document_v1_documents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /**
-     * List Documents
-     * @description List every document the caller may open.
-     */
-    get: operations['list_documents_v1_documents_get'];
-    put?: never;
-    /**
-     * Upload Document
-     * @description Store a file and queue it for processing.
-     */
-    post: operations['upload_document_v1_documents_post'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/v1/documents/events': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/documents/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stream Status
+         * @description Stream ingestion progress of the caller's documents until nothing is being processed.
+         */
+        get: operations["stream_status_v1_documents_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /**
-     * Stream Status
-     * @description Stream ingestion progress of the caller's documents until nothing is being processed.
-     */
-    get: operations['stream_status_v1_documents_events_get'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/v1/documents/{document_id}': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/documents/{document_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Document
+         * @description Return one document.
+         */
+        get: operations["read_document_v1_documents__document_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Document
+         * @description Delete a document. The worker removes the file afterwards.
+         */
+        delete: operations["delete_document_v1_documents__document_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Document
+         * @description Rename a document or change who can open it. Owners only.
+         */
+        patch: operations["update_document_v1_documents__document_id__patch"];
+        trace?: never;
     };
-    /**
-     * Read Document
-     * @description Return one document.
-     */
-    get: operations['read_document_v1_documents__document_id__get'];
-    put?: never;
-    post?: never;
-    /**
-     * Delete Document
-     * @description Delete a document. The worker removes the file afterwards.
-     */
-    delete: operations['delete_document_v1_documents__document_id__delete'];
-    options?: never;
-    head?: never;
-    /**
-     * Update Document
-     * @description Rename a document or change who can open it. Owners only.
-     */
-    patch: operations['update_document_v1_documents__document_id__patch'];
-    trace?: never;
-  };
-  '/v1/documents/{document_id}/file': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/documents/{document_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read File
+         * @description Serve the original file, with range requests for media players.
+         */
+        get: operations["read_file_v1_documents__document_id__file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /**
-     * Read File
-     * @description Serve the original file, with range requests for media players.
-     */
-    get: operations['read_file_v1_documents__document_id__file_get'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/v1/documents/{document_id}/passages': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/documents/{document_id}/passages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Passages
+         * @description Return the extracted text in reading order.
+         */
+        get: operations["read_passages_v1_documents__document_id__passages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /**
-     * Read Passages
-     * @description Return the extracted text in reading order.
-     */
-    get: operations['read_passages_v1_documents__document_id__passages_get'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/v1/documents/{document_id}/retry': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/documents/{document_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Document
+         * @description Queue a failed document again.
+         */
+        post: operations["retry_document_v1_documents__document_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /**
-     * Retry Document
-     * @description Queue a failed document again.
-     */
-    post: operations['retry_document_v1_documents__document_id__retry_post'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/v1/chat': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask
+         * @description Answer a question from the documents the caller may open, as a stream of events.
+         *
+         *     While viewing as another person nothing is stored: each question stands alone.
+         */
+        post: operations["ask_v1_chat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /**
-     * Ask
-     * @description Answer a question from the documents the caller may open, as a stream of events.
-     *
-     *     While viewing as another person nothing is stored: each question stands alone.
-     */
-    post: operations['ask_v1_chat_post'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/v1/conversations': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Conversations
+         * @description List the caller's conversations, latest first.
+         */
+        get: operations["list_conversations_v1_conversations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /**
-     * List Conversations
-     * @description List the caller's conversations, latest first.
-     */
-    get: operations['list_conversations_v1_conversations_get'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/v1/conversations/{conversation_id}': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/conversations/{conversation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Conversation
+         * @description Return the messages of a conversation. Quotes from documents the caller has lost access to are removed.
+         */
+        get: operations["read_conversation_v1_conversations__conversation_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Conversation
+         * @description Delete a conversation and its messages.
+         */
+        delete: operations["delete_conversation_v1_conversations__conversation_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /**
-     * Read Conversation
-     * @description Return the messages of a conversation. Quotes from documents the caller has lost access to are removed.
-     */
-    get: operations['read_conversation_v1_conversations__conversation_id__get'];
-    put?: never;
-    post?: never;
-    /**
-     * Delete Conversation
-     * @description Delete a conversation and its messages.
-     */
-    delete: operations['delete_conversation_v1_conversations__conversation_id__delete'];
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/v1/access-requests': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/access-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Requests
+         * @description List the requests the caller made, or all requests for administrators.
+         */
+        get: operations["list_requests_v1_access_requests_get"];
+        put?: never;
+        /**
+         * Create Request
+         * @description Ask for an account for a new colleague in the caller's part of the organisation.
+         */
+        post: operations["create_request_v1_access_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /**
-     * List Requests
-     * @description List the requests the caller made, or all requests for administrators.
-     */
-    get: operations['list_requests_v1_access_requests_get'];
-    put?: never;
-    /**
-     * Create Request
-     * @description Ask for an account for a new colleague in the caller's part of the organisation.
-     */
-    post: operations['create_request_v1_access_requests_post'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/v1/access-requests/{request_id}/decision': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/access-requests/{request_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide Request
+         * @description Approve or reject a request. Approval sends an invitation.
+         */
+        post: operations["decide_request_v1_access_requests__request_id__decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /**
-     * Decide Request
-     * @description Approve or reject a request. Approval sends an invitation.
-     */
-    post: operations['decide_request_v1_access_requests__request_id__decision_post'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/v1/audit': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Audit
+         * @description Return the audit trail, newest first.
+         */
+        get: operations["read_audit_v1_audit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /**
-     * Read Audit
-     * @description Return the audit trail, newest first.
-     */
-    get: operations['read_audit_v1_audit_get'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/v1/evaluation': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/evaluation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Evaluation
+         * @description Return the latest evaluation report, or nothing when the system has not been evaluated yet.
+         */
+        get: operations["read_evaluation_v1_evaluation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /**
-     * Read Evaluation
-     * @description Return the latest evaluation report, or nothing when the system has not been evaluated yet.
-     */
-    get: operations['read_evaluation_v1_evaluation_get'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
-  schemas: {
-    /**
-     * AccessEntry
-     * @description One document a person can open and the rule that allows it.
-     */
-    AccessEntry: {
-      /**
-       * Document Id
-       * Format: uuid
-       */
-      document_id: string;
-      /** Title */
-      title: string | null;
-      scope: components['schemas']['Scope'];
-      /**
-       * Granted By
-       * Format: uuid
-       */
-      granted_by: string;
-      /** Granted By Name */
-      granted_by_name: string;
-      rule: components['schemas']['Rule'];
-      /** Media Type */
-      media_type: string;
+    schemas: {
+        /**
+         * AccessEntry
+         * @description One document a person can open and the rule that allows it.
+         */
+        AccessEntry: {
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Title */
+            title: string | null;
+            scope: components["schemas"]["Scope"];
+            /**
+             * Granted By
+             * Format: uuid
+             */
+            granted_by: string;
+            /** Granted By Name */
+            granted_by_name: string;
+            rule: components["schemas"]["Rule"];
+            /** Media Type */
+            media_type: string;
+        };
+        /**
+         * AccessRequest
+         * @description A request with its state.
+         */
+        AccessRequest: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /** Title */
+            title: string;
+            /** Department */
+            department: string;
+            /** Manager Name */
+            manager_name: string;
+            /** Requested By Name */
+            requested_by_name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "approved" | "rejected";
+            /** Decided At */
+            decided_at: string | null;
+            /** Note */
+            note: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * AccessRequestCreate
+         * @description A manager's request to add a colleague.
+         */
+        AccessRequestCreate: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /** Title */
+            title: string;
+            /** Department */
+            department: string;
+            /**
+             * Manager Id
+             * Format: uuid
+             */
+            manager_id: string;
+        };
+        /**
+         * AuditEntry
+         * @description One line of the audit trail.
+         */
+        AuditEntry: {
+            /** Id */
+            id: number;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Actor Name */
+            actor_name: string | null;
+            /** Viewing As Name */
+            viewing_as_name: string | null;
+            /** Action */
+            action: string;
+            /** Target Type */
+            target_type: string | null;
+            /** Target Id */
+            target_id: string | null;
+            /** Detail */
+            detail: {
+                [key: string]: unknown;
+            };
+        };
+        /** Body_upload_document_v1_documents_post */
+        Body_upload_document_v1_documents_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /** @default personal */
+            scope: components["schemas"]["Scope"];
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+        };
+        /**
+         * ChatMessage
+         * @description A stored message.
+         */
+        ChatMessage: {
+            /** Id */
+            id: number;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
+            /** Content */
+            content: string;
+            /** Outcome */
+            outcome: ("answered" | "refused" | "stopped" | "failed") | null;
+            /** Citations */
+            citations: {
+                [key: string]: unknown;
+            }[];
+            /** Timings */
+            timings: {
+                [key: string]: number;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * Conversation
+         * @description A chat in the sidebar.
+         */
+        Conversation: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * Created
+         * @description The id of a new object.
+         */
+        Created: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /**
+         * Decision
+         * @description An administrator's decision.
+         */
+        Decision: {
+            /** Approve */
+            approve: boolean;
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * Document
+         * @description A document the caller may open.
+         */
+        Document: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Filename */
+            filename: string;
+            scope: components["schemas"]["Scope"];
+            /** Media Type */
+            media_type: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "processing" | "ready" | "failed";
+            /** Stage */
+            stage: string;
+            /** Progress */
+            progress: number;
+            /** Error */
+            error: string | null;
+            /** Page Count */
+            page_count: number | null;
+            /** Duration S */
+            duration_s: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Owner Id
+             * Format: uuid
+             */
+            owner_id: string;
+            /** Owner Name */
+            owner_name: string;
+            access_reason: components["schemas"]["Rule"];
+            /** Can Edit */
+            can_edit: boolean;
+            /** Can Delete */
+            can_delete: boolean;
+        };
+        /**
+         * DocumentUpdate
+         * @description Editable document fields.
+         */
+        DocumentUpdate: {
+            /** Title */
+            title?: string | null;
+            scope?: components["schemas"]["Scope"] | null;
+        };
+        /**
+         * ErrorBody
+         * @description The shape of every error.
+         */
+        ErrorBody: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+        };
+        /**
+         * Me
+         * @description The signed-in person, and the person they are viewing as.
+         */
+        Me: {
+            person: components["schemas"]["Person"];
+            viewing_as: components["schemas"]["Person"] | null;
+        };
+        /**
+         * PassageText
+         * @description One extracted passage, for the text view and transcripts.
+         */
+        PassageText: {
+            /** Id */
+            id: number;
+            /** Ordinal */
+            ordinal: number;
+            /** Content */
+            content: string;
+            /** Section */
+            section: string | null;
+            /** Page */
+            page: number | null;
+            /** T Start */
+            t_start: number | null;
+            /** T End */
+            t_end: number | null;
+        };
+        /**
+         * Person
+         * @description A node of the org chart.
+         */
+        Person: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Full Name */
+            full_name: string;
+            /** Email */
+            email: string;
+            /** Title */
+            title: string;
+            /** Department */
+            department: string;
+            /** Manager Id */
+            manager_id: string | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "member" | "admin";
+            /** Is Active */
+            is_active: boolean;
+            /** Invited */
+            invited: boolean;
+        };
+        /**
+         * PersonUpdate
+         * @description Administrator changes to a person.
+         */
+        PersonUpdate: {
+            /** Manager Id */
+            manager_id?: string | null;
+            /** Role */
+            role?: ("member" | "admin") | null;
+            /** Is Active */
+            is_active?: boolean | null;
+        };
+        /**
+         * Question
+         * @description A chat message.
+         */
+        Question: {
+            /** Question */
+            question: string;
+            /** Conversation Id */
+            conversation_id?: string | null;
+        };
+        /** @enum {string} */
+        Rule: "owner" | "reports_to_you" | "shared_from_above";
+        /** @enum {string} */
+        Scope: "personal" | "team" | "corporate";
     };
-    /**
-     * AccessRequest
-     * @description A request with its state.
-     */
-    AccessRequest: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /** Email */
-      email: string;
-      /** Full Name */
-      full_name: string;
-      /** Title */
-      title: string;
-      /** Department */
-      department: string;
-      /** Manager Name */
-      manager_name: string;
-      /** Requested By Name */
-      requested_by_name: string;
-      /**
-       * Status
-       * @enum {string}
-       */
-      status: 'pending' | 'approved' | 'rejected';
-      /** Decided At */
-      decided_at: string | null;
-      /** Note */
-      note: string | null;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-    };
-    /**
-     * AccessRequestCreate
-     * @description A manager's request to add a colleague.
-     */
-    AccessRequestCreate: {
-      /**
-       * Email
-       * Format: email
-       */
-      email: string;
-      /** Full Name */
-      full_name: string;
-      /** Title */
-      title: string;
-      /** Department */
-      department: string;
-      /**
-       * Manager Id
-       * Format: uuid
-       */
-      manager_id: string;
-    };
-    /**
-     * AuditEntry
-     * @description One line of the audit trail.
-     */
-    AuditEntry: {
-      /** Id */
-      id: number;
-      /**
-       * At
-       * Format: date-time
-       */
-      at: string;
-      /** Actor Name */
-      actor_name: string | null;
-      /** Viewing As Name */
-      viewing_as_name: string | null;
-      /** Action */
-      action: string;
-      /** Target Type */
-      target_type: string | null;
-      /** Target Id */
-      target_id: string | null;
-      /** Detail */
-      detail: {
-        [key: string]: unknown;
-      };
-    };
-    /** Body_upload_document_v1_documents_post */
-    Body_upload_document_v1_documents_post: {
-      /**
-       * File
-       * Format: binary
-       */
-      file: string;
-      /** @default personal */
-      scope: components['schemas']['Scope'];
-      /**
-       * Title
-       * @default
-       */
-      title: string;
-    };
-    /**
-     * ChatMessage
-     * @description A stored message.
-     */
-    ChatMessage: {
-      /** Id */
-      id: number;
-      /**
-       * Role
-       * @enum {string}
-       */
-      role: 'user' | 'assistant';
-      /** Content */
-      content: string;
-      /** Outcome */
-      outcome: ('answered' | 'refused' | 'stopped' | 'failed') | null;
-      /** Citations */
-      citations: {
-        [key: string]: unknown;
-      }[];
-      /** Timings */
-      timings: {
-        [key: string]: number;
-      };
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-    };
-    /**
-     * Conversation
-     * @description A chat in the sidebar.
-     */
-    Conversation: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /** Title */
-      title: string;
-      /**
-       * Updated At
-       * Format: date-time
-       */
-      updated_at: string;
-    };
-    /**
-     * Created
-     * @description The id of a new object.
-     */
-    Created: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-    };
-    /**
-     * Decision
-     * @description An administrator's decision.
-     */
-    Decision: {
-      /** Approve */
-      approve: boolean;
-      /** Note */
-      note?: string | null;
-    };
-    /**
-     * Document
-     * @description A document the caller may open.
-     */
-    Document: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /** Title */
-      title: string;
-      /** Filename */
-      filename: string;
-      scope: components['schemas']['Scope'];
-      /** Media Type */
-      media_type: string;
-      /** Size Bytes */
-      size_bytes: number;
-      /**
-       * Status
-       * @enum {string}
-       */
-      status: 'queued' | 'processing' | 'ready' | 'failed';
-      /** Stage */
-      stage: string;
-      /** Progress */
-      progress: number;
-      /** Error */
-      error: string | null;
-      /** Page Count */
-      page_count: number | null;
-      /** Duration S */
-      duration_s: number | null;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /**
-       * Owner Id
-       * Format: uuid
-       */
-      owner_id: string;
-      /** Owner Name */
-      owner_name: string;
-      access_reason: components['schemas']['Rule'];
-      /** Can Edit */
-      can_edit: boolean;
-      /** Can Delete */
-      can_delete: boolean;
-    };
-    /**
-     * DocumentUpdate
-     * @description Editable document fields.
-     */
-    DocumentUpdate: {
-      /** Title */
-      title?: string | null;
-      scope?: components['schemas']['Scope'] | null;
-    };
-    /**
-     * ErrorBody
-     * @description The shape of every error.
-     */
-    ErrorBody: {
-      /** Code */
-      code: string;
-      /** Message */
-      message: string;
-    };
-    /**
-     * Me
-     * @description The signed-in person, and the person they are viewing as.
-     */
-    Me: {
-      person: components['schemas']['Person'];
-      viewing_as: components['schemas']['Person'] | null;
-    };
-    /**
-     * PassageText
-     * @description One extracted passage, for the text view and transcripts.
-     */
-    PassageText: {
-      /** Id */
-      id: number;
-      /** Ordinal */
-      ordinal: number;
-      /** Content */
-      content: string;
-      /** Section */
-      section: string | null;
-      /** Page */
-      page: number | null;
-      /** T Start */
-      t_start: number | null;
-      /** T End */
-      t_end: number | null;
-    };
-    /**
-     * Person
-     * @description A node of the org chart.
-     */
-    Person: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /** Full Name */
-      full_name: string;
-      /** Email */
-      email: string;
-      /** Title */
-      title: string;
-      /** Department */
-      department: string;
-      /** Manager Id */
-      manager_id: string | null;
-      /**
-       * Role
-       * @enum {string}
-       */
-      role: 'member' | 'admin';
-      /** Is Active */
-      is_active: boolean;
-      /** Invited */
-      invited: boolean;
-    };
-    /**
-     * PersonUpdate
-     * @description Administrator changes to a person.
-     */
-    PersonUpdate: {
-      /** Manager Id */
-      manager_id?: string | null;
-      /** Role */
-      role?: ('member' | 'admin') | null;
-      /** Is Active */
-      is_active?: boolean | null;
-    };
-    /**
-     * Question
-     * @description A chat message.
-     */
-    Question: {
-      /** Question */
-      question: string;
-      /** Conversation Id */
-      conversation_id?: string | null;
-    };
-    /** @enum {string} */
-    Rule: 'owner' | 'reports_to_you' | 'shared_from_above';
-    /** @enum {string} */
-    Scope: 'personal' | 'team' | 'corporate';
-  };
-  responses: never;
-  parameters: never;
-  requestBodies: never;
-  headers: never;
-  pathItems: never;
+    responses: never;
+    parameters: never;
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
 }
 export type $defs = Record<string, never>;
 export interface operations {
-  read_me_v1_me_get: {
-    parameters: {
-      query?: never;
-      header?: {
-        authorization?: string | null;
-        'x-view-as'?: string | null;
-      };
-      path?: never;
-      cookie?: never;
+    read_me_v1_me_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    list_people_v1_people_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          'application/json': components['schemas']['Me'];
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
         };
-      };
-      /** @description Client Error */
-      '4XX': {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorBody'];
-        };
-      };
     };
-  };
-  list_people_v1_people_get: {
-    parameters: {
-      query?: never;
-      header?: {
-        authorization?: string | null;
-        'x-view-as'?: string | null;
-      };
-      path?: never;
-      cookie?: never;
+    explain_access_v1_people__person_id__access_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path: {
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessEntry"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    update_person_v1_people__person_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path: {
+                person_id: string;
+            };
+            cookie?: never;
         };
-        content: {
-          'application/json': components['schemas']['Person'][];
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonUpdate"];
+            };
         };
-      };
-      /** @description Client Error */
-      '4XX': {
-        headers: {
-          [name: string]: unknown;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
         };
-        content: {
-          'application/json': components['schemas']['ErrorBody'];
-        };
-      };
     };
-  };
-  explain_access_v1_people__person_id__access_get: {
-    parameters: {
-      query?: never;
-      header?: {
-        authorization?: string | null;
-        'x-view-as'?: string | null;
-      };
-      path: {
-        person_id: string;
-      };
-      cookie?: never;
+    resend_invitation_v1_people__person_id__invitation_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path: {
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    list_documents_v1_documents_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          'application/json': components['schemas']['AccessEntry'][];
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
         };
-      };
-      /** @description Client Error */
-      '4XX': {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorBody'];
-        };
-      };
     };
-  };
-  update_person_v1_people__person_id__patch: {
-    parameters: {
-      query?: never;
-      header?: {
-        authorization?: string | null;
-        'x-view-as'?: string | null;
-      };
-      path: {
-        person_id: string;
-      };
-      cookie?: never;
+    upload_document_v1_documents_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_document_v1_documents_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
     };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['PersonUpdate'];
-      };
+    stream_status_v1_documents_events_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
     };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        headers: {
-          [name: string]: unknown;
+    read_document_v1_documents__document_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
         };
-        content?: never;
-      };
-      /** @description Client Error */
-      '4XX': {
-        headers: {
-          [name: string]: unknown;
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
         };
-        content: {
-          'application/json': components['schemas']['ErrorBody'];
-        };
-      };
     };
-  };
-  resend_invitation_v1_people__person_id__invitation_post: {
-    parameters: {
-      query?: never;
-      header?: {
-        authorization?: string | null;
-        'x-view-as'?: string | null;
-      };
-      path: {
-        person_id: string;
-      };
-      cookie?: never;
+    delete_document_v1_documents__document_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      204: {
-        headers: {
-          [name: string]: unknown;
+    update_document_v1_documents__document_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
         };
-        content?: never;
-      };
-      /** @description Client Error */
-      '4XX': {
-        headers: {
-          [name: string]: unknown;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentUpdate"];
+            };
         };
-        content: {
-          'application/json': components['schemas']['ErrorBody'];
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
         };
-      };
     };
-  };
-  list_documents_v1_documents_get: {
-    parameters: {
-      query?: never;
-      header?: {
-        authorization?: string | null;
-        'x-view-as'?: string | null;
-      };
-      path?: never;
-      cookie?: never;
+    read_file_v1_documents__document_id__file_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    read_passages_v1_documents__document_id__passages_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
         };
-        content: {
-          'application/json': components['schemas']['Document'][];
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PassageText"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
         };
-      };
-      /** @description Client Error */
-      '4XX': {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorBody'];
-        };
-      };
     };
-  };
-  upload_document_v1_documents_post: {
-    parameters: {
-      query?: never;
-      header?: {
-        authorization?: string | null;
-        'x-view-as'?: string | null;
-      };
-      path?: never;
-      cookie?: never;
+    retry_document_v1_documents__document_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
     };
-    requestBody: {
-      content: {
-        'multipart/form-data': components['schemas']['Body_upload_document_v1_documents_post'];
-      };
+    ask_v1_chat_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Question"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
     };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        headers: {
-          [name: string]: unknown;
+    list_conversations_v1_conversations_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          'application/json': components['schemas']['Created'];
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Conversation"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
         };
-      };
-      /** @description Client Error */
-      '4XX': {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorBody'];
-        };
-      };
     };
-  };
-  stream_status_v1_documents_events_get: {
-    parameters: {
-      query?: never;
-      header?: {
-        authorization?: string | null;
-        'x-view-as'?: string | null;
-      };
-      path?: never;
-      cookie?: never;
+    read_conversation_v1_conversations__conversation_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatMessage"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    delete_conversation_v1_conversations__conversation_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
         };
-        content: {
-          'application/json': unknown;
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
         };
-      };
-      /** @description Client Error */
-      '4XX': {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorBody'];
-        };
-      };
     };
-  };
-  read_document_v1_documents__document_id__get: {
-    parameters: {
-      query?: never;
-      header?: {
-        authorization?: string | null;
-        'x-view-as'?: string | null;
-      };
-      path: {
-        document_id: string;
-      };
-      cookie?: never;
+    list_requests_v1_access_requests_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessRequest"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    create_request_v1_access_requests_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          'application/json': components['schemas']['Document'];
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccessRequestCreate"];
+            };
         };
-      };
-      /** @description Client Error */
-      '4XX': {
-        headers: {
-          [name: string]: unknown;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
         };
-        content: {
-          'application/json': components['schemas']['ErrorBody'];
-        };
-      };
     };
-  };
-  delete_document_v1_documents__document_id__delete: {
-    parameters: {
-      query?: never;
-      header?: {
-        authorization?: string | null;
-        'x-view-as'?: string | null;
-      };
-      path: {
-        document_id: string;
-      };
-      cookie?: never;
+    decide_request_v1_access_requests__request_id__decision_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Decision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      204: {
-        headers: {
-          [name: string]: unknown;
+    read_audit_v1_audit_get: {
+        parameters: {
+            query?: {
+                before?: number | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
         };
-        content?: never;
-      };
-      /** @description Client Error */
-      '4XX': {
-        headers: {
-          [name: string]: unknown;
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditEntry"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
         };
-        content: {
-          'application/json': components['schemas']['ErrorBody'];
-        };
-      };
     };
-  };
-  update_document_v1_documents__document_id__patch: {
-    parameters: {
-      query?: never;
-      header?: {
-        authorization?: string | null;
-        'x-view-as'?: string | null;
-      };
-      path: {
-        document_id: string;
-      };
-      cookie?: never;
+    read_evaluation_v1_evaluation_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    } | null;
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
     };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['DocumentUpdate'];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['Document'];
-        };
-      };
-      /** @description Client Error */
-      '4XX': {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorBody'];
-        };
-      };
-    };
-  };
-  read_file_v1_documents__document_id__file_get: {
-    parameters: {
-      query?: never;
-      header?: {
-        authorization?: string | null;
-        'x-view-as'?: string | null;
-      };
-      path: {
-        document_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': unknown;
-        };
-      };
-      /** @description Client Error */
-      '4XX': {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorBody'];
-        };
-      };
-    };
-  };
-  read_passages_v1_documents__document_id__passages_get: {
-    parameters: {
-      query?: never;
-      header?: {
-        authorization?: string | null;
-        'x-view-as'?: string | null;
-      };
-      path: {
-        document_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['PassageText'][];
-        };
-      };
-      /** @description Client Error */
-      '4XX': {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorBody'];
-        };
-      };
-    };
-  };
-  retry_document_v1_documents__document_id__retry_post: {
-    parameters: {
-      query?: never;
-      header?: {
-        authorization?: string | null;
-        'x-view-as'?: string | null;
-      };
-      path: {
-        document_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Client Error */
-      '4XX': {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorBody'];
-        };
-      };
-    };
-  };
-  ask_v1_chat_post: {
-    parameters: {
-      query?: never;
-      header?: {
-        authorization?: string | null;
-        'x-view-as'?: string | null;
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['Question'];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': unknown;
-        };
-      };
-      /** @description Client Error */
-      '4XX': {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorBody'];
-        };
-      };
-    };
-  };
-  list_conversations_v1_conversations_get: {
-    parameters: {
-      query?: never;
-      header?: {
-        authorization?: string | null;
-        'x-view-as'?: string | null;
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['Conversation'][];
-        };
-      };
-      /** @description Client Error */
-      '4XX': {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorBody'];
-        };
-      };
-    };
-  };
-  read_conversation_v1_conversations__conversation_id__get: {
-    parameters: {
-      query?: never;
-      header?: {
-        authorization?: string | null;
-        'x-view-as'?: string | null;
-      };
-      path: {
-        conversation_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ChatMessage'][];
-        };
-      };
-      /** @description Client Error */
-      '4XX': {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorBody'];
-        };
-      };
-    };
-  };
-  delete_conversation_v1_conversations__conversation_id__delete: {
-    parameters: {
-      query?: never;
-      header?: {
-        authorization?: string | null;
-        'x-view-as'?: string | null;
-      };
-      path: {
-        conversation_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Client Error */
-      '4XX': {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorBody'];
-        };
-      };
-    };
-  };
-  list_requests_v1_access_requests_get: {
-    parameters: {
-      query?: never;
-      header?: {
-        authorization?: string | null;
-        'x-view-as'?: string | null;
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['AccessRequest'][];
-        };
-      };
-      /** @description Client Error */
-      '4XX': {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorBody'];
-        };
-      };
-    };
-  };
-  create_request_v1_access_requests_post: {
-    parameters: {
-      query?: never;
-      header?: {
-        authorization?: string | null;
-        'x-view-as'?: string | null;
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['AccessRequestCreate'];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['Created'];
-        };
-      };
-      /** @description Client Error */
-      '4XX': {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorBody'];
-        };
-      };
-    };
-  };
-  decide_request_v1_access_requests__request_id__decision_post: {
-    parameters: {
-      query?: never;
-      header?: {
-        authorization?: string | null;
-        'x-view-as'?: string | null;
-      };
-      path: {
-        request_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['Decision'];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Client Error */
-      '4XX': {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorBody'];
-        };
-      };
-    };
-  };
-  read_audit_v1_audit_get: {
-    parameters: {
-      query?: {
-        before?: number | null;
-      };
-      header?: {
-        authorization?: string | null;
-        'x-view-as'?: string | null;
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['AuditEntry'][];
-        };
-      };
-      /** @description Client Error */
-      '4XX': {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorBody'];
-        };
-      };
-    };
-  };
-  read_evaluation_v1_evaluation_get: {
-    parameters: {
-      query?: never;
-      header?: {
-        authorization?: string | null;
-        'x-view-as'?: string | null;
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': {
-            [key: string]: unknown;
-          } | null;
-        };
-      };
-      /** @description Client Error */
-      '4XX': {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorBody'];
-        };
-      };
-    };
-  };
 }
