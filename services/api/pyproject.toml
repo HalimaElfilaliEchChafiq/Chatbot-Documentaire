@@ -118,3 +118,9 @@ omit = ["orgrag/seed.py", "orgrag/eval/run.py", "orgrag/eval/compare.py", "orgra
 
 [tool.coverage.report]
 exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError"]
+
+[tool.mutmut]
+# The core logic: text splitting, citation numbers, evidence and statistics of the evaluation, passage selection.
+source_paths = ["orgrag/"]
+only_mutate = ["orgrag/ingestion/chunking.py", "orgrag/generation/citations.py", "orgrag/eval/stats.py", "orgrag/eval/quality.py"]
+pytest_add_cli_args_test_selection = ["tests/unit"]
