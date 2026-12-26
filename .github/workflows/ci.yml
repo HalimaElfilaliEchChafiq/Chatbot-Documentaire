@@ -26,12 +26,11 @@ jobs:
       - run: python3 scripts/check_copy.py
       - run: python3 scripts/check_tokens.py
       - run: python3 scripts/check_contrast.py
-      - name: Secret scan of this change
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      # Always the whole range since the last commit that was audited by hand, so that a cancelled run skips nothing.
+      - name: Secret scan
         run: |
-          range=$(git cat-file -e "$BASE^{commit}" 2>/dev/null && echo "$BASE..HEAD" || echo "-1 HEAD")
-          docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.30.1 git /repo --log-opts="$range" --redact --no-banner
+          docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.30.1 git /repo \
+            --log-opts="518303b62f00fb1dda99547184d485c3cb64c971..HEAD" --redact --no-banner
       - uses: hadolint/hadolint-action@v3.5.0
         with: { recursive: true, dockerfile: '*Dockerfile' }
 
