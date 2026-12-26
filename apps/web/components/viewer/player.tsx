@@ -1,0 +1,126 @@
+'use client';
+
+import { Pause, Play } from 'lucide-react';
+import { type RefObject, useState } from 'react';
+
+import { cn } from '~/lib/cn';
+import { formatTime } from '~/lib/format';
+
+const SPEEDS = [1, 1.25, 1.5, 2];
+const STEP_SECONDS = 0.1;
+
+export type MediaElement = HTMLVideoElement & HTMLAudioElement;
+
+type PlayerProps = {
+  ref: RefObject<MediaElement | null>;
+  kind: 'audio' | 'video';
+  src: string;
+  title: string;
+  /** The cited moment, where the player starts and which stays marked on the time line. */
+  citedAt: number | null;
+  time: number;
+  onTime: (seconds: number) => void;
+};
+
+/** Sound or video with the controls of the product instead of those of the browser. */
+export function Player({ ref, kind, src, title, citedAt, time, onTime }: PlayerProps) {
+  const [duration, setDuration] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [speed, setSpeed] = useState(1);
+  const Media = kind;
+  const toggle = () => {
+    const media = ref.current;
+    if (!media) return;
+    if (media.paused) media.play().catch(() => undefined);
+    else media.pause();
+  };
+  const changeSpeed = () => {
+    const next = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length] ?? 1;
+    setSpeed(next);
+    if (ref.current) ref.current.playbackRate = next;
+  };
+  const Icon = playing ? Pause : Play;
+  return (
+    <div className="bg-night text-night-ink">
+      <Media
+        ref={ref}
+        preload="metadata"
+        src={src}
+        aria-label={title}
+        onClick={toggle}
+        className={cn(kind === 'video' ? 'block max-h-[36vh] w-full cursor-pointer' : 'hidden')}
+        onLoadedMetadata={(event) => {
+          setDuration(event.currentTarget.duration);
+          if (citedAt) event.currentTarget.currentTime = citedAt;
+        }}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onError={() => setFailed(true)}
+        onTimeUpdate={(event) => onTime(event.currentTarget.currentTime)}
+      />
+      {failed ? (
+        <p role="alert" className="px-4 py-3">
+          The recording could not be played. Open the original file instead.
+        </p>
+      ) : (
+        <div className="flex items-center gap-3 px-4 py-3">
+          <button
+            type="button"
+            aria-label={playing ? 'Pause' : 'Play'}
+            onClick={toggle}
+            className="grid size-9 shrink-0 place-items-center rounded-full bg-night-ink text-night transition-colors hover:bg-white focus-visible:outline-highlight"
+          >
+            <Icon className={cn('size-4 fill-current', !playing && 'translate-x-px')} aria-hidden />
+          </button>
+          <span className="w-10 shrink-0 text-right font-mono text-xs">{formatTime(time)}</span>
+          <div className="relative flex h-6 min-w-0 flex-1 items-center">
+            <div className="absolute inset-x-0 h-1 overflow-hidden rounded-full bg-night-faint/40">
+              <div
+                className="h-full origin-left bg-night-ink"
+                style={{ transform: `scaleX(${duration ? time / duration : 0})` }}
+              />
+            </div>
+            {citedAt !== null && duration > 0 ? (
+              <span
+                aria-hidden
+                className="absolute h-4 w-1 -translate-x-1/2 rounded-sm bg-highlight"
+                style={{ left: `${(citedAt / duration) * 100}%` }}
+              />
+            ) : null}
+            <input
+              type="range"
+              aria-label="Position"
+              aria-valuetext={`${formatTime(time)} of ${formatTime(duration)}`}
+              min={0}
+              max={duration || 1}
+              step={STEP_SECONDS}
+              value={Math.min(time, duration || 1)}
+              onChange={(event) => {
+                const seconds = Number(event.target.value);
+                if (ref.current) ref.current.currentTime = seconds;
+                onTime(seconds);
+              }}
+              className="absolute inset-0 scrubber w-full"
+            />
+          </div>
+          <span className="shrink-0 font-mono text-xs text-night-faint">{formatTime(duration)}</span>
+          <button
+            type="button"
+            aria-label={`Speed ${speed}`}
+            onClick={changeSpeed}
+            className="h-7 w-12 shrink-0 rounded-sm border border-night-faint/50 font-mono text-xs transition-colors hover:bg-night-soft focus-visible:outline-highlight"
+          >
+            {speed}x
+          </button>
+        </div>
+      )}
+      {citedAt !== null && !failed ? (
+        <p className="flex items-center gap-2 px-4 pb-3 text-xs text-night-faint">
+          <span className="h-3 w-1 rounded-sm bg-highlight" aria-hidden />
+          Cited passage starts at {formatTime(citedAt)}
+        </p>
+      ) : null}
+    </div>
+  );
+}

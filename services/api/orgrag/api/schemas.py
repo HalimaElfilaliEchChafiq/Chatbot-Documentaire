@@ -106,6 +106,13 @@ class Question(Body):
     conversation_id: UUID | None = None
 
 
+class Suggestion(BaseModel):
+    """A question that one of the caller's documents answers."""
+
+    document_id: UUID
+    question: str
+
+
 class Conversation(BaseModel):
     """A chat in the sidebar."""
 
@@ -144,6 +151,7 @@ class AccessRequest(BaseModel):
     full_name: str
     title: str
     department: str
+    manager_id: UUID
     manager_name: str
     requested_by_name: str
     status: Literal["pending", "approved", "rejected"]

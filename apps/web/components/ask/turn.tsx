@@ -1,16 +1,18 @@
-import { Check, Copy, RotateCcw, ShieldQuestion } from 'lucide-react';
-import { memo, useState } from 'react';
+import { Check, Copy, RotateCcw } from 'lucide-react';
+import { memo, useMemo, useState } from 'react';
 
-import { Button, IconButton } from '~/components/ui/button';
+import { Button } from '~/components/ui/button';
 import { ScopeBadge } from '~/components/ui/scope';
 import { Skeleton } from '~/components/ui/states';
 import { useNotify } from '~/components/ui/toast';
 import type { Citation } from '~/lib/api/client';
 import { cn } from '~/lib/cn';
+import { claimOf, supportingSentence } from '~/lib/evidence';
 import { citationPlace } from '~/lib/format';
 import type { Turn } from '~/lib/hooks/use-chat';
 
 import { AnswerText } from './answer-text';
+import { Refusal, type Searchable } from './refusal';
 
 const COPIED_MS = 1500;
 
@@ -23,6 +25,17 @@ function Sources({
   active: number | null;
   onOpen: (citation: Citation) => void;
 }) {
+  // What each source says, in its own words, so that a reader can judge it without opening it.
+  const quotes = useMemo(
+    () =>
+      new Map(
+        turn.citations.map(({ number, quote }) => [
+          number,
+          supportingSentence(quote, claimOf(turn.text, number)),
+        ]),
+      ),
+    [turn.citations, turn.text],
+  );
   const scopes = [...new Set(turn.citations.map((citation) => citation.scope))];
   return (
     <section aria-label="Sources" className="rounded-lg border bg-surface">
@@ -39,16 +52,25 @@ function Sources({
               type="button"
               onClick={() => onOpen(citation)}
               className={cn(
-                'flex min-h-10 w-full items-center gap-3 rounded-md px-2.5 py-1.5 text-left transition-colors hover:bg-sunken',
-                active === citation.number && 'bg-accent-soft hover:bg-accent-soft',
+                'flex min-h-10 w-full items-start gap-3 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-sunken',
+                active === citation.number && 'chosen hover:bg-selected',
               )}
             >
               <span className="grid size-5 shrink-0 place-items-center rounded-sm bg-accent-soft font-mono text-xs font-medium text-accent-strong">
                 {citation.number}
               </span>
-              <span className="min-w-0 flex-1 truncate font-medium">{citation.title}</span>
-              <span className="max-w-[45%] truncate font-mono text-xs text-ink-faint">
-                {citationPlace(citation)}
+              <span className="min-w-0 flex-1">
+                <span className="flex items-baseline gap-3">
+                  <span className="min-w-0 flex-1 truncate font-medium">{citation.title}</span>
+                  <span className="max-w-[45%] truncate font-mono text-xs text-ink-faint">
+                    {citationPlace(citation)}
+                  </span>
+                </span>
+                {quotes.get(citation.number) ? (
+                  <span className="mt-0.5 line-clamp-2 text-ink-soft">
+                    &ldquo;{quotes.get(citation.number)}&rdquo;
+                  </span>
+                ) : null}
               </span>
             </button>
           </li>
@@ -63,10 +85,20 @@ type TurnViewProps = {
   active: number | null;
   onOpen: (turn: Turn, citation: Citation) => void;
   onAskAgain?: (question: string) => void;
+  onRephrase?: (question: string) => void;
+  /** How many documents the reader can search, by scope. */
+  searchable?: Searchable;
 };
 
 /** One question with its answer. Finished turns are not rendered again while a later answer streams. */
-export const TurnView = memo(function TurnView({ turn, active, onOpen, onAskAgain }: TurnViewProps) {
+export const TurnView = memo(function TurnView({
+  turn,
+  active,
+  onOpen,
+  onAskAgain,
+  onRephrase,
+  searchable,
+}: TurnViewProps) {
   const [copied, setCopied] = useState(false);
   const notify = useNotify();
   const running = turn.stage !== null;
@@ -97,13 +129,10 @@ export const TurnView = memo(function TurnView({ turn, active, onOpen, onAskAgai
         </div>
       ) : null}
       {turn.outcome === 'refused' ? (
-        <div className="flex gap-3 rounded-lg border border-line-strong bg-surface p-4">
-          <ShieldQuestion className="mt-0.5 size-5 shrink-0 text-ink-soft" aria-hidden />
-          <div>
-            <p className="font-semibold">No answer in the documents you can open</p>
-            <p className="mt-0.5 text-ink-soft">{turn.text}</p>
-          </div>
-        </div>
+        <Refusal
+          searchable={searchable}
+          onRephrase={onRephrase ? () => onRephrase(turn.question) : undefined}
+        />
       ) : turn.text ? (
         <AnswerText
           text={turn.text}
@@ -126,21 +155,22 @@ export const TurnView = memo(function TurnView({ turn, active, onOpen, onAskAgai
       ) : null}
       {running ? null : (
         <div className="flex items-center gap-1">
-          {turn.text ? (
-            <IconButton label={copied ? 'Copied' : 'Copy answer'} onClick={() => void copy()}>
+          {turn.text && turn.outcome !== 'refused' ? (
+            <Button variant="quiet" size="sm" className="-ml-2.5" onClick={() => void copy()}>
               {copied ? <Check /> : <Copy />}
-            </IconButton>
+              {copied ? 'Copied' : 'Copy answer'}
+            </Button>
           ) : null}
           {onAskAgain ? (
-            <Button variant="quiet" size="sm" onClick={() => onAskAgain(turn.question)}>
+            <Button
+              variant="quiet"
+              size="sm"
+              className="first:-ml-2.5"
+              onClick={() => onAskAgain(turn.question)}
+            >
               <RotateCcw />
               Ask again
             </Button>
-          ) : null}
-          {turn.timings.total_s ? (
-            <span className="ml-auto font-mono text-xs text-ink-faint">
-              {turn.timings.total_s.toFixed(1)} s
-            </span>
           ) : null}
         </div>
       )}

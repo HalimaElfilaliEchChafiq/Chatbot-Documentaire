@@ -10,6 +10,7 @@ export type AccessRequest = Schemas['AccessRequest'];
 export type AccessRequestCreate = Schemas['AccessRequestCreate'];
 export type AuditEntry = Schemas['AuditEntry'];
 export type Conversation = Schemas['Conversation'];
+export type Suggestion = Schemas['Suggestion'];
 export type Scope = LibraryDocument['scope'];
 export type Rule = LibraryDocument['access_reason'];
 

@@ -90,6 +90,8 @@ jobs:
       - uses: actions/checkout@v7
       - run: cp .env.example .env
       - run: docker compose build
+      - name: Pull the public images, again when the registry limits the rate
+        run: for wait in 30 90 180; do docker compose pull --ignore-buildable && exit 0; sleep $wait; done; exit 1
       - run: docker compose up -d
       - name: Wait for the demo company
         run: timeout 1500 docker compose logs --follow seed && test "$(docker compose ps -a seed --format '{{.ExitCode}}')" = 0

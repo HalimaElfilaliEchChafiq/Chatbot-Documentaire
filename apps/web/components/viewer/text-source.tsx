@@ -5,13 +5,15 @@ import { useCallback } from 'react';
 
 import { EmptyState, ErrorState, SkeletonRows } from '~/components/ui/states';
 import type { Citation } from '~/lib/api/client';
-import { cn } from '~/lib/cn';
 import { usePassages } from '~/lib/hooks/queries';
 
+import { Marked } from './marked';
 import type { SourceDocument } from './source-panel';
 
-/** The extracted text of a document, with the cited passage marked. */
-export function TextSource({ document, citation }: { document: SourceDocument; citation?: Citation }) {
+type TextSourceProps = { document: SourceDocument; citation?: Citation; claim: string };
+
+/** The extracted text of a document, with the cited sentence marked. */
+export function TextSource({ document, citation, claim }: TextSourceProps) {
   const { data, error, refetch } = usePassages(document.id);
   const reveal = useCallback((node: HTMLElement | null) => node?.scrollIntoView({ block: 'center' }), []);
   if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
@@ -33,8 +35,8 @@ export function TextSource({ document, citation }: { document: SourceDocument; c
             {newSection ? (
               <h3 className="mb-1 text-sm font-medium text-ink-faint">{passage.section}</h3>
             ) : null}
-            <p className={cn('whitespace-pre-wrap', cited && 'rounded-sm bg-highlight/45 p-2')}>
-              {passage.content}
+            <p className="leading-6 whitespace-pre-wrap">
+              {cited ? <Marked text={passage.content} claim={claim} /> : passage.content}
             </p>
           </section>
         );

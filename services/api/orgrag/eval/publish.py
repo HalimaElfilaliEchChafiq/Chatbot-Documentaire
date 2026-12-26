@@ -211,9 +211,9 @@ def results(reports: dict[str, Row | None]) -> str:
     """List every published number with the baseline it is compared with and the run it comes from."""
     lines = [
         "# Results", "",
-        "`orgrag-publish` writes this page from the reports. Ranges are 95 percent bootstrap intervals. The questions, "
-        "documents and recordings are synthetic, so read the differences between methods rather than the absolute "
-        "values.", "",
+        "`orgrag-publish` writes this page from the reports. Ranges are 95 percent confidence intervals. The "
+        "questions, documents and recordings are synthetic, so read the differences between methods rather than the "
+        "absolute values.", "",
     ]  # fmt: skip
     if quality := reports["rag_eval"]:
         leaks, found = quality["leakage"], {row["name"]: row for row in quality["retrieval"]}

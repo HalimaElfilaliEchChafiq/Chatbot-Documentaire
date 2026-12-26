@@ -7,7 +7,7 @@ from pathlib import Path
 CSS = Path(__file__).parents[1] / "apps/web/app/globals.css"
 TEXT, GRAPHIC = 4.5, 3.0
 PAIRS = [
-    *[(ink, ground, TEXT) for ink in ("ink", "ink-soft", "ink-faint") for ground in ("canvas", "surface", "sunken", "accent-soft", "team-soft", "corporate-soft")],
+    *[(ink, ground, TEXT) for ink in ("ink", "ink-soft", "ink-faint") for ground in ("canvas", "surface", "sunken", "selected", "accent-soft", "team-soft", "corporate-soft")],
     ("accent", "surface", TEXT), ("accent", "canvas", TEXT), ("accent", "accent-soft", TEXT),
     ("white", "accent", TEXT), ("white", "accent-strong", TEXT), ("white", "danger", TEXT),
     *[(name, f"{name}-soft", TEXT) for name in ("success", "warning", "danger", "personal", "team", "corporate")],

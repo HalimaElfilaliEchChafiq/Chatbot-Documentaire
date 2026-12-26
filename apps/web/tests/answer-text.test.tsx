@@ -15,9 +15,8 @@ describe('parseAnswer', () => {
         content: [
           { kind: 'text', text: 'The limit is ' },
           { kind: 'strong', content: [{ kind: 'text', text: '40' }] },
-          { kind: 'text', text: ' ' },
-          { kind: 'cite', number: 1 },
           { kind: 'text', text: '.' },
+          { kind: 'cite', number: 1 },
         ],
       },
       {

@@ -14,6 +14,7 @@
   --color-ink: #14211f;
   --color-ink-soft: #46565a;
   --color-ink-faint: #526064;
+  --color-selected: #e0e6e8;
   --color-accent: #0c5a50;
   --color-accent-strong: #084339;
   --color-accent-soft: #dcece8;
@@ -35,6 +36,7 @@
   --color-night-soft: #1d3330;
   --color-night-ink: #dfe9e6;
   --color-night-faint: #9db3ae;
+  --color-night-team: #7fd1c0;
 
   --font-sans: 'Schibsted Grotesk Variable', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
@@ -78,6 +80,35 @@
     50% {
       opacity: 0.45;
     }
+  }
+}
+
+/* A chosen row: neutral, so that it is not mistaken for the tint of the Team scope. */
+@utility chosen {
+  background: var(--color-selected);
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+/* The time line of the player. The visible track is drawn behind the control. */
+@utility scrubber {
+  appearance: none;
+  cursor: pointer;
+  background: transparent;
+  &:focus-visible {
+    outline-color: var(--color-highlight);
+  }
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 9999px;
+    background: var(--color-white);
+  }
+  &::-moz-range-thumb {
+    width: 0.75rem;
+    height: 0.75rem;
+    border: 0;
+    border-radius: 9999px;
+    background: var(--color-white);
   }
 }
 

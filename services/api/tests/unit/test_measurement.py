@@ -166,7 +166,11 @@ async def test_a_judge_that_fails_stops_the_report() -> None:
 
 
 def test_intervals_match_a_hand_checked_sample() -> None:
-    assert estimate([1.0] * 9) == {"value": 1.0, "low": 1.0, "high": 1.0, "n": 9}
+    # Nine successes in a row do not prove certainty: 9 / (9 + 1.96 squared) is 0.7008.
+    assert estimate([1.0] * 9) == {"value": 1.0, "low": 0.7008, "high": 1.0, "n": 9}
+    assert estimate([0.0] * 9) == {"value": 0.0, "low": 0.0, "high": 0.2992, "n": 9}
+    halves = estimate([0.5] * 9)
+    assert (halves["low"], halves["high"]) == (0.5, 0.5)
     result = estimate([0.0, 1.0] * 50)
     # The standard error of 100 coin flips is 0.05, so the interval is close to 0.5 plus or minus 0.098.
     assert (result["value"], result["n"]) == (0.5, 100)

@@ -180,6 +180,7 @@ async def test_openings_and_viewing_as_are_recorded_once_per_period(client: http
         await client.get(f"/v1/documents/{document}{suffix}", headers=as_("ana"))
     opened = [entry for entry in await audit(client, as_, "document.opened") if entry["target_id"] == document]
     assert [entry["actor_name"] for entry in opened] == ["Ana"]
+    assert opened[0]["detail"] == {"scope": "team", "owner_id": str(person("ada"))}
 
     viewing = as_("admin", "ceo")
     for _ in range(3):
@@ -189,6 +190,19 @@ async def test_openings_and_viewing_as_are_recorded_once_per_period(client: http
     await client.post("/v1/chat", headers=viewing, json={"question": "What is new?"})
     asked = [entry for entry in await audit(client, as_, "chat.answered") if entry["viewing_as_name"] == "Ceo"]
     assert [entry["actor_name"] for entry in asked] == ["Admin"]
+
+
+async def test_the_audit_trail_never_holds_a_title(client: httpx.AsyncClient, as_: Headers) -> None:
+    document = await upload(client, as_("ada"), "team")
+    title = f"Secret plan {uuid.uuid4().hex[:8]}"
+    url = f"/v1/documents/{document}"
+    assert (await client.patch(url, headers=as_("ada"), json={"title": title})).status_code == 200
+    assert (await client.delete(url, headers=as_("ada"))).status_code == 204
+    owner = {"scope": "team", "owner_id": str(person("ada"))}
+    for action, detail in (("document.changed", {**owner, "fields": ["title"]}), ("document.deleted", owner)):
+        found = [entry["detail"] for entry in await audit(client, as_, action) if entry["target_id"] == document]
+        assert found == [detail]
+    assert title not in (await client.get("/v1/audit", headers=as_("admin"))).text
 
 
 async def test_impossible_changes_are_explained(client: httpx.AsyncClient, as_: Headers) -> None:

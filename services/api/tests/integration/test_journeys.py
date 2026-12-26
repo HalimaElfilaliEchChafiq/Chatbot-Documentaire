@@ -211,3 +211,26 @@ async def test_health_and_metrics_carry_no_personal_data(client: httpx.AsyncClie
     assert (await client.get("/healthz")).json() == {"status": "ok"}
     metrics = (await client.get("/metrics")).text
     assert "example.test" not in metrics
+
+
+async def test_suggested_questions_come_from_documents_the_reader_can_open(
+    client: httpx.AsyncClient, worker: Worker, as_: Headers, admin_db: "asyncpg.Connection[asyncpg.Record]"
+) -> None:
+    heading = f"Torque limits {uuid.uuid4().hex[:6]}"
+    document = await upload(client, as_("ada"), "team")
+    await drain(worker)
+    await admin_db.execute("update app.chunks set section = $2 where document_id = $1", uuid.UUID(document), heading)
+
+    async def suggested(name: str) -> list[dict[str, str]]:
+        response = await client.get("/v1/chat/suggestions", headers=as_(name))
+        assert response.status_code == 200
+        found: list[dict[str, str]] = response.json()
+        return found
+
+    assert suggested_for(await suggested("ana"), document).endswith(f"say about {heading.lower()}?")
+    for outsider in ("ben", "bob", "admin"):
+        assert heading.lower() not in str(await suggested(outsider))
+
+
+def suggested_for(found: list[dict[str, str]], document: str) -> str:
+    return next(entry["question"] for entry in found if entry["document_id"] == document)

@@ -13,12 +13,13 @@ from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 
 from orgrag.api.deps import IdentityDep, Services, ServicesDep
-from orgrag.api.schemas import ChatMessage, Conversation, Question
+from orgrag.api.schemas import ChatMessage, Conversation, Question, Suggestion
 from orgrag.core.auth import Identity
 from orgrag.core.db import Connection
 from orgrag.core.errors import no_account, not_found
 from orgrag.generation.answer import Answer
 from orgrag.generation.prompt import HISTORY_TURNS, Message
+from orgrag.generation.suggest import suggestions
 
 router = APIRouter(prefix="/v1", tags=["chat"])
 log = structlog.get_logger()
@@ -94,7 +95,11 @@ async def _save(
             )  # fmt: skip
         await connection.execute(
             "select app.record_audit('chat.answered', 'conversation', $1, $2)",
-            str(conversation_id), {"outcome": outcome, "documents": sorted(map(str, documents))},
+            str(conversation_id), {
+                "outcome": outcome,
+                "documents": sorted(map(str, documents)),
+                "cited": len({citation["document_id"] for citation in answer.citations}) if answer else 0,
+            },
         )  # fmt: skip
 
 
@@ -158,6 +163,14 @@ async def ask(body: Question, identity: IdentityDep, services: ServicesDep) -> S
         media_type="text/event-stream",
         headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
     )
+
+
+@router.get("/chat/suggestions")
+async def suggest_questions(identity: IdentityDep, services: ServicesDep) -> list[Suggestion]:
+    """Return a few questions about the newest documents the caller can open."""
+    async with services.database.session(identity) as connection:
+        found = await suggestions(connection)
+    return [Suggestion(document_id=document, question=question) for document, question in found]
 
 
 @router.get("/conversations")

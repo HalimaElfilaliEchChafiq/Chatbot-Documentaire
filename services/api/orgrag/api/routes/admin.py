@@ -24,7 +24,7 @@ async def list_requests(identity: IdentityDep, services: ServicesDep) -> list[Ac
     async with services.database.session(identity) as connection:
         rows = await connection.fetch(
             """select r.id, r.email, r.full_name, r.title, r.department, r.status::text, r.decided_at, r.note,
-                      r.created_at, m.full_name as manager_name, q.full_name as requested_by_name
+                      r.created_at, r.manager_id, m.full_name as manager_name, q.full_name as requested_by_name
                from app.access_requests r join app.people m on m.id = r.manager_id
                join app.people q on q.id = r.requested_by
                order by r.status = 'pending' desc, r.created_at desc"""

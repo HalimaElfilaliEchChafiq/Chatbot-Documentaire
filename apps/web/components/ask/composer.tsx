@@ -11,12 +11,14 @@ const DOUBLE_CLICK_MS = 500;
 type ComposerProps = {
   busy: boolean;
   followUp: boolean;
+  /** Text to start from, such as an earlier question that needs other words. */
+  draft?: string;
   onAsk: (question: string) => void;
   onStop: () => void;
 };
 
-export function Composer({ busy, followUp, onAsk, onStop }: ComposerProps) {
-  const [text, setText] = useState('');
+export function Composer({ busy, followUp, draft = '', onAsk, onStop }: ComposerProps) {
+  const [text, setText] = useState(draft);
   const askedAt = useRef(0);
   const ready = text.trim().length >= MIN_QUESTION && !busy;
   const submit = (event?: FormEvent) => {

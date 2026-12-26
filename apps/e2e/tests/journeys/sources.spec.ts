@@ -28,7 +28,7 @@ test('a citation opens a recording at the right moment', async ({ page }) => {
   expect(cited).toBeGreaterThan(0);
   await source.first().click();
   const player = page.locator('audio');
-  await expect(player).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
   await expect
     .poll(async () =>
       Math.abs((await player.evaluate((element: HTMLAudioElement) => element.currentTime)) - cited),

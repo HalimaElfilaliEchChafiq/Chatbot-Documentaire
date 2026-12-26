@@ -34,6 +34,7 @@ export const initials = (name: string) =>
     .slice(0, 2)
     .join('');
 
+export const SCOPES: Scope[] = ['personal', 'team', 'corporate'];
 export const SCOPE_LABEL: Record<Scope, string> = {
   personal: 'Personal',
   team: 'Team',
@@ -49,6 +50,13 @@ export function explainRule(rule: Rule, ownerName: string): string {
   if (rule === 'owner') return 'Your own document';
   if (rule === 'reports_to_you') return `Team file of ${ownerName}, who reports to you`;
   return `Shared by ${ownerName} with everyone below`;
+}
+
+/** The same reason in a few words, for a table. */
+export function shortRule(rule: Rule, ownerName: string): string {
+  if (rule === 'owner') return 'You own it';
+  if (rule === 'reports_to_you') return `${ownerName} reports to you`;
+  return `${ownerName} is above you`;
 }
 
 const KINDS: [RegExp, string][] = [

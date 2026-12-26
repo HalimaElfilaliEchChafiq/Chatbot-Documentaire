@@ -1,13 +1,15 @@
 """Loads the demo company: people, sign-in accounts, documents and two open account requests.
 
-People are created with administrator rights. Everything else goes through the public API as the person concerned,
-so the demo data obeys the same rules as real use. Running it again adds only what is missing.
+People are created with administrator rights, and uploads are dated as if they had arrived over the year. Everything
+else goes through the public API as the person concerned, so the demo data obeys the same rules as real use. Running it
+again adds only what is missing.
 """
 
 import asyncio
 import json
 import os
 import sys
+from datetime import UTC, datetime, time
 from pathlib import Path
 from typing import Any
 from uuid import NAMESPACE_URL, UUID, uuid5
@@ -22,6 +24,7 @@ DOMAIN = "northwind.example"
 READY_TIMEOUT_SECONDS = 3600
 POLL_SECONDS = 3
 CONFLICT = 409
+UPLOAD_TIME = time(9, 30, tzinfo=UTC)
 REQUESTS = (
     ("priya", "ines.duarte", "Ines Duarte", "Controls Engineer", "Engineering"),
     ("luis", "viktor.lang", "Viktor Lang", "Assembly Technician", "Operations"),
@@ -72,15 +75,18 @@ class Seeder:
         users = (await self._http.get(url, headers=headers, params={"per_page": 1000})).json()["users"]
         return UUID(next(user["id"] for user in users if user["email"] == email))
 
-    async def people(self) -> None:
-        """Create the org chart from the top down."""
-        connection = await asyncpg.connect(
+    async def _administrator(self) -> asyncpg.Connection:
+        return await asyncpg.connect(
             host=self._settings.db_host,
             port=self._settings.db_port,
             user="postgres",
             password=self._settings.secret("db_admin_password"),
             database=self._settings.db_name,
         )
+
+    async def people(self) -> None:
+        """Create the org chart from the top down."""
+        connection = await self._administrator()
         try:
             for person in self._people:
                 email = f"{person['name'].lower().replace(' ', '.')}@{DOMAIN}"
@@ -129,6 +135,16 @@ class Seeder:
                 response.raise_for_status()
                 added += 1
         say(f"{added} documents uploaded, {len(manifest) - added} already present")
+        connection = await self._administrator()
+        try:
+            for entry in manifest:
+                await connection.execute(
+                    "update app.documents set created_at = $3 where owner_id = $1 and title = $2",
+                    person_id(entry["owner"]), entry["title"],
+                    datetime.combine(datetime.fromisoformat(entry["added"]), UPLOAD_TIME),
+                )  # fmt: skip
+        finally:
+            await connection.close()
 
     async def requests(self) -> None:
         """Open two account requests for the administrator to decide."""

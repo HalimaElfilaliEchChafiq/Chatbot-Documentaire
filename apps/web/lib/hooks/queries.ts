@@ -11,12 +11,16 @@ import {
   type Me,
   type PassageText,
   type Person,
+  type Suggestion,
 } from '~/lib/api/client';
 
 export const useMe = () => useQuery({ queryKey: ['me'], queryFn: () => api<Me>('/me') });
 export const usePeople = () => useQuery({ queryKey: ['people'], queryFn: () => api<Person[]>('/people') });
 export const useDocuments = () =>
   useQuery({ queryKey: ['documents'], queryFn: () => api<LibraryDocument[]>('/documents') });
+/** Questions that the reader's own documents answer. */
+export const useSuggestions = () =>
+  useQuery({ queryKey: ['suggestions'], queryFn: () => api<Suggestion[]>('/chat/suggestions') });
 export const useConversations = (enabled = true) =>
   useQuery({ queryKey: ['conversations'], queryFn: () => api<Conversation[]>('/conversations'), enabled });
 export const useAccess = (personId: string | undefined, allowed: boolean) =>

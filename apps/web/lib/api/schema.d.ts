@@ -258,6 +258,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/chat/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suggest Questions
+         * @description Return a few questions about the newest documents the caller can open.
+         */
+        get: operations["suggest_questions_v1_chat_suggestions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/conversations": {
         parameters: {
             query?: never;
@@ -432,6 +452,11 @@ export interface components {
             title: string;
             /** Department */
             department: string;
+            /**
+             * Manager Id
+             * Format: uuid
+             */
+            manager_id: string;
             /** Manager Name */
             manager_name: string;
             /** Requested By Name */
@@ -739,6 +764,19 @@ export interface components {
         Rule: "owner" | "reports_to_you" | "shared_from_above";
         /** @enum {string} */
         Scope: "personal" | "team" | "corporate";
+        /**
+         * Suggestion
+         * @description A question that one of the caller's documents answers.
+         */
+        Suggestion: {
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Question */
+            question: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -1241,6 +1279,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    suggest_questions_v1_chat_suggestions_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Suggestion"][];
                 };
             };
             /** @description Client Error */

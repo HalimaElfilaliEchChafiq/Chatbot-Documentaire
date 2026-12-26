@@ -11,10 +11,11 @@ returns void language sql security definer set search_path = app, extensions, pg
 $$;
 
 -- For events that repeat, such as the range requests of a media player: one entry per person, target and period.
-create function app.record_audit_once(p_action text, p_target_type text, p_target_id text, p_minutes integer)
-returns void language sql security definer set search_path = app, extensions, pg_temp as $$
-  insert into app.audit_log (actor_id, viewing_as, action, target_type, target_id, period_key)
-  select e.actor, e.viewing, left(p_action, 80), left(p_target_type, 40), left(p_target_id, 80),
+create function app.record_audit_once(
+  p_action text, p_target_type text, p_target_id text, p_minutes integer, p_detail jsonb default '{}'
+) returns void language sql security definer set search_path = app, extensions, pg_temp as $$
+  insert into app.audit_log (actor_id, viewing_as, action, target_type, target_id, detail, period_key)
+  select e.actor, e.viewing, left(p_action, 80), left(p_target_type, 40), left(p_target_id, 80), p_detail,
          concat_ws('|', e.actor, e.viewing, left(p_action, 80), left(p_target_id, 80),
                    floor(extract(epoch from now()) / (60 * greatest(p_minutes, 1))))
   from (select app.signed_in_person() as actor,
@@ -265,7 +266,7 @@ alter default privileges for role orgrag_owner revoke execute on functions from 
 grant execute on function
   app.token_subject(), app.signed_in_person(), app.is_viewing_as(), app.current_person(), app.current_path(),
   app.is_admin(), app.record_audit(text, text, text, jsonb),
-  app.record_audit_once(text, text, text, integer), app.resend_invitation(uuid), app.move_person(uuid, uuid),
+  app.record_audit_once(text, text, text, integer, jsonb), app.resend_invitation(uuid), app.move_person(uuid, uuid),
   app.set_person_role(uuid, app.person_role), app.set_person_active(uuid, boolean),
   app.request_access(text, text, text, text, uuid), app.decide_access_request(uuid, boolean, text),
   app.retry_ingestion(uuid), app.explain_access(uuid)

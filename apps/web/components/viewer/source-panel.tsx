@@ -20,17 +20,20 @@ const PdfSource = dynamic(() => import('./pdf-source'), {
 
 export type SourceDocument = Pick<LibraryDocument, 'id' | 'title' | 'scope' | 'media_type'>;
 
-/** `visit` counts how often a citation was chosen, so that choosing the same one again returns to its place. */
-type SourceProps = { document: SourceDocument; citation?: Citation; visit?: number };
+/**
+ * `claim` is the statement that the source supports. `visit` counts how often a citation was chosen, so that choosing the same one again returns to
+ * its place.
+ */
+type SourceProps = { document: SourceDocument; citation?: Citation; claim?: string; visit?: number };
 const COVERS_PAGE = '(width < 64rem)';
 
 /** Shows the original document in the form that suits its type, opened at the cited place. */
-export function SourceContent({ document, citation, visit = 0 }: SourceProps) {
+export function SourceContent({ document, citation, claim = '', visit = 0 }: SourceProps) {
   const key = `${document.id}:${citation?.chunk_id ?? ''}:${visit}`;
   if (document.media_type === 'application/pdf')
-    return <PdfSource key={key} document={document} citation={citation} />;
+    return <PdfSource key={key} document={document} citation={citation} claim={claim} />;
   if (/^(audio|video)\//.test(document.media_type)) {
-    return <MediaSource key={key} document={document} citation={citation} />;
+    return <MediaSource key={key} document={document} citation={citation} claim={claim} />;
   }
   return (
     <>
@@ -38,14 +41,14 @@ export function SourceContent({ document, citation, visit = 0 }: SourceProps) {
         // eslint-disable-next-line @next/next/no-img-element -- served by the API behind the session, not optimisable
         <img src={fileUrl(document.id)} alt={document.title} className="min-h-64 w-full border-b bg-sunken" />
       ) : null}
-      <TextSource key={key} document={document} citation={citation} />
+      <TextSource key={key} document={document} citation={citation} claim={claim} />
     </>
   );
 }
 
 type SourcePanelProps = SourceProps & { onClose: () => void; children?: ReactNode };
 
-export function SourcePanel({ document, citation, visit, onClose, children }: SourcePanelProps) {
+export function SourcePanel({ document, citation, claim, visit, onClose, children }: SourcePanelProps) {
   const panel = useRef<HTMLElement>(null);
   const covering = useMediaQuery(COVERS_PAGE);
   useOverlay(panel, covering);
@@ -79,7 +82,7 @@ export function SourcePanel({ document, citation, visit, onClose, children }: So
       </header>
       {children}
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <SourceContent document={document} citation={citation} visit={visit} />
+        <SourceContent document={document} citation={citation} claim={claim} visit={visit} />
       </div>
     </aside>
   );

@@ -146,13 +146,18 @@ async def upload_document(
     return Created(id=document_id)
 
 
+def audited(row: asyncpg.Record) -> dict[str, str]:
+    """Describe a document in the audit trail. Titles stay out, because administrators may not be able to open it."""
+    return {"scope": row["scope"], "owner_id": str(row["owner_id"])}
+
+
 async def _load(services: Services, identity: Identity, document_id: UUID, *, opened: bool = False) -> Document:
     async with services.database.session(identity) as connection:
         row = await connection.fetchrow(f"{SELECT} where d.id = $1", document_id)
         if row is not None and opened:
             await connection.execute(
-                "select app.record_audit_once('document.opened', 'document', $1, $2)",
-                str(document_id), OPENING_RECORD_MINUTES,
+                "select app.record_audit_once('document.opened', 'document', $1, $2, $3)",
+                str(document_id), OPENING_RECORD_MINUTES, audited(row),
             )  # fmt: skip
     if row is None:
         raise not_found("Document")
@@ -202,16 +207,17 @@ async def update_document(
 ) -> Document:
     """Rename a document or change who can open it. Owners only."""
     async with services.database.session(identity) as connection:
-        changed = await connection.fetchval(
+        changed = await connection.fetchrow(
             """update app.documents set title = coalesce($2, title),
-               scope = coalesce($3::text::app.document_scope, scope) where id = $1 returning id""",
+               scope = coalesce($3::text::app.document_scope, scope) where id = $1
+               returning scope::text, owner_id""",
             document_id, body.title, body.scope,
         )  # fmt: skip
         if changed is None:
             raise not_found("Document")
         await connection.execute(
             "select app.record_audit('document.changed', 'document', $1, $2)",
-            str(document_id), body.model_dump(exclude_none=True),
+            str(document_id), {**audited(changed), "fields": sorted(body.model_dump(exclude_none=True))},
         )  # fmt: skip
     return await _load(services, identity, document_id)
 
@@ -230,7 +236,11 @@ async def retry_document(document_id: UUID, identity: WriterDep, services: Servi
 async def delete_document(document_id: UUID, identity: WriterDep, services: ServicesDep) -> None:
     """Delete a document. The worker removes the file afterwards."""
     async with services.database.session(identity) as connection:
-        deleted = await connection.fetchval("delete from app.documents where id = $1 returning id", document_id)
+        deleted = await connection.fetchrow(
+            "delete from app.documents where id = $1 returning scope::text, owner_id", document_id
+        )
         if deleted is None:
             raise not_found("Document")
-        await connection.execute("select app.record_audit('document.deleted', 'document', $1)", str(document_id))
+        await connection.execute(
+            "select app.record_audit('document.deleted', 'document', $1, $2)", str(document_id), audited(deleted)
+        )

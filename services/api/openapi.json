@@ -1117,6 +1117,77 @@
         }
       }
     },
+    "/v1/chat/suggestions": {
+      "get": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "Suggest Questions",
+        "description": "Return a few questions about the newest documents the caller can open.",
+        "operationId": "suggest_questions_v1_chat_suggestions_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-view-as",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-View-As"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Suggestion"
+                  },
+                  "title": "Response Suggest Questions V1 Chat Suggestions Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
     "/v1/conversations": {
       "get": {
         "tags": [
@@ -1803,6 +1874,11 @@
             "type": "string",
             "title": "Department"
           },
+          "manager_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Manager Id"
+          },
           "manager_name": {
             "type": "string",
             "title": "Manager Name"
@@ -1856,6 +1932,7 @@
           "full_name",
           "title",
           "department",
+          "manager_id",
           "manager_name",
           "requested_by_name",
           "status",
@@ -2580,6 +2657,26 @@
           "team",
           "corporate"
         ]
+      },
+      "Suggestion": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Document Id"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "question"
+        ],
+        "title": "Suggestion",
+        "description": "A question that one of the caller's documents answers."
       }
     }
   }

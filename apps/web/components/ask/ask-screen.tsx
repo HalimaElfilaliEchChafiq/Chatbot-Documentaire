@@ -8,8 +8,9 @@ import { Button } from '~/components/ui/button';
 import { ErrorState, Skeleton } from '~/components/ui/states';
 import { SourcePanel } from '~/components/viewer/source-panel';
 import type { Citation } from '~/lib/api/client';
+import { claimOf } from '~/lib/evidence';
 import { downloadText, toMarkdown } from '~/lib/export';
-import { useConversation, useMe } from '~/lib/hooks/queries';
+import { useConversation, useDocuments, useMe } from '~/lib/hooks/queries';
 import { toTurns, type Turn, useChat } from '~/lib/hooks/use-chat';
 import { onNewQuestion } from '~/lib/new-question';
 
@@ -17,7 +18,7 @@ import { Composer } from './composer';
 import { Introduction } from './introduction';
 import { TurnView } from './turn';
 
-type Selection = { turn: string; citation: Citation; visit: number };
+type Selection = { turn: string; citation: Citation; claim: string; visit: number };
 // Within this distance of the end the page follows the answer while it is written.
 const FOLLOW_PX = 120;
 
@@ -87,7 +88,24 @@ function ConversationView({
   const askAgain = useCallback((question: string) => void ask(question), [ask]);
   const open = useCallback(
     (turn: Turn, citation: Citation) =>
-      setSelection((current) => ({ turn: turn.key, citation, visit: (current?.visit ?? 0) + 1 })),
+      setSelection((current) => ({
+        turn: turn.key,
+        citation,
+        claim: claimOf(turn.text, citation.number),
+        visit: (current?.visit ?? 0) + 1,
+      })),
+    [],
+  );
+
+  const documents = useDocuments().data;
+  const searchable = useMemo(() => {
+    const ready = documents?.filter(({ status }) => status === 'ready');
+    const count = (scope: string) => ready?.filter((document) => document.scope === scope).length ?? 0;
+    return ready && { personal: count('personal'), team: count('team'), corporate: count('corporate') };
+  }, [documents]);
+  const [draft, setDraft] = useState({ key: 0, text: '' });
+  const rephrase = useCallback(
+    (question: string) => setDraft((current) => ({ key: current.key + 1, text: question })),
     [],
   );
 
@@ -108,11 +126,28 @@ function ConversationView({
 
   const composer = (
     <>
-      <Composer busy={chat.busy} followUp={count > 0} onAsk={askAgain} onStop={chat.stop} />
+      <Composer
+        key={draft.key}
+        draft={draft.text}
+        busy={chat.busy}
+        followUp={count > 0}
+        onAsk={askAgain}
+        onStop={chat.stop}
+      />
       {count > 0 ? (
-        <p className="mt-2 text-sm text-ink-faint">
-          Answers use only documents you may open. Check the source before you rely on one.
-        </p>
+        <div className="mt-1.5 flex items-center justify-between gap-4 text-sm text-ink-faint">
+          <p>Answers use only documents you can open. Check the source before you rely on one.</p>
+          <Button
+            size="sm"
+            variant="quiet"
+            className="-mr-2.5"
+            disabled={chat.busy}
+            onClick={() => downloadText('orgrag-conversation.md', toMarkdown(turns))}
+          >
+            <Download />
+            Export
+          </Button>
+        </div>
       ) : null}
     </>
   );
@@ -135,23 +170,12 @@ function ConversationView({
                 <Skeleton className="h-4 w-5/6" />
               </div>
             ) : null}
-            {fresh ? <Introduction onAsk={askAgain}>{composer}</Introduction> : null}
-            {count > 0 ? (
-              <>
-                <h1 className="sr-only">Conversation</h1>
-                <div className="mb-4 flex justify-end">
-                  <Button
-                    size="sm"
-                    variant="quiet"
-                    disabled={chat.busy}
-                    onClick={() => downloadText('orgrag-conversation.md', toMarkdown(turns))}
-                  >
-                    <Download />
-                    Export
-                  </Button>
-                </div>
-              </>
+            {fresh ? (
+              <Introduction searchable={searchable} onAsk={askAgain}>
+                {composer}
+              </Introduction>
             ) : null}
+            {count > 0 ? <h1 className="sr-only">Conversation</h1> : null}
             <div className="grid gap-8">
               {turns.map((turn, index) => (
                 <TurnView
@@ -160,6 +184,8 @@ function ConversationView({
                   active={selection?.turn === turn.key ? selection.citation.number : null}
                   onOpen={open}
                   onAskAgain={index === count - 1 && !chat.busy ? askAgain : undefined}
+                  onRephrase={index === count - 1 && !chat.busy ? rephrase : undefined}
+                  searchable={searchable}
                 />
               ))}
             </div>
@@ -177,6 +203,7 @@ function ConversationView({
             media_type: selection.citation.media_type,
           }}
           citation={selection.citation}
+          claim={selection.claim}
           visit={selection.visit}
           onClose={() => setSelection(null)}
         />

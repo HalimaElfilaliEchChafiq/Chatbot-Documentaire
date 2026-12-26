@@ -1,0 +1,48 @@
+"""Questions to start from, built from the headings of documents the reader can open."""
+
+import re
+from uuid import UUID
+
+from orgrag.core.db import Connection
+
+MAX_SUGGESTIONS = 3
+MAX_TOPIC_LENGTH = 48
+MIN_TOPIC_WORDS = 2
+# "Three priorities" does not read well after "say about".
+COUNTED = re.compile(r"(\d|two|three|four|five|six|seven|eight|nine|ten)\b", re.IGNORECASE)
+SECTIONS = """
+select d.id, d.title, array_agg(c.section order by c.token_count desc, c.ordinal) as sections
+from app.accessible_documents d join app.chunks c on c.document_id = d.id
+where d.status = 'ready' and c.section is not null
+group by d.id, d.title, d.created_at
+order by d.created_at desc, d.id
+"""
+
+
+def topic(title: str, section: str) -> str | None:
+    """Return the innermost heading as words inside a sentence, or nothing when it only repeats the title."""
+    heading = section.rsplit(" / ", maxsplit=1)[-1].strip()
+    words = {word.lower() for word in re.findall(r"\w+", heading)}
+    if len(words) < MIN_TOPIC_WORDS or len(heading) > MAX_TOPIC_LENGTH or heading.isupper():
+        return None
+    if COUNTED.match(heading) or words <= {word.lower() for word in re.findall(r"\w+", title)}:
+        return None
+    return heading.lower()
+
+
+async def suggestions(connection: Connection) -> list[tuple[UUID, str]]:
+    """Return a question for each of the newest documents that has a telling heading."""
+    found: list[tuple[UUID, str]] = []
+    for row in await connection.fetch(SECTIONS):
+        topics = (topic(row["title"], section) for section in row["sections"])
+        if about := next(filter(None, topics), None):
+            found.append(
+                (
+                    row["id"],
+                    f"What does \N{LEFT DOUBLE QUOTATION MARK}{row['title']}"
+                    f"\N{RIGHT DOUBLE QUOTATION MARK} say about {about}?",
+                )
+            )
+        if len(found) == MAX_SUGGESTIONS:
+            break
+    return found

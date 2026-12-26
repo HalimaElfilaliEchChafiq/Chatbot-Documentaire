@@ -1,3 +1,5 @@
+import { citationsLast } from './evidence';
+
 export type Inline =
   | { kind: 'text' | 'code'; text: string }
   | { kind: 'strong'; content: Inline[] }
@@ -29,7 +31,7 @@ export function parseInline(text: string): Inline[] {
 export function parseAnswer(text: string): Block[] {
   const blocks: Block[] = [];
   let open = false;
-  for (const raw of text.split('\n')) {
+  for (const raw of citationsLast(text).split('\n')) {
     const line = raw.replace(/^#{1,6}\s+/, '').trimEnd();
     if (!line.trim()) {
       open = false;
