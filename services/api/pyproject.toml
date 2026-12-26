@@ -21,7 +21,8 @@ dependencies = [
 [project.optional-dependencies]
 # Parsing, speech recognition and reranking. Choose one of cpu and gpu.
 cpu = ["docling>=2.159,<3", "faster-whisper>=1.2.1,<2", "sentence-transformers>=6.3,<7", "torch==2.16.0", "torchvision"]
-gpu = ["docling>=2.159,<3", "faster-whisper>=1.2.1,<2", "sentence-transformers>=6.3,<7", "torch==2.16.0", "torchvision"]
+# CTranslate2, which runs the speech model, is built against CUDA 12 while PyTorch brings CUDA 13.
+gpu = ["docling>=2.159,<3", "faster-whisper>=1.2.1,<2", "nvidia-cublas-cu12>=12.9,<=12.9.2.10", "sentence-transformers>=6.3,<7", "torch==2.16.0", "torchvision"]
 
 [dependency-groups]
 dev = [
@@ -29,6 +30,7 @@ dev = [
   "mutmut>=3.10; sys_platform != 'win32'",
   "mypy>=2.5,<3",
   "asyncpg-stubs>=0.30",
+  "docling-core>=2.110",
   "pip-audit>=2.9",
   "pytest>=9.2,<10",
   "pytest-asyncio>=1.0",
@@ -45,6 +47,7 @@ orgrag-seed = "orgrag.seed:main"
 orgrag-evaluate = "orgrag.eval.run:main"
 orgrag-compare = "orgrag.eval.compare:main"
 orgrag-speed = "orgrag.eval.speed:main"
+orgrag-models = "orgrag.models:main"
 orgrag-secrets = "orgrag.secrets:main"
 
 [build-system]
@@ -92,7 +95,7 @@ packages = ["orgrag"]
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["docling.*", "docling_core.*", "faster_whisper.*", "sentence_transformers.*", "torch.*", "av.*", "transformers.*", "jiwer.*", "onnx_asr.*"]
+module = ["docling.*", "docling_core.*", "faster_whisper.*", "sentence_transformers.*", "torch.*", "av.*", "transformers.*", "jiwer.*", "onnx_asr.*", "huggingface_hub.*"]
 ignore_missing_imports = true
 follow_imports = "skip"
 
@@ -106,6 +109,9 @@ markers = ["integration: needs a database container"]
 [tool.coverage.run]
 branch = true
 source = ["orgrag"]
+# Command-line programs that need models and a running stack. The smoke job runs the seed, and the published reports
+# are the output of the others.
+omit = ["orgrag/seed.py", "orgrag/eval/run.py", "orgrag/eval/compare.py", "orgrag/eval/speed.py"]
 
 [tool.coverage.report]
 exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError"]

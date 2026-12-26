@@ -124,10 +124,28 @@ services:
   models:
     image: ollama/ollama:0.40.21
     entrypoint: [sh, -c]
-    command: ['ollama pull qwen3-embedding:0.6b && ollama pull "$$LLM_MODEL"']
+    command:
+      - |
+        for model in qwen3-embedding:0.6b "$$LLM_MODEL"; do
+          tries=0
+          until ollama pull "$$model"; do
+            tries=$$((tries + 1)); [ "$$tries" -lt 10 ] || exit 1; sleep 15
+          done
+        done
     environment: { OLLAMA_HOST: 'http://ollama:11434', LLM_MODEL: '${ORGRAG_LLM_MODEL:-qwen3.5:2b}' }
     depends_on:
       ollama: { condition: service_healthy }
+
+  # Downloads the layout, speech and reranking models once. Interrupted downloads continue where they stopped.
+  model-files:
+    build: *api-build
+    image: orgrag-api:cpu
+    command: [orgrag-models]
+    environment: *api-environment
+    healthcheck: { disable: true }
+    volumes: ['models:/models']
+    depends_on:
+      secrets: { condition: service_completed_successfully }
 
   api:
     <<: *hardening
@@ -142,6 +160,7 @@ services:
     depends_on:
       auth: { condition: service_healthy }
       models: { condition: service_completed_successfully, required: false }
+      model-files: { condition: service_completed_successfully }
 
   worker:
     <<: *hardening
@@ -163,6 +182,7 @@ services:
     depends_on:
       auth: { condition: service_healthy }
       models: { condition: service_completed_successfully, required: false }
+      model-files: { condition: service_completed_successfully }
 
   web:
     <<: *hardening

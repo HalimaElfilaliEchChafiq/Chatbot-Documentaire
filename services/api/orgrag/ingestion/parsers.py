@@ -50,6 +50,14 @@ def _converter(device: str) -> Any:
     )
 
 
+def prepare_converter(device: str) -> None:
+    """Load the layout models, downloading them when they are missing."""
+    from docling.datamodel.base_models import InputFormat
+
+    for kind in (InputFormat.PDF, InputFormat.IMAGE):
+        _converter(device).initialize_pipeline(kind)
+
+
 def _boxes(item: Any, pages: Any) -> tuple[Box, ...]:
     boxes = []
     for provenance in item.prov:
@@ -94,6 +102,16 @@ def parse_text(path: Path) -> ParsedDocument:
     return ParsedDocument([Block(text.strip()) for text in paragraphs if text.strip()])
 
 
+def _load_cuda_12() -> None:
+    """Load the CUDA 12 library of the speech engine. It is found by name once it is in the process."""
+    import ctypes
+    from importlib.metadata import files
+
+    for file in files("nvidia-cublas-cu12") or ():
+        if file.name in {"libcublas.so.12", "cublas64_12.dll"}:
+            ctypes.CDLL(str(file.locate()))
+
+
 @lru_cache(maxsize=1)
 def _whisper(device: str, model: str) -> Any:
     from faster_whisper import BatchedInferencePipeline, WhisperModel
@@ -101,6 +119,8 @@ def _whisper(device: str, model: str) -> Any:
     name, revision = GPU_WHISPER if device == "cuda" else CPU_WHISPER
     if model:
         name, revision = model, None  # type: ignore[assignment]
+    if device == "cuda":
+        _load_cuda_12()
     compute = "float16" if device == "cuda" else "int8"
     return BatchedInferencePipeline(WhisperModel(name, device=device, compute_type=compute, revision=revision))
 
