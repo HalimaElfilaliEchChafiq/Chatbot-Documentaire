@@ -15,7 +15,7 @@ Every model runs on your own computer. All models in use have licences that allo
 | Page layout         | Docling Heron                          | `docling-project/docling-layout-heron`                         | Apache 2.0                      | float32          |
 | Tables              | TableFormer                            | `docling-project/docling-models`                               | CDLA Permissive 2.0, Apache 2.0 | float32          |
 
-Docling pins the versions of its own layout and table models.
+Docling pins the versions of its own layout and table models. The Docker stack loads the Qwen3.5 models without the part that reads images, because answers only use text.
 
 ## Used only by the evaluation and the demo
 

@@ -12,7 +12,9 @@ RERANK_LIMIT_MS = 150
 FIRST_WORD_LIMIT_S = 1.5
 ANSWER_LIMIT_S = 6
 SPEECH_LIMIT = 20
+CARD_MIB = 8151
 SERVING_GAIN = 1.2
+SAME_SPEED = 0.05
 
 
 def overlap(one: Row, other: Row) -> bool:
@@ -34,11 +36,11 @@ def rerankers(rows: Sequence[Row]) -> str | None:
 
 
 def language(rows: Sequence[Row]) -> str | None:
-    """Name the most correct model within the time limits. Between equal models, the first word decides."""
+    """Name the most correct model within the time limits. A tie goes to the one that needs less graphics memory."""
     fast = [
         row for row in rows if row["first_token_p95_s"] <= FIRST_WORD_LIMIT_S and row["total_p95_s"] <= ANSWER_LIMIT_S
     ]
-    return max(fast, key=lambda row: (row["handled"]["value"], -row["first_token_p95_s"]))["name"] if fast else None
+    return max(fast, key=lambda row: (row["handled"]["value"], -row["peak_memory_mib"]))["name"] if fast else None
 
 
 def speech(rows: Sequence[Row]) -> str | None:
@@ -90,6 +92,11 @@ def rerankers_claims(rows: Sequence[Row]) -> list[Claim]:
     ]  # fmt: skip
 
 
+def free(row: Row) -> float:
+    """Return the graphics memory in GB that a model leaves free next to the other models."""
+    return float((CARD_MIB - row["peak_memory_mib"]) / 1024)
+
+
 def language_claims(rows: Sequence[Row]) -> list[Claim]:
     """Explain the language model."""
     by = {row["name"]: row for row in rows}
@@ -97,12 +104,15 @@ def language_claims(rows: Sequence[Row]) -> list[Claim]:
     return [
         (language(rows) == "qwen3.5:4b", "**In use with a graphics card: Qwen3.5 4B.**"),
         (large["handled"]["value"] > used["handled"]["value"] and large["first_token_p95_s"] > FIRST_WORD_LIMIT_S,
-         "Qwen3.5 9B handles the most questions, but its first word comes too late, because it does not fit in "
-         "graphics memory next to the other models."),
-        (gemma["handled"]["value"] <= used["handled"]["value"] and overlap(gemma["handled"], used["handled"])
-         and gemma["first_token_p95_s"] > used["first_token_p95_s"]
+         "Qwen3.5 9B handles the most questions, but its first word comes too late."),
+        (gemma["handled"]["value"] == used["handled"]["value"]
+         and gemma["first_token_p95_s"] < used["first_token_p95_s"]
+         and gemma["total_p95_s"] < used["total_p95_s"]
          and gemma["peak_memory_mib"] > used["peak_memory_mib"],
-         "Gemma 4 E4B does not handle more questions than Qwen3.5 4B, which starts sooner and uses less memory."),
+         "Gemma 4 E4B handles the same share as Qwen3.5 4B, so the rule ends in a tie. Gemma answers faster and is the "
+         "better choice for a larger card. Free memory decided, which the rule did not foresee: on a card with 8 GB, "
+         f"Gemma leaves {free(gemma):.1f} GB and Qwen3.5 4B leaves {free(used):.1f} GB for the "
+         "screen and for new documents."),
     ]  # fmt: skip
 
 
@@ -136,13 +146,12 @@ def serving_claims(rows: Sequence[Row]) -> list[Claim]:
     """Explain the server."""
     by = {row["name"]: row for row in rows}
     ollama, llama = by["Ollama"], by["llama.cpp server"]
-    faster = llama["reply_tokens_per_s"] / ollama["reply_tokens_per_s"] - 1
+    ratio = llama["reply_tokens_per_s"] / ollama["reply_tokens_per_s"]
     return [
         (serving(rows) == "Ollama", "**In use: Ollama.**"),
-        (faster > 0, f"The llama.cpp server writes {faster:.0%} faster, which is less than the margin of the rule."),
-        (llama["memory_mib"] < ollama["memory_mib"],
-         "It also uses less graphics memory, so it is the better choice for a smaller card. "
-         "`ORGRAG_LLM_PROVIDER=openai` connects to it."),
+        (abs(ratio - 1) < SAME_SPEED,
+         "Both run the same engine and write at practically the same speed. Ollama also downloads, loads and unloads "
+         "the models. `ORGRAG_LLM_PROVIDER=openai` connects to a llama.cpp server."),
     ]  # fmt: skip
 
 

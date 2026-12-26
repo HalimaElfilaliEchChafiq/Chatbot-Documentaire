@@ -16,7 +16,9 @@ Company documents should not leave the company. The reference laptop has 8 GB of
 
 Use Ollama by default. `ORGRAG_LLM_PROVIDER=openai` switches to any endpoint that speaks the same protocol, which includes the llama.cpp server. The default language model on a GPU and on a processor differ in size. The models and both servers are compared in [the model report](../../reports/model_selection.md).
 
-The llama.cpp server is slightly faster and uses less graphics memory. Ollama is preferred because it downloads, loads and unloads the two models by itself, so one command starts the system.
+Both servers run the same engine and write at practically the same speed. Ollama is preferred because it downloads, loads and unloads the two models by itself, so one command starts the system.
+
+The published Qwen3.5 models include a part that reads images. OrgRAG only sends text, so the `models` job in `docker-compose.yml` creates a copy without it. That saves about 0.9 GB of graphics memory.
 
 ## Consequences
 

@@ -122,8 +122,8 @@ SECTIONS: dict[str, tuple[str, str, Callable[[Sequence[Row]], list[str]]]] = {
     ),
     "serving": (
         "Server for the language model",
-        "Rule: Ollama stays, unless the llama.cpp server writes at least 20 percent faster. Both load the same file of "
-        "Qwen3.5 4B with the same context.",
+        "Rule: Ollama stays, unless the llama.cpp server writes at least 20 percent faster. Both load the same "
+        "text-only file of Qwen3.5 4B with the same context.",
         serving,
     ),
 }

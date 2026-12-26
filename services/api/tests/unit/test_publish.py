@@ -31,10 +31,10 @@ def reranker(name: str, p95: float, memory: int = 1800) -> dict[str, Any]:
     }  # fmt: skip
 
 
-def model(name: str, handled: int, first: float, memory: int) -> dict[str, Any]:
+def model(name: str, handled: int, first: float, total: float, memory: int) -> dict[str, Any]:
     return {
         "name": name, "handled": score(handled), "facts": score(handled), "refusals": score(handled),
-        "first_token_p95_s": first, "total_p95_s": 2.0, "peak_memory_mib": memory,
+        "first_token_p95_s": first, "total_p95_s": total, "peak_memory_mib": memory,
     }  # fmt: skip
 
 
@@ -66,14 +66,15 @@ ROWS = {
         reranker("Qwen/Qwen3-Reranker-0.6B", 900.0),
     ],
     "language": [
-        model("qwen3.5:9b", 48, 3.4, 7600), model("gemma4:e4b", 46, 0.9, 7600), model("qwen3.5:4b", 46, 0.5, 7200)
+        model("qwen3.5:9b", 48, 2.2, 4.3, 7600), model("gemma4:e4b", 46, 0.4, 0.8, 7400),
+        model("qwen3.5:4b", 46, 0.5, 1.5, 6500),
     ],
     "speech": [
         recording("Whisper large-v3-turbo, GPU", 60, 0.004, 1800), recording("Whisper large-v3-turbo, CPU", 4, 0.004),
         recording("Whisper small, CPU", 11, 0.01),
     ],
     "documents": [reader("Docling", 0.05, 1.4), reader("PaddleOCR-VL 1.8", 0.0, 0.1)],
-    "serving": [server("Ollama", 70.0, 4200), server("llama.cpp server", 77.0, 3300)],
+    "serving": [server("Ollama", 70.0, 4200), server("llama.cpp server", 71.0, 3300)],
 }  # fmt: skip
 
 
@@ -97,11 +98,13 @@ def test_a_decision_is_written_when_the_figures_support_it(section: str) -> None
         ("rerankers", replaced("rerankers", 2, p95_ms=300.0)),
         ("language", replaced("language", 1, handled=score(50))),
         ("language", replaced("language", 0, first_token_p95_s=1.0)),
+        ("language", replaced("language", 1, peak_memory_mib=6400)),
+        ("language", replaced("language", 1, total_p95_s=1.6)),
         ("speech", replaced("speech", 0, times_real_time=15)),
         ("speech", replaced("speech", 1, times_real_time=30)),
         ("documents", replaced("documents", 1, table_rows_kept=39)),
         ("serving", replaced("serving", 1, reply_tokens_per_s=84.0)),
-        ("serving", replaced("serving", 1, memory_mib=5000)),
+        ("serving", replaced("serving", 1, reply_tokens_per_s=75.0)),
     ],
 )
 def test_a_decision_that_the_figures_contradict_stops_the_report(section: str, rows: list[dict[str, Any]]) -> None:
