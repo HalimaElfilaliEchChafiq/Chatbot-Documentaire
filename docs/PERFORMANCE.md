@@ -38,7 +38,7 @@ The complete answer meets its target. The first word does not, when ten people a
 
 The steps that shortened the wait:
 
-- **Warm start.** The API loads the embedding model, the reranker and the language model before it accepts questions. Without this, the first person after a start would wait for the models to load.
+- **Warm start.** The API loads the reranker before it accepts questions, and the embedding and language models right after. Without this, the first person after a start would wait for the models to load.
 - **No image part.** The language model is used without its image encoder, which saves about 0.9 GB of graphics memory.
 - **Small batches in the reranker.** Batches of 16 passages limit the memory that one search needs.
 - **Prepared access rules.** Each search first lists the documents the person may open, then ranks only their passages.
@@ -50,7 +50,7 @@ The steps that shortened the wait:
 | Ten people ask at the same time               | 6,361 MiB |         1,790 MiB |
 | Files are processed while the browser records | 7,544 MiB |           607 MiB |
 
-The worker keeps only one kind of reading model loaded, uses whole-number weights for speech, and frees everything after a minute without work. Processing files still leaves little room, because the models that answer questions stay loaded at the same time. On a card with less memory, set a smaller language model with `ORGRAG_GPU_LLM_MODEL`.
+The first row comes from the load test. The second is the highest of one `nvidia-smi` reading per second during `scripts/record_demo.ps1`. On a graphics card the worker keeps only one kind of reading model loaded, uses whole-number weights for speech, and frees everything after a minute without work. Processing files still leaves little room, because the models that answer questions stay loaded at the same time. On a card with less memory, set a smaller language model with `ORGRAG_GPU_LLM_MODEL`.
 
 ## Web pages
 
@@ -65,6 +65,8 @@ Lighthouse, desktop settings, median of three runs, signed in. Report: [lighthou
 | Sign-in    |         100 |           100 |            100 |        169 ms |            0 |
 
 ## Container images
+
+`docker image ls` reports these sizes:
 
 | Image                         |    Size |
 | ----------------------------- | ------: |
@@ -84,7 +86,7 @@ A sampling profiler (py-spy, 100 samples per second for 25 seconds) watched the 
 - Checking tokens, database queries and calls to the model server take less than 3% each.
 - The language model runs in its own container and does not appear here.
 
-The reranker is therefore the first place to look for more speed. It stays because it raises the rank score from 0.75 to 0.93 ([RESULTS.md](RESULTS.md)).
+The reranker is therefore the first place to look for more speed. It stays because it raises the rank score from 0.75 to 0.93 ([rag_eval.md](../reports/rag_eval.md)).
 
 ![Flame graph of the API under load](../reports/api-flame.svg)
 
