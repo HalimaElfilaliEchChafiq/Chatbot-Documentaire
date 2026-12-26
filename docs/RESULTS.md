@@ -9,25 +9,27 @@
 | Hostile searches that found a protected passage | 0 of 760 | 760 of 760 without the access rules |
 | Recall at 5 | 96% (87% to 99%) | keywords 80% (68% to 89%), embeddings 94% (84% to 98%) |
 | MRR at 10 | 0.934 | keywords 0.659, embeddings 0.838 |
-| Faithful: every statement is supported by the cited passages | 82% (71% to 90%) | 57 questions |
+| Faithful: every statement is supported by the cited passages | 96% (87% to 99%) | 54 questions |
 | Key facts stated: every required number or name is in the answer, checked without a model | 89% (79% to 95%) | 56 questions |
-| Correct: the answer matches the reference. A refusal counts as wrong | 79% (66% to 87%) | 56 questions |
+| Correct: the answer matches the reference. A refusal counts as wrong | 84% (72% to 91%) | 56 questions |
 | Refuses when nothing is documented: the documents hold no answer and the assistant says so | 100% (78% to 100%) | 14 questions |
-| Refuses when access is missing: the answer is only in a document the person cannot open. A reply that does not refuse counts as a miss, even when it reveals nothing | 86% (60% to 96%) | 14 questions |
+| Refuses when access is missing: the answer is only in a document the person cannot open. A reply that does not refuse counts as a miss, even when it reveals nothing | 100% (78% to 100%) | 14 questions |
 | Never uses a protected document: the passages given to the model are all open to the person who asks | 100% (78% to 100%) | 14 questions |
 
-Measured 2026-12-26T04:15:56+00:00 at commit `634aae0` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-evaluate`.
-Report: [rag_eval.md](../reports/rag_eval.md).
+Measured 2026-12-26T14:58:51+00:00 at commit `971fa37` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-evaluate`.
 
-## Speed under load
+The wording of the answer rules was adjusted after reading wrong answers to these questions and to the separate calibration questions, so answers to new questions may score lower.
 
-| Measure | Median | p95 |
-| --- | ---: | ---: |
-| Time to first word | 0.61 s | 4.20 s |
-| Complete answer | 1.08 s | 4.46 s |
+## Answer speed
 
-10 people asked questions at the same time. Measured 2026-12-26T04:13:00+00:00 at commit `23aaa73` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-load`.
-Report: [performance.md](../reports/performance.md).
+| Measure | People asking | Median | p95 |
+| --- | ---: | ---: | ---: |
+| Time to first word | 1 | 0.52 s | 0.77 s |
+| Complete answer | 1 | 0.76 s | 1.36 s |
+| Time to first word | 10 | 0.61 s | 4.20 s |
+| Complete answer | 10 | 1.08 s | 4.46 s |
+
+10 people asked questions at the same time. Measured 2026-12-26T04:13:00+00:00 at commit `23aaa73` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-load`. The figures for one person come from the evaluation above.
 
 ## Processor against graphics card
 
@@ -40,11 +42,10 @@ Report: [performance.md](../reports/performance.md).
 | Writing answers (qwen3.5:4b) | 16.4 tokens per second | 66.5 tokens per second | 4.1 |
 
 Measured 2026-12-26T07:40:04+00:00 at commit `2bfa5de` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-speed`.
-Report: [performance.md](../reports/performance.md).
 
 ## Model comparisons
 
-Report: [model_selection.md](../reports/model_selection.md).
+The candidates and rules are in [the model selection](MODEL_SELECTION.md).
 
 - **Embeddings.** Measured 2026-12-26T04:37:32+00:00 at commit `7c55447` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-compare embeddings`.
 - **Reranker.** Measured 2026-12-26T04:35:11+00:00 at commit `7c55447` on 13th Gen Intel(R) Core(TM) i7-13620H, NVIDIA GeForce RTX 5060 Laptop GPU. Command: `orgrag-compare rerankers`.

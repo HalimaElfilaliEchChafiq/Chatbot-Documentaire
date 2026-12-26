@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="docs/demo/demo.mp4"><img alt="The org chart shows which documents a person can open and why" src="docs/demo/demo-preview.gif" width="860"></a><br>
-  <a href="docs/demo/demo.mp4">Watch the demo (2:00)</a>
+  <a href="https://halima-elfilali-portfolio.netlify.app/projects/orgrag"><img alt="The org chart shows which documents a person can open and why" src="docs/screenshots/access.png" width="860"></a><br>
+  <a href="https://halima-elfilali-portfolio.netlify.app/projects/orgrag">Watch the 3-minute demo</a>
 </p>
 
 ## Results at a glance
@@ -23,12 +23,12 @@ Measured on synthetic company documents in English. The ranges are 95 percent co
 | Did a hostile search find a protected passage?        | 0 of 760         | 760 of 760 with the access rules switched off                   |
 | Is the right document among the first 5 results?      | 96% (87 to 99)   | Keywords 80%, embeddings 94%, both fused 91%                    |
 | How high does the right document rank (MRR at 10)?    | 0.934            | Keywords 0.659, embeddings 0.838, both fused 0.747              |
-| Do the cited passages support every statement?        | 82% (71 to 90)   | Target 90%, missed                                              |
+| Do the cited passages support every statement?        | 96% (87 to 99)   | 54 answers, checked by a second language model                  |
 | Does the assistant refuse when nothing is documented? | 100% (78 to 100) | 14 questions                                                    |
-| Does it refuse when the person has no access?         | 86% (60 to 96)   | Target 90%, missed. No protected passage was used in any answer |
-| Within which time are 95% of the answers complete?    | 4.46 s           | 10 people asking at once on a laptop graphics card              |
+| Does it refuse when the person has no access?         | 100% (78 to 100) | 14 questions                                                    |
+| Within which time do 95% of the answers begin?        | 0.77 s           | 4.20 s with 10 people asking at once, on a laptop graphics card |
 
-Every number comes from a script in this repository. [docs/RESULTS.md](docs/RESULTS.md) lists the command, commit and hardware for each one.
+Every number comes from a script in this repository. [docs/RESULTS.md](docs/RESULTS.md) lists the command, commit and hardware for each one. The answer rules were tuned on questions from the same set, so expect lower answer scores on new questions.
 
 ## What it does and why
 
@@ -51,14 +51,7 @@ Company knowledge sits in policies, reports, scans and meeting recordings, and a
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  browser([Browser]) --> web[Next.js]
-  web -->|access token| api[FastAPI]
-  api -->|runs as the person| db[(PostgreSQL<br/>access rules, vectors, BM25)]
-  api --> rerank[Reranker] --> llm[Language model<br/>Ollama]
-  worker[Worker<br/>Docling, Whisper] --> db
-```
+![A question goes from the web app through the API to PostgreSQL, which removes forbidden passages before the search, then to the reranker and the language model. A worker reads uploaded files in the background.](docs/images/architecture.png)
 
 The main decisions, each with the alternatives that were considered:
 
@@ -188,7 +181,7 @@ The access, search and answer figures alone need `./scripts/evaluate.ps1`, which
 
 ## Testing and quality
 
-- **185 Python tests, 63 database tests and 51 interface tests** run on every push. They cover 92% of the lines and 84% of the branches of the Python package.
+- **205 Python tests, 63 database tests and 53 interface tests** run on every push. They cover 92% of the lines and 84% of the branches of the Python package.
 - **760 hostile searches** look for marked passages in documents of other teams. One hit fails the build.
 - **Mutation testing** changes the core logic in small ways. The tests notice 646 of 708 of these changes.
 - **Browser journeys** follow two teams and their manager through upload, search and refusal.
@@ -200,20 +193,20 @@ Run the checks with `./scripts/test.ps1` or `make test`.
 
 ```text
 apps/web          Interface (Next.js, TypeScript)
-apps/e2e          Browser journeys, component checks, demo recording
+apps/e2e          Browser journeys and component checks
 services/api      API, worker, retrieval, answers, evaluation (Python)
 db                Schema, access rules, search and their tests (SQL)
 corpus            The fictional company Northwind Robotics
 evaluation        Questions with known answers
-reports           Measured results
+reports           Raw measurements, written locally by the scripts
 docs              Architecture, security, performance, decisions
-scripts           Start, test, measure, record
+scripts           Start, test, measure
 ```
 
 ## Known limits
 
 - The questions and documents are synthetic and in English. Results on real company documents will differ.
-- The small local language model does not support every statement with its sources: 82% of the answers pass the check. Open the citation before you rely on an answer.
+- The small local language model can still state something its sources do not support: 4% of the test answers did. In 16% of the test questions, the answer was incomplete, wrong or an unnecessary refusal. Open the citation before you rely on an answer.
 - With 10 people asking at once, 95% of the answers begin within 4.20 s. One graphics card writes two answers at a time.
 - Processing files and answering questions at the same time leaves about 0.6 GB free on an 8 GB card.
 - One API process holds the rate limits in memory. Several processes would need a shared counter.

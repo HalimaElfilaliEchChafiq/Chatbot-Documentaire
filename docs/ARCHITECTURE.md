@@ -2,6 +2,8 @@
 
 OrgRAG answers questions from company documents and only from documents the person may open. This page shows the parts of the system and follows one question and one upload through them.
 
+![The path of a question, in blue, and the background work, in grey. The orange zone marks what the access rules protect.](images/architecture.png)
+
 ## Who uses it
 
 ```mermaid
